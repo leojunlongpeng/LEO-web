@@ -54,6 +54,16 @@
       border: 1px solid var(--jpm-hairline);
       background: #FFFFFF;
       padding: 14px 16px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .jpm-theme .pf-charts > *,
+    .jpm-theme .pf-lower > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .jpm-theme .pf-card .jpm-tag {
+      white-space: nowrap;
     }
     .jpm-theme .pf-card-head {
       display: flex;
@@ -285,15 +295,19 @@
       const bc = d.holdings_backcast_120d || {};
       const dates = bc.dates || [];
       if (dates.length) {
-        document.getElementById('pfChartMeta').textContent = `${dates[0]} ~ ${dates[dates.length - 1]}`;
-        const navArr = bc.nav || bc.portfolio || [];
-        const spyArr = bc.spy || [];
-        const qqqArr = bc.qqq || [];
+        const extra = [];
+        if (bc.alpha_vs_spy_pct != null) extra.push(`Alpha vs SPY ${sPct(bc.alpha_vs_spy_pct)}`);
+        if (bc.max_drawdown_pct != null) extra.push(`MaxDD ${sPct(bc.max_drawdown_pct)}`);
+        if (bc.sharpe_ratio != null) extra.push(`Sharpe ${Number(bc.sharpe_ratio).toFixed(2)}`);
+        document.getElementById('pfChartMeta').textContent = `${dates[0]} ~ ${dates[dates.length - 1]}${extra.length ? ' · ' + extra.join(' · ') : ''}`;
+        const navArr = bc.portfolio_nav || bc.nav || bc.portfolio || [];
+        const spyArr = bc.spy_nav || bc.spy || [];
+        const qqqArr = bc.qqq_nav || bc.qqq || [];
         const c1 = getChart('chartPfNav');
         if (c1) c1.setOption({
           tooltip: { trigger: 'axis' },
           legend: { data: ['實盤組合淨值', 'SPY', 'QQQ'], top: 0, textStyle: { fontSize: 11 } },
-          grid: { left: 46, right: 16, top: 30, bottom: 26 },
+          grid: { left: 48, right: 16, top: 32, bottom: 26 },
           xAxis: { type: 'category', data: dates, axisLabel: { fontSize: 10, color: '#76706A' } },
           yAxis: { type: 'value', scale: true, axisLabel: { fontSize: 10, color: '#76706A' }, splitLine: { lineStyle: { color: '#EFECE6' } } },
           series: [

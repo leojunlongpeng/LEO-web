@@ -645,6 +645,7 @@ body.jpm-theme {
   border: 1px solid var(--jpm-hairline-strong);
   color: var(--jpm-ink-secondary);
   background: var(--jpm-bg-white);
+  white-space: nowrap;
 }
 
 .jpm-tag--bronze {
