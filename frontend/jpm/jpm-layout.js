@@ -5,9 +5,10 @@
 
 window.JPM_SHELL = (() => {
   const NAV_ITEMS = [
-    { id: 'insights', label: '深度洞見',       href: '/leo/insights' },
-    { id: 'lab',      label: '回測壓測實驗室', href: '/leo/lab' },
-    { id: 'news',     label: '富途資訊中心',   href: '/leo/news' },
+    { id: 'insights',  label: '深度洞見',       href: '/leo/insights' },
+    { id: 'portfolio', label: '實盤盈虧',       href: '/leo/portfolio' },
+    { id: 'lab',       label: '回測壓測實驗室', href: '/leo/lab' },
+    { id: 'news',      label: '富途資訊中心',   href: '/leo/news' },
   ];
 
   function esc(str) {

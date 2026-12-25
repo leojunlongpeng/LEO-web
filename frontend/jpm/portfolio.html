@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>富途 OpenD 實盤盈虧看板 | LEO.QUANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+  <style>
+    .jpm-theme .pf-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      border: 1px solid var(--jpm-hairline-strong);
+      background: #FFFFFF;
+      margin-bottom: 16px;
+    }
+    .jpm-theme .pf-kpi {
+      padding: 13px 15px;
+      border-right: 1px solid var(--jpm-hairline);
+    }
+    .jpm-theme .pf-kpi:last-child { border-right: 0; }
+    .jpm-theme .pf-kpi-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--jpm-ink-muted);
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+    .jpm-theme .pf-kpi-val {
+      font-family: var(--jpm-serif);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--jpm-ink-deep);
+      font-variant-numeric: tabular-nums;
+    }
+    .jpm-theme .pf-kpi-sub {
+      font-size: 11px;
+      color: var(--jpm-ink-muted);
+      margin-top: 2px;
+    }
+    .jpm-theme .pf-charts {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .jpm-theme .pf-card {
+      border: 1px solid var(--jpm-hairline);
+      background: #FFFFFF;
+      padding: 14px 16px;
+    }
+    .jpm-theme .pf-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .jpm-theme .pf-card-head h2 {
+      font-family: var(--jpm-serif);
+      font-size: 16.5px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .jpm-theme .pf-chart-box { width: 100%; height: 270px; }
+    .jpm-theme .pf-lower {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.9fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .jpm-theme .pf-sync-tip {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--jpm-bg-ivory);
+      border: 1px solid var(--jpm-hairline);
+      font-size: 12px;
+      color: var(--jpm-ink-secondary);
+      line-height: 1.55;
+    }
+    .jpm-theme .pf-sync-tip code {
+      display: block;
+      margin-top: 6px;
+      padding: 7px 10px;
+      background: #1B1918;
+      color: #F2F0EC;
+      font-size: 11px;
+      border-radius: 2px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    @media (max-width: 1080px) {
+      .jpm-theme .pf-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .jpm-theme .pf-kpi { border-bottom: 1px solid var(--jpm-hairline); }
+      .jpm-theme .pf-charts,
+      .jpm-theme .pf-lower { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .jpm-theme .pf-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jpm-theme .pf-kpi-val { font-size: 19px; }
+    }
+  </style>
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <section class="jpm-hero">
+    <div class="jpm-container">
+      <div class="jpm-hero-grid" style="align-items:center">
+        <div>
+          <div class="jpm-eyebrow">Futu OpenD Live Portfolio · Privacy-Protected</div>
+          <h1 class="jpm-h1">富途 OpenD 實盤盈虧看板</h1>
+          <p class="jpm-lead">嚴格脫敏顯示單位淨值（1.0000 基準）、百分比盈虧與 100% 歸一化持倉權重，隱藏全部真實金額、股數與帳戶號碼。</p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+          <span class="jpm-tag jpm-tag--navy" id="pfConnBadge">狀態讀取中…</span>
+          <button type="button" class="jpm-btn-primary jpm-btn-sm" id="pfRefreshBtn">↻ 即時同步 OpenD</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="jpm-band">
+    <div class="jpm-container">
+      <div class="pf-kpi-grid">
+        <div class="pf-kpi"><div class="pf-kpi-lbl">單位淨值 (NAV)</div><div class="pf-kpi-val" id="pk_nav">--</div><div class="pf-kpi-sub">1.0000 基準</div></div>
+        <div class="pf-kpi"><div class="pf-kpi-lbl">累計收益率</div><div class="pf-kpi-val" id="pk_cum">--</div><div class="pf-kpi-sub">開倉至今</div></div>
+        <div class="pf-kpi"><div class="pf-kpi-lbl">今日實時盈虧</div><div class="pf-kpi-val" id="pk_today">--</div><div class="pf-kpi-sub">持倉當日加權</div></div>
+        <div class="pf-kpi"><div class="pf-kpi-lbl">當前持倉浮盈虧</div><div class="pf-kpi-val" id="pk_open">--</div><div class="pf-kpi-sub">未實現比例</div></div>
+        <div class="pf-kpi"><div class="pf-kpi-lbl">持倉 / 前三大集中</div><div class="pf-kpi-val" id="pk_cnt" style="font-size:19px">--</div><div class="pf-kpi-sub">100% 歸一權重</div></div>
+        <div class="pf-kpi"><div class="pf-kpi-lbl">上次同步時間</div><div class="pf-kpi-val" id="pk_ts" style="font-size:14.5px;font-family:var(--jpm-sans);font-weight:600">--</div><div class="pf-kpi-sub" id="pk_src">--</div></div>
+      </div>
+
+      <div class="pf-charts">
+        <div class="pf-card">
+          <div class="pf-card-head">
+            <h2>120 日實盤組合淨值回溯（vs SPY / QQQ）</h2>
+            <span class="jpm-muted jpm-num" style="font-size:11.5px" id="pfChartMeta">--</span>
+          </div>
+          <div class="pf-chart-box" id="chartPfNav"></div>
+        </div>
+        <div class="pf-card">
+          <div class="pf-card-head"><h2>持倉權重分佈 (%)</h2></div>
+          <div class="pf-chart-box" id="chartPfWeight"></div>
+        </div>
+      </div>
+
+      <div class="pf-lower">
+        <div class="pf-card">
+          <div class="pf-card-head">
+            <h2>實盤持倉盈虧明細（歸一權重，零金額外洩）</h2>
+            <span class="jpm-tag jpm-tag--bronze">100% US</span>
+          </div>
+          <div class="jpm-table-wrap">
+            <table class="jpm-table">
+              <thead>
+                <tr>
+                  <th>代碼</th>
+                  <th>名稱</th>
+                  <th class="num">權重</th>
+                  <th class="num">今日漲跌</th>
+                  <th class="num">今日貢獻</th>
+                  <th class="num">稀釋盈虧</th>
+                  <th class="num">均價盈虧</th>
+                </tr>
+              </thead>
+              <tbody id="pfHoldingsBody">
+                <tr><td colspan="7" class="jpm-muted" style="text-align:center;padding:20px">載入中…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="pf-card">
+            <div class="pf-card-head"><h2>近期實盤交易動向</h2></div>
+            <div class="jpm-table-wrap">
+              <table class="jpm-table">
+                <thead><tr><th>日期</th><th>標的</th><th>方向</th></tr></thead>
+                <tbody id="pfTradesBody">
+                  <tr><td colspan="3" class="jpm-muted" style="text-align:center;padding:16px">暫無紀錄</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="pf-sync-tip">
+            <strong>💡 雲端自動推送 OpenD 實時盈虧：</strong>
+            喺本機 Mac 保持 Futu OpenD 開啟，運行下面呢條指令，就會每 60 秒加密脫敏推送上 <strong>leo-peng.onrender.com</strong>：
+            <code>/usr/bin/python3 scripts/sync_opend_to_cloud.py --daemon --interval 60</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="jpmFooter"></footer>
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc, showToast } = window.JPM_SHELL;
+    init({
+      activePage: 'portfolio',
+      breadcrumbs: [{ label: '富途 OpenD 實盤盈虧', href: '/leo/portfolio' }],
+    });
+
+    const charts = {};
+    function getChart(id) {
+      if (typeof echarts === 'undefined') return null;
+      if (!charts[id]) charts[id] = echarts.init(document.getElementById(id));
+      return charts[id];
+    }
+    window.addEventListener('resize', () => Object.values(charts).forEach((c) => c && c.resize()));
+
+    const sPct = (v, d = 2) => {
+      if (v == null || Number.isNaN(Number(v))) return '--';
+      const n = Number(v);
+      return `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`;
+    };
+    const clsPnL = (v) => (Number(v || 0) >= 0 ? 'jpm-pos' : 'jpm-neg');
+
+    function render(d) {
+      const s = d.snapshot || {};
+      const badge = document.getElementById('pfConnBadge');
+      if (d.opend_local_online) {
+        badge.className = 'jpm-tag jpm-tag--green';
+        badge.textContent = '● 本機 OpenD 實時連線';
+      } else {
+        badge.className = 'jpm-tag jpm-tag--navy';
+        badge.textContent = '● 雲端最新同步快照';
+      }
+
+      document.getElementById('pk_nav').textContent = s.unit_nav != null ? Number(s.unit_nav).toFixed(4) : '--';
+      const setP = (id, v) => {
+        const el = document.getElementById(id);
+        el.textContent = sPct(v);
+        el.className = `pf-kpi-val ${clsPnL(v)}`;
+      };
+      setP('pk_cum', s.cum_return_pct);
+      setP('pk_today', s.today_return_pct);
+      setP('pk_open', s.open_pl_pct);
+      document.getElementById('pk_cnt').textContent = `${s.holdings_count || 0} 隻 · ${Number(s.top3_weight_pct || 0).toFixed(1)}%`;
+      const ts = d.last_sync_at || '--';
+      document.getElementById('pk_ts').textContent = ts.length >= 16 ? ts.slice(5, 16) : ts;
+      const srcMap = {
+        opend_live: '來源：本機 OpenD 實時',
+        opend_cloud_push: '來源：Mac 實時推送',
+        opend_snapshot: '來源：最新脫敏快照',
+        local_archive: '來源：本機歸檔',
+      };
+      document.getElementById('pk_src').textContent = srcMap[d.source] || '來源：脫敏同步';
+
+      const holdings = d.holdings || [];
+      document.getElementById('pfHoldingsBody').innerHTML = holdings.length
+        ? holdings.map((h) => `
+            <tr>
+              <td class="jpm-num"><strong>${esc(h.code.replace(/^US\./, ''))}</strong></td>
+              <td>${esc(h.name)}</td>
+              <td class="num">${Number(h.weight_hold_pct || 0).toFixed(2)}%</td>
+              <td class="num ${clsPnL(h.today_change_pct)}">${sPct(h.today_change_pct)}</td>
+              <td class="num ${clsPnL(h.today_contrib_pct)}">${sPct(h.today_contrib_pct, 3)}</td>
+              <td class="num ${clsPnL(h.pl_ratio_pct)}">${sPct(h.pl_ratio_pct)}</td>
+              <td class="num ${clsPnL(h.pl_ratio_avg_pct)}">${sPct(h.pl_ratio_avg_pct)}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="7" class="jpm-muted" style="text-align:center;padding:20px">暫無持倉</td></tr>';
+
+      const trades = d.recent_trades || [];
+      document.getElementById('pfTradesBody').innerHTML = trades.length
+        ? trades.slice(0, 12).map((t) => `
+            <tr>
+              <td class="jpm-num jpm-muted" style="white-space:nowrap">${esc((t.date || '').slice(5, 10))}</td>
+              <td><strong>${esc((t.code || '').replace(/^US\./, ''))}</strong> <small class="jpm-muted">${esc(t.name || '')}</small></td>
+              <td><span class="jpm-tag ${t.side === 'BUY' ? 'jpm-tag--green' : 'jpm-tag--red'}">${t.side === 'BUY' ? '買入' : '賣出'}</span></td>
+            </tr>`).join('')
+        : '<tr><td colspan="3" class="jpm-muted" style="text-align:center;padding:16px">暫無近期成交紀錄</td></tr>';
+
+      // Backcast 120d NAV chart
+      const bc = d.holdings_backcast_120d || {};
+      const dates = bc.dates || [];
+      if (dates.length) {
+        document.getElementById('pfChartMeta').textContent = `${dates[0]} ~ ${dates[dates.length - 1]}`;
+        const navArr = bc.nav || bc.portfolio || [];
+        const spyArr = bc.spy || [];
+        const qqqArr = bc.qqq || [];
+        const c1 = getChart('chartPfNav');
+        if (c1) c1.setOption({
+          tooltip: { trigger: 'axis' },
+          legend: { data: ['實盤組合淨值', 'SPY', 'QQQ'], top: 0, textStyle: { fontSize: 11 } },
+          grid: { left: 46, right: 16, top: 30, bottom: 26 },
+          xAxis: { type: 'category', data: dates, axisLabel: { fontSize: 10, color: '#76706A' } },
+          yAxis: { type: 'value', scale: true, axisLabel: { fontSize: 10, color: '#76706A' }, splitLine: { lineStyle: { color: '#EFECE6' } } },
+          series: [
+            { name: '實盤組合淨值', type: 'line', data: navArr, showSymbol: false, lineStyle: { width: 2.4, color: '#72533D' } },
+            ...(spyArr.length ? [{ name: 'SPY', type: 'line', data: spyArr, showSymbol: false, lineStyle: { width: 1.5, type: 'dashed', color: '#0D2D4F' } }] : []),
+            ...(qqqArr.length ? [{ name: 'QQQ', type: 'line', data: qqqArr, showSymbol: false, lineStyle: { width: 1.4, type: 'dotted', color: '#8F6E4E' } }] : []),
+          ],
+        });
+      }
+
+      // Weight pie chart
+      const c2 = getChart('chartPfWeight');
+      if (c2 && holdings.length) {
+        c2.setOption({
+          tooltip: { trigger: 'item', formatter: '{b}: {c}%' },
+          series: [{
+            type: 'pie',
+            radius: ['46%', '72%'],
+            center: ['50%', '50%'],
+            itemStyle: { borderColor: '#FFFFFF', borderWidth: 2 },
+            label: { fontSize: 11, color: '#231F20', formatter: '{b}\n{c}%' },
+            color: ['#72533D', '#0D2D4F', '#8F6E4E', '#355C7D', '#1B5E3F', '#6B5B53', '#A68A6D', '#4A6FA5', '#8B2635', '#76706A'],
+            data: holdings.map((h) => ({ name: h.code.replace(/^US\./, ''), value: Number(h.weight_hold_pct || 0) })),
+          }],
+        });
+      }
+    }
+
+    async function load() {
+      try {
+        const res = await fetch('/api/opend/portfolio');
+        render(await res.json());
+      } catch (e) {
+        showToast('讀取失敗：' + e.message);
+      }
+    }
+
+    document.getElementById('pfRefreshBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('pfRefreshBtn');
+      btn.disabled = true;
+      btn.textContent = '同步中…';
+      try {
+        const res = await fetch('/api/opend/refresh', { method: 'POST' });
+        const d = await res.json();
+        render(d);
+        showToast(d.message || '同步完成');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ 即時同步 OpenD';
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

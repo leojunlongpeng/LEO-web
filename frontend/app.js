@@ -1309,6 +1309,23 @@ function bindEvents() {
   $('#schemeToggleBtn')?.addEventListener('click', () => applyColorScheme(state.colorScheme === 'us' ? 'cn' : 'us'));
   $('#drawerSchemeBtn')?.addEventListener('click', () => applyColorScheme(state.colorScheme === 'us' ? 'cn' : 'us'));
 
+  // OpenD live portfolio strip refresh
+  $('#olRefreshBtn')?.addEventListener('click', async () => {
+    const btn = $('#olRefreshBtn');
+    btn.disabled = true;
+    btn.textContent = '同步中…';
+    try {
+      const data = await apiFetch('/api/opend/refresh', { method: 'POST' });
+      renderOpendStrip(data);
+      showToast(data.message || '已同步 OpenD 實盤快照');
+    } catch (e) {
+      showToast(`同步失敗：${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '↻ 同步 OpenD';
+    }
+  });
+
   // Buffett Desk rotating quote strip
   const BUFFETT_QUOTES = [
     { q: '「專業投資人對股票嘅熱情程度，往往與佢哋近期從持股嚐到嘅甜頭成正比。」', s: '—— 沃倫·巴菲特《巴菲特的思想邊界》1979 · 桌面全集精選' },
@@ -1576,6 +1593,54 @@ function bindEvents() {
   });
 }
 
+function renderOpendStrip(d) {
+  if (!d || !d.snapshot) return;
+  const s = d.snapshot;
+  const fmtSP = (v) => {
+    if (v == null || Number.isNaN(Number(v))) return '--';
+    const n = Number(v);
+    return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
+  };
+  const setM = (id, v) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = fmtSP(v);
+    el.className = `mono ${Number(v || 0) >= 0 ? 'val-up' : 'val-down'}`;
+  };
+  if ($('#olNav')) $('#olNav').textContent = s.unit_nav != null ? Number(s.unit_nav).toFixed(4) : '--';
+  setM('#olCum', s.cum_return_pct);
+  setM('#olToday', s.today_return_pct);
+  setM('#olOpen', s.open_pl_pct);
+  if ($('#olSyncTs')) {
+    const ts = d.last_sync_at || '';
+    const src = d.opend_local_online ? '實時' : '快照';
+    $('#olSyncTs').textContent = ts ? `${src} · ${ts.slice(5, 16)}` : src;
+  }
+  const chips = $('#olTopChips');
+  if (chips) {
+    chips.innerHTML = (d.holdings || [])
+      .slice(0, 5)
+      .map(
+        (h) => `
+      <span class="ol-chip" data-open-kline="${esc(String(h.code || '').replace(/^US\./, ''))}">
+        <strong class="mono">${esc(String(h.code || '').replace(/^US\./, ''))}</strong>
+        <span class="mono ol-w">${Number(h.weight_hold_pct || 0).toFixed(1)}%</span>
+        <span class="mono ${Number(h.today_change_pct || 0) >= 0 ? 'val-up' : 'val-down'}">${fmtSP(h.today_change_pct)}</span>
+      </span>`
+      )
+      .join('');
+  }
+}
+
+async function loadOpendStrip() {
+  try {
+    const d = await apiFetch('/api/opend/portfolio');
+    renderOpendStrip(d);
+  } catch {
+    // non-fatal
+  }
+}
+
 async function boot() {
   applyColorScheme(state.colorScheme);
   if (typeof window.initSpatialTryOn === 'function') {
@@ -1585,7 +1650,7 @@ async function boot() {
   bindEvents();
   updateFilterLabels();
 
-  await Promise.all([loadHealth(), loadNews(), loadWatchlist(), loadPresets(), loadWallet()]);
+  await Promise.all([loadHealth(), loadNews(), loadWatchlist(), loadPresets(), loadWallet(), loadOpendStrip()]);
   await loadQuantLatest();
   await loadMarket(false);
   await loadScreener();

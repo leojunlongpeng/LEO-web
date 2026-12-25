@@ -59,6 +59,7 @@
     <div class="drawer-sub-heading">深度研究 · Research Desk</div>
     <nav class="drawer-links">
       <a href="/leo/insights" class="drawer-link drawer-link-jpm">🏛️ 深度洞見（巴菲特 × 研報）→</a>
+      <a href="/leo/portfolio" class="drawer-link drawer-link-jpm">💹 富途 OpenD 實盤盈虧 →</a>
       <a href="/leo/lab" class="drawer-link drawer-link-jpm">🧪 回測與壓力測試實驗室 →</a>
       <a href="/leo/news" class="drawer-link drawer-link-jpm">📰 仿富途零跳轉資訊中心 →</a>
       <a href="/leo/orders" class="drawer-link drawer-link-jpm">🧾 我的購衣與帳戶帳單 →</a>
@@ -205,6 +206,7 @@
           <a href="#sec-screener" class="snav-tab" data-sec="sec-screener">🔬 量化篩選器</a>
         </div>
         <div class="snav-right">
+          <a href="/leo/portfolio" class="btn-glass btn-sm snav-jpm-link">實盤盈虧</a>
           <a href="/leo/insights" class="btn-glass btn-sm snav-jpm-link">深度洞見</a>
           <a href="/leo/lab" class="btn-glass btn-sm snav-jpm-link">回測實驗室</a>
           <a href="/leo/news" class="btn-glass btn-sm snav-jpm-link">富途資訊</a>
@@ -233,6 +235,28 @@
           <a href="/leo/insights" class="btn-glass btn-sm">讀深度洞見 →</a>
         </div>
       </aside>
+
+      <!-- 富途 OpenD 實盤實時盈虧緊湊條（零金額外洩） -->
+      <section class="glass-card opend-live-strip" id="opendLiveCard" aria-label="富途 OpenD 實盤盈虧">
+        <div class="ol-head">
+          <div class="ol-title-wrap">
+            <span class="pulse-dot"></span>
+            <strong>富途 OpenD 實盤盈虧</strong>
+            <span class="mono ol-sync" id="olSyncTs">同步中…</span>
+          </div>
+          <div class="ol-actions">
+            <button type="button" class="mini-pill-btn" id="olRefreshBtn">↻ 同步 OpenD</button>
+            <a href="/leo/portfolio" class="btn-glass btn-sm">完整實盤圖表 →</a>
+          </div>
+        </div>
+        <div class="ol-metrics">
+          <div class="ol-m"><span>單位淨值</span><strong class="mono" id="olNav">--</strong></div>
+          <div class="ol-m"><span>累計收益</span><strong class="mono" id="olCum">--</strong></div>
+          <div class="ol-m"><span>今日盈虧</span><strong class="mono" id="olToday">--</strong></div>
+          <div class="ol-m"><span>持倉浮盈</span><strong class="mono" id="olOpen">--</strong></div>
+          <div class="ol-chips" id="olTopChips"></div>
+        </div>
+      </section>
 
       <!-- --------------------------------------------------------------- -->
       <!-- MODULE 1: 每日財經新聞與主題熱點中心 (OpenD 終端風格)            -->
@@ -661,6 +685,7 @@
         <div>
           <strong>LEO PULSE · LEO.QUANT</strong> — 個人每日財經投研與量化工作台（粵語版）
           <div class="footer-jpm-links">
+            <a href="/leo/portfolio">富途 OpenD 實盤盈虧</a> ·
             <a href="/leo/insights">深度洞見（巴菲特 × 研報）</a> ·
             <a href="/leo/lab">回測與壓力測試實驗室</a> ·
             <a href="/leo/news">仿富途零跳轉資訊中心</a> ·

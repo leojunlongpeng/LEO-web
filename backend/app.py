@@ -43,6 +43,11 @@ from backend.backtest_service import (
     run_stress_test,
 )
 from backend.scheduler import get_scheduler_status, start_scheduler
+from backend.opend_service import (
+    get_opend_portfolio,
+    ingest_pushed_snapshot,
+    refresh_from_local_opend,
+)
 from backend.wallet_service import (
     buy_wardrobe_item,
     get_wallet_snapshot,
@@ -144,6 +149,11 @@ def jpm_news():
     return send_from_directory(str(FRONTEND_DIR / "jpm"), "news.html")
 
 
+@app.route("/leo/portfolio")
+def jpm_portfolio():
+    return send_from_directory(str(FRONTEND_DIR / "jpm"), "portfolio.html")
+
+
 @app.route("/leo/<path:unknown>")
 def leo_fallback(unknown: str):
     return send_from_directory(str(FRONTEND_DIR), "index.html")
@@ -231,6 +241,33 @@ def api_backtest_history():
 def api_backtest_history_del(bt_id: str):
     delete_backtest_history(bt_id)
     return jsonify({"ok": True, "deleted": bt_id})
+
+
+# ---------------------------------------------------------------------------
+# 富途 OpenD 實盤實時盈虧 API（嚴格脫敏，零金額／零股數／零成本價）
+# ---------------------------------------------------------------------------
+@app.route("/api/opend/portfolio", methods=["GET"])
+def api_opend_portfolio():
+    return jsonify(get_opend_portfolio())
+
+
+@app.route("/api/opend/refresh", methods=["POST"])
+def api_opend_refresh():
+    return jsonify(refresh_from_local_opend(write_snapshot_file=True))
+
+
+@app.route("/api/opend/sync", methods=["POST"])
+def api_opend_sync():
+    import os
+
+    expected = os.environ.get("OPEND_SYNC_TOKEN", "").strip()
+    if expected:
+        auth = request.headers.get("Authorization", "")
+        if auth != f"Bearer {expected}":
+            return jsonify({"ok": False, "error": "Unauthorized sync token"}), 401
+    body = request.get_json(silent=True) or {}
+    res = ingest_pushed_snapshot(body)
+    return jsonify(res), (200 if res.get("ok") else 400)
 
 
 # ---------------------------------------------------------------------------

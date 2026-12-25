@@ -3457,3 +3457,102 @@ button, input, select {
   gap: 8px;
   flex-shrink: 0;
 }
+
+/* Compact workspace spacing (preserves #heroStage untouched!) */
+.workspace-container {
+  padding: 16px 20px 36px;
+  gap: 24px;
+}
+.ws-section {
+  gap: 12px;
+}
+.section-head {
+  margin-bottom: 4px;
+}
+.glass-card {
+  padding: 14px 16px;
+}
+.buffett-strip {
+  padding: 10px 16px;
+}
+
+/* Futu OpenD Live PnL Strip */
+.opend-live-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-left: 3px solid #38bdf8;
+  background: linear-gradient(120deg, rgba(14, 165, 233, 0.08), rgba(15, 23, 42, 0.58));
+}
+.ol-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ol-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #f8fafc;
+}
+.ol-sync {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.ol-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ol-metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+.ol-m {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ol-m span {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.ol-m strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.ol-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+.ol-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.ol-chip:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.ol-w {
+  color: #94a3b8;
+  font-size: 10.5px;
+}
+@media (max-width: 767px) {
+  .ol-chips { margin-left: 0; }
+  .workspace-container { padding: 12px 12px 30px; gap: 18px; }
+}
