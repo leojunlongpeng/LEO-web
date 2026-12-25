@@ -1,0 +1,17 @@
+.git
+.gitignore
+.env
+.env.*
+.DS_Store
+__pycache__
+*.py[cod]
+.venv
+venv
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/logs
+*.log
+*.pkl
+scripts/export_cloud_snapshot.py
+frontend/assets/outfits/qa_contact_sheet.jpg

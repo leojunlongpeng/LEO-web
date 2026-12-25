@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: leo-pulse-quant-hub
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: ENABLE_SCHEDULER
+        value: "1"
+      - key: DAILY_RUN_TIME
+        value: "08:00"
+      - key: NEWS_REFRESH_MINUTES
+        value: "30"

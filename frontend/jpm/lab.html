@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>策略回測與壓力測試實驗室 | LEO.QUANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+  <style>
+    .jpm-theme .lab-ctrl-card {
+      border: 1px solid var(--jpm-hairline-strong);
+      background: var(--jpm-bg-ivory);
+      padding: 24px 26px;
+      margin-bottom: 28px;
+    }
+    .jpm-theme .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .jpm-theme .preset-btn {
+      height: 32px;
+      padding: 0 13px;
+      border: 1px solid var(--jpm-hairline-strong);
+      background: #FFFFFF;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: var(--jpm-radius);
+      transition: all 200ms var(--jpm-ease);
+    }
+    .jpm-theme .preset-btn:hover,
+    .jpm-theme .preset-btn.active {
+      background: var(--jpm-ink-deep);
+      color: #FFFFFF;
+      border-color: var(--jpm-ink-deep);
+    }
+    .jpm-theme .lab-params-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+    .jpm-theme .lab-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: 1px solid var(--jpm-hairline-strong);
+      background: #FFFFFF;
+      margin-bottom: 28px;
+    }
+    .jpm-theme .lab-kpi {
+      padding: 16px 18px;
+      border-right: 1px solid var(--jpm-hairline);
+      border-bottom: 1px solid var(--jpm-hairline);
+    }
+    .jpm-theme .lab-kpi:nth-child(5n) { border-right: 0; }
+    .jpm-theme .lab-kpi:nth-child(n+6) { border-bottom: 0; }
+    .jpm-theme .lab-kpi-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--jpm-ink-muted);
+      margin-bottom: 6px;
+    }
+    .jpm-theme .lab-kpi-val {
+      font-family: var(--jpm-serif);
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--jpm-ink-deep);
+      font-variant-numeric: tabular-nums;
+    }
+    .jpm-theme .lab-kpi-sub { font-size: 11.5px; color: var(--jpm-ink-muted); margin-top: 3px; }
+    .jpm-theme .chart-card {
+      border: 1px solid var(--jpm-hairline);
+      background: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 22px;
+    }
+    .jpm-theme .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .jpm-theme .chart-head h3 {
+      font-family: var(--jpm-serif);
+      font-size: 19px;
+      font-weight: 500;
+      margin: 0;
+    }
+    .jpm-theme .echarts-box { width: 100%; height: 340px; }
+    .jpm-theme .echarts-box--sm { width: 100%; height: 240px; }
+    .jpm-theme .dual-chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .jpm-theme .crisis-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0 18px;
+    }
+    .jpm-theme .crisis-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border: 1px solid var(--jpm-hairline-strong);
+      background: #FFFFFF;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .jpm-theme .crisis-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .jpm-theme .crisis-card {
+      border: 1px solid var(--jpm-hairline-strong);
+      border-top: 3px solid var(--jpm-ink-deep);
+      padding: 18px 20px;
+      background: #FFFFFF;
+    }
+    .jpm-theme .grade-pill {
+      font-family: var(--jpm-serif);
+      font-size: 18px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border: 1px solid var(--jpm-bronze);
+      color: var(--jpm-bronze);
+      background: var(--jpm-bronze-tint);
+    }
+    .jpm-theme .grade-pill.g-A, .jpm-theme .grade-pill.g-Ap { border-color: var(--jpm-green); color: var(--jpm-green); background: var(--jpm-green-bg); }
+    .jpm-theme .grade-pill.g-C { border-color: var(--jpm-red); color: var(--jpm-red); background: var(--jpm-red-bg); }
+    .jpm-theme .cmp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1024px) {
+      .jpm-theme .lab-params-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jpm-theme .lab-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jpm-theme .lab-kpi:nth-child(5n) { border-right: 1px solid var(--jpm-hairline); }
+      .jpm-theme .dual-chart-grid,
+      .jpm-theme .crisis-grid,
+      .jpm-theme .cmp-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .jpm-theme .lab-params-grid,
+      .jpm-theme .lab-kpi-grid { grid-template-columns: 1fr; }
+      .jpm-theme .lab-kpi { border-right: 0 !important; }
+    }
+  </style>
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <section class="jpm-hero" style="padding:38px 0 34px">
+    <div class="jpm-container">
+      <div class="jpm-hero-grid">
+        <div>
+          <div class="jpm-eyebrow">Strategy Backtest &amp; Stress Testing Lab</div>
+          <h1 class="jpm-h1">LeoQuant 2 回測與壓力測試實驗室</h1>
+          <p class="jpm-lead">
+            無損唯讀呼叫原版三引擎回測核心，支援自訂歷史時期、滑點摩擦放大、五大黑天鵝危機重演、蒙地卡羅路徑模擬與參數防過擬合熱力圖。
+          </p>
+        </div>
+        <div class="jpm-hero-aside">
+          <div class="jpm-stat-line"><span>可測歷史跨度</span><strong class="jpm-num" style="font-size:16px">1997 – 2026</strong></div>
+          <div class="jpm-stat-line"><span>源碼安全</span><strong class="jpm-pos" style="font-size:14.5px;font-family:var(--jpm-sans);font-weight:700">嚴格唯讀隔離</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="jpm-band" style="padding-top:34px">
+    <div class="jpm-container">
+      <!-- Mode Tabs -->
+      <div class="jpm-tabs" id="labTabs">
+        <button type="button" class="jpm-tab active" data-ltab="backtest">歷史回測工作台</button>
+        <button type="button" class="jpm-tab" data-ltab="stress">壓力測試引擎 (Stress Test)</button>
+        <button type="button" class="jpm-tab" data-ltab="compare">歷史測試對比</button>
+      </div>
+
+      <!-- SHARED PARAMETER CONTROL PANEL -->
+      <section class="lab-ctrl-card" id="sharedCtrlPanel">
+        <div class="preset-strip" id="periodPresets">
+          <button type="button" class="preset-btn" data-range="2026-09-18,2026-12-18,近 3 個月">近 3 個月</button>
+          <button type="button" class="preset-btn" data-range="2025-12-18,2026-12-18,近 1 年">近 1 年</button>
+          <button type="button" class="preset-btn active" data-range="2023-12-18,2026-12-18,近 3 年">近 3 年</button>
+          <button type="button" class="preset-btn" data-range="2021-12-20,2026-12-18,近 5 年">近 5 年</button>
+          <button type="button" class="preset-btn" data-range="2023-01-03,2025-12-31,多頭牛市期 (2023-25)">多頭牛市期</button>
+          <button type="button" class="preset-btn" data-range="2015-01-02,2016-12-30,橫盤震盪期 (2015-16)">橫盤震盪期</button>
+          <button type="button" class="preset-btn" data-range="2022-01-03,2022-12-30,單邊熊市期 (2022)">單邊熊市期</button>
+        </div>
+
+        <div class="lab-params-grid">
+          <div class="jpm-field"><label for="btStart">開始日期</label><input type="date" id="btStart" class="jpm-input jpm-num" value="2023-12-18" /></div>
+          <div class="jpm-field"><label for="btEnd">結束日期</label><input type="date" id="btEnd" class="jpm-input jpm-num" value="2026-12-18" /></div>
+          <div class="jpm-field"><label for="btBench">基準對照 (Benchmark)</label>
+            <select id="btBench" class="jpm-select">
+              <option value="QQQ">QQQ / 納指 100</option>
+              <option value="SPY">SPY / S&amp;P 500</option>
+              <option value="^HSI">^HSI / 恆生指數</option>
+            </select>
+          </div>
+          <div class="jpm-field"><label for="btCap">初始資金 (HK$)</label><input type="number" id="btCap" class="jpm-input jpm-num" value="50000" step="10000" min="1000" /></div>
+          <div class="jpm-field"><label for="btStopLoss">回撤停損限額 (%, 0停用)</label><input type="number" id="btStopLoss" class="jpm-input jpm-num" value="0" step="5" min="0" max="50" /></div>
+
+          <div class="jpm-field"><label for="btFee">手續費 (bps 單邊)</label><input type="number" id="btFee" class="jpm-input jpm-num" value="5" step="1" min="0" max="100" /></div>
+          <div class="jpm-field"><label for="btSlip">滑點衝擊 (bps)</label><input type="number" id="btSlip" class="jpm-input jpm-num" value="3" step="1" min="0" max="100" /></div>
+          <div class="jpm-field"><label for="btWTech">科技引擎 (w_tech)</label><input type="number" id="btWTech" class="jpm-input jpm-num" value="0.45" step="0.05" min="0" max="1.5" /></div>
+          <div class="jpm-field"><label for="btWQqq">QQQ 趨勢 (w_qqq)</label><input type="number" id="btWQqq" class="jpm-input jpm-num" value="0.55" step="0.05" min="0" max="1.5" /></div>
+          <div class="jpm-field"><label for="btWSafe">避險壓艙 (w_safe)</label><input type="number" id="btWSafe" class="jpm-input jpm-num" value="1.10" step="0.05" min="0" max="2.0" /></div>
+          <div class="jpm-field"><label for="btTopN">精選股數 (top_n)</label><input type="number" id="btTopN" class="jpm-input jpm-num" value="8" step="1" min="3" max="25" /></div>
+          <div class="jpm-field"><label for="btSingleCap">單股倉位上限</label><input type="number" id="btSingleCap" class="jpm-input jpm-num" value="0.25" step="0.05" min="0.08" max="0.6" /></div>
+          <div class="jpm-field"><label for="btMaxGross">總敞口上限</label><input type="number" id="btMaxGross" class="jpm-input jpm-num" value="2.0" step="0.1" min="0.5" max="3.0" /></div>
+          <div class="jpm-field"><label for="btDeGate">德行否決線 (de_gate)</label><input type="number" id="btDeGate" class="jpm-input jpm-num" value="0.35" step="0.05" min="0.05" max="0.85" /></div>
+          <div class="jpm-field" style="justify-content:flex-end">
+            <button type="button" class="jpm-btn-primary jpm-btn-full" id="runBtBtn">開始執行回測 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: BACKTEST DASHBOARD -->
+      <section id="panelBacktest">
+        <div class="lab-kpi-grid" id="btKpiGrid">
+          <div class="lab-kpi"><div class="lab-kpi-lbl">累計收益率</div><div class="lab-kpi-val" id="k_tot">--</div><div class="lab-kpi-sub" id="k_tot_sub">基準 --</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">年化收益 (CAGR)</div><div class="lab-kpi-val" id="k_cagr">--</div><div class="lab-kpi-sub" id="k_final">期末資產 --</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">最大回撤 (MaxDD)</div><div class="lab-kpi-val" id="k_mdd">--</div><div class="lab-kpi-sub" id="k_mdd_sub">基準回撤 --</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">夏普比率 (Sharpe)</div><div class="lab-kpi-val" id="k_sharpe">--</div><div class="lab-kpi-sub">無風險超額報酬比</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">索提諾比率 (Sortino)</div><div class="lab-kpi-val" id="k_sortino">--</div><div class="lab-kpi-sub">下行波動風險調整</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">卡瑪比率 (Calmar)</div><div class="lab-kpi-val" id="k_calmar">--</div><div class="lab-kpi-sub">CAGR / |MaxDD|</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">月度勝率</div><div class="lab-kpi-val" id="k_win">--</div><div class="lab-kpi-sub">正報酬月份佔比</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">月度盈虧比</div><div class="lab-kpi-val" id="k_payoff">--</div><div class="lab-kpi-sub">均賺 / 均虧</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">Alpha / Beta</div><div class="lab-kpi-val" id="k_ab" style="font-size:19px">--</div><div class="lab-kpi-sub">相對基準指數</div></div>
+          <div class="lab-kpi"><div class="lab-kpi-lbl">最長水下天數</div><div class="lab-kpi-val" id="k_uw">--</div><div class="lab-kpi-sub" id="k_gross">平均敞口 --</div></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h3>累計淨值曲線對比（策略 vs 基準）</h3>
+            <span class="jpm-muted jpm-num" style="font-size:12px" id="navSubtitle">懸停查看當日超額收益與倉位敞口</span>
+          </div>
+          <div class="echarts-box" id="chartNav"></div>
+        </div>
+
+        <div class="dual-chart-grid">
+          <div class="chart-card">
+            <div class="chart-head"><h3>水下回撤圖 (Underwater Drawdown)</h3></div>
+            <div class="echarts-box echarts-box--sm" id="chartDD"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><h3>月度收益熱力矩陣 (%)</h3></div>
+            <div class="echarts-box echarts-box--sm" id="chartMonth"></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h3>調倉交易明細紀錄 (Trade Ledger)</h3>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <input type="search" id="ledgerFilter" class="jpm-input" placeholder="篩選代碼…" style="width:150px;padding:7px 11px;font-size:12.5px" />
+              <button type="button" class="jpm-btn-outline jpm-btn-sm" id="exportLedgerBtn">⬇ 匯出 CSV 報告</button>
+            </div>
+          </div>
+          <div class="jpm-table-wrap" style="max-height:360px;overflow-y:auto">
+            <table class="jpm-table">
+              <thead>
+                <tr>
+                  <th>執行日期</th><th>標的</th><th>動作</th><th class="num">權重</th>
+                  <th class="num">參考價</th><th class="num">估算股數</th><th class="num">名義金額</th><th class="num">手續費</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody"><tr><td colspan="8" class="jpm-muted" style="text-align:center;padding:24px">請按「開始執行回測」生成數據。</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STRESS TESTING ENGINE -->
+      <section id="panelStress" style="display:none">
+        <div class="lab-ctrl-card" style="background:#FFFFFF">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+            <div>
+              <div class="jpm-eyebrow" style="margin-bottom:4px">Historical Crisis Replay &amp; Shock Engine</div>
+              <h2 class="jpm-h3" style="margin:0">勾選歷史極端危機時期，一鍵批次壓力測試</h2>
+            </div>
+            <button type="button" class="jpm-btn-primary" id="runStressBtn">啟動全維度壓力測試 →</button>
+          </div>
+          <div class="crisis-checks" id="crisisChecks">
+            <label class="crisis-check"><input type="checkbox" value="gfc_2008" checked /> 2008 全球金融海嘯</label>
+            <label class="crisis-check"><input type="checkbox" value="delev_2015" checked /> 2015 市場去槓桿震盪</label>
+            <label class="crisis-check"><input type="checkbox" value="trade_2018" checked /> 2018 貿易戰急跌</label>
+            <label class="crisis-check"><input type="checkbox" value="covid_2020" checked /> 2020 疫情流動性閃崩</label>
+            <label class="crisis-check"><input type="checkbox" value="fed_2022" checked /> 2022 聯準會升息熊市</label>
+          </div>
+        </div>
+
+        <div class="crisis-grid" id="crisisCards"></div>
+
+        <div class="dual-chart-grid">
+          <div class="chart-card">
+            <div class="chart-head"><h3>交易摩擦放大測試（1x / 2x / 5x）</h3></div>
+            <div class="jpm-table-wrap">
+              <table class="jpm-table">
+                <thead><tr><th>摩擦情景</th><th class="num">累計收益</th><th class="num">CAGR</th><th class="num">Sharpe</th><th class="num">MaxDD</th></tr></thead>
+                <tbody id="frictionBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head"><h3>極端黑天鵝跳空衝擊測試</h3></div>
+            <div class="jpm-table-wrap">
+              <table class="jpm-table">
+                <thead><tr><th>衝擊情景</th><th class="num">累計收益</th><th class="num">MaxDD</th><th class="num">Sharpe</th><th class="num">期末資產</th></tr></thead>
+                <tbody id="shockBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="dual-chart-grid">
+          <div class="chart-card">
+            <div class="chart-head">
+              <h3>蒙地卡羅路徑模擬（200 條 · 未來 1 年）</h3>
+              <span class="jpm-muted jpm-num" style="font-size:12px" id="mcSummary">--</span>
+            </div>
+            <div class="echarts-box echarts-box--sm" id="chartMC"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <h3>參數敏感度熱力圖 (Sharpe · 防過擬合)</h3>
+              <span class="jpm-muted" style="font-size:11.5px">w_tech × de_gate (近 5 年)</span>
+            </div>
+            <div class="echarts-box echarts-box--sm" id="chartSens"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: HISTORY COMPARISON -->
+      <section id="panelCompare" style="display:none">
+        <div class="lab-ctrl-card" style="background:#FFFFFF">
+          <h2 class="jpm-h3" style="margin:0 0 14px">並排對比兩筆歷史回測紀錄</h2>
+          <div class="cmp-grid">
+            <div class="jpm-field"><label for="cmpA">策略紀錄 A</label><select id="cmpA" class="jpm-select"></select></div>
+            <div class="jpm-field"><label for="cmpB">策略紀錄 B</label><select id="cmpB" class="jpm-select"></select></div>
+          </div>
+          <button type="button" class="jpm-btn-primary jpm-btn-sm" id="runCmpBtn">更新並排對比 →</button>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head"><h3>淨值曲線疊加對比 (A vs B)</h3></div>
+          <div class="echarts-box" id="chartCmp"></div>
+        </div>
+        <div class="jpm-table-wrap">
+          <table class="jpm-table">
+            <thead><tr><th>對比指標</th><th class="num">紀錄 A</th><th class="num">紀錄 B</th><th class="num">差異 (A − B)</th></tr></thead>
+            <tbody id="cmpBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="jpmFooter"></footer>
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc, fmtHKD, showToast } = window.JPM_SHELL;
+    init({
+      activePage: 'lab',
+      breadcrumbs: [{ label: '回測與壓力測試實驗室', href: '/leo/lab' }],
+    });
+
+    const charts = {};
+    function getChart(id) {
+      if (typeof echarts === 'undefined') return null;
+      if (!charts[id]) charts[id] = echarts.init(document.getElementById(id));
+      return charts[id];
+    }
+    window.addEventListener('resize', () => Object.values(charts).forEach((c) => c && c.resize()));
+
+    const pct = (v, d = 2) => v == null ? '--' : `${Number(v) >= 0 ? '+' : ''}${(Number(v) * 100).toFixed(d)}%`;
+    const num = (v, d = 2) => v == null ? '--' : Number(v).toFixed(d);
+
+    let lastLedger = [];
+    let historyList = [];
+    let activePresetLabel = '近 3 年';
+    let stressLoaded = false;
+
+    function getParams() {
+      return {
+        start_date: document.getElementById('btStart').value,
+        end_date: document.getElementById('btEnd').value,
+        benchmark: document.getElementById('btBench').value,
+        initial_capital: Number(document.getElementById('btCap').value || 50000),
+        stop_loss_pct: Number(document.getElementById('btStopLoss').value || 0),
+        stk_bps: Number(document.getElementById('btFee').value || 5),
+        etf_bps: 2,
+        slippage_bps: Number(document.getElementById('btSlip').value || 3),
+        label: activePresetLabel,
+        params: {
+          w_tech: Number(document.getElementById('btWTech').value || 0.45),
+          w_qqq: Number(document.getElementById('btWQqq').value || 0.55),
+          w_safe: Number(document.getElementById('btWSafe').value || 1.1),
+          top_n: Number(document.getElementById('btTopN').value || 8),
+          single_cap_tech: Number(document.getElementById('btSingleCap').value || 0.25),
+          max_gross: Number(document.getElementById('btMaxGross').value || 2.0),
+          de_hard_veto_gate: Number(document.getElementById('btDeGate').value || 0.35),
+        },
+      };
+    }
+
+    function renderLedger(filterTxt = '') {
+      const q = filterTxt.trim().toUpperCase();
+      const rows = q ? lastLedger.filter((t) => String(t.ticker).toUpperCase().includes(q)) : lastLedger;
+      document.getElementById('ledgerBody').innerHTML = rows.length
+        ? rows.map((t) => `
+            <tr>
+              <td class="jpm-num">${esc(t.date)}</td>
+              <td class="jpm-num"><strong>${esc(t.ticker)}</strong></td>
+              <td><span class="jpm-tag jpm-tag--bronze">${esc(t.side)}</span></td>
+              <td class="num">${t.weight_pct.toFixed(1)}%</td>
+              <td class="num">${t.price != null ? '$' + t.price.toFixed(2) : '--'}</td>
+              <td class="num">${t.shares.toFixed(2)}</td>
+              <td class="num">${fmtHKD(t.notional)}</td>
+              <td class="num">${fmtHKD(t.commission, 2)}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="8" class="jpm-muted" style="text-align:center;padding:24px">無符合條件嘅交易紀錄</td></tr>';
+    }
+
+    function renderBacktestCharts(d) {
+      const k = d.kpis;
+      const setVal = (id, text, cls = '') => {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.className = `lab-kpi-val ${cls}`;
+      };
+      setVal('k_tot', pct(k.total_ret), k.total_ret >= 0 ? 'jpm-pos' : 'jpm-neg');
+      document.getElementById('k_tot_sub').textContent = `基準 ${pct(k.bench_total_ret)} · 超額 ${pct(k.excess_ret)}`;
+      setVal('k_cagr', pct(k.cagr), k.cagr >= 0 ? 'jpm-pos' : 'jpm-neg');
+      document.getElementById('k_final').textContent = `期末 ${fmtHKD(k.final_capital)}`;
+      setVal('k_mdd', pct(k.max_dd), 'jpm-neg');
+      document.getElementById('k_mdd_sub').textContent = `基準回撤 ${pct(k.bench_max_dd)}`;
+      setVal('k_sharpe', num(k.sharpe));
+      setVal('k_sortino', num(k.sortino));
+      setVal('k_calmar', num(k.calmar));
+      setVal('k_win', `${(k.win_rate * 100).toFixed(1)}%`);
+      setVal('k_payoff', num(k.payoff_ratio));
+      setVal('k_ab', `${pct(k.alpha, 1)} / ${num(k.beta)}`);
+      setVal('k_uw', `${k.max_uw_days} 日`);
+      document.getElementById('k_gross').textContent = `平均敞口 ${num(k.avg_gross)}x`;
+      document.getElementById('navSubtitle').textContent = `${d.start_date} ~ ${d.end_date} · Benchmark: ${d.benchmark}`;
+
+      const s = d.series;
+      const cNav = getChart('chartNav');
+      if (cNav) cNav.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['LeoQuant 2 策略', `基準 (${d.benchmark})`, '總敞口 (%)'], top: 0, textStyle: { color: '#4A4642' } },
+        grid: { left: 52, right: 52, top: 38, bottom: 32 },
+        xAxis: { type: 'category', data: s.dates, axisLabel: { color: '#76706A', fontSize: 11 } },
+        yAxis: [
+          { type: 'value', scale: true, name: '淨值', axisLabel: { color: '#76706A', fontSize: 11 }, splitLine: { lineStyle: { color: '#EFECE6' } } },
+          { type: 'value', name: '敞口%', max: 260, axisLabel: { color: '#9A938A', fontSize: 10 }, splitLine: { show: false } },
+        ],
+        series: [
+          { name: 'LeoQuant 2 策略', type: 'line', data: s.nav, showSymbol: false, lineStyle: { width: 2.4, color: '#72533D' } },
+          { name: `基準 (${d.benchmark})`, type: 'line', data: s.bench_nav, showSymbol: false, lineStyle: { width: 1.6, type: 'dashed', color: '#0D2D4F' } },
+          { name: '總敞口 (%)', type: 'line', yAxisIndex: 1, data: s.gross, showSymbol: false, lineStyle: { width: 1, color: '#C9C3B8' }, areaStyle: { color: 'rgba(201,195,184,0.16)' } },
+        ],
+      });
+
+      const cDD = getChart('chartDD');
+      if (cDD) cDD.setOption({
+        tooltip: { trigger: 'axis', valueFormatter: (v) => `${v}%` },
+        grid: { left: 48, right: 16, top: 20, bottom: 28 },
+        xAxis: { type: 'category', data: s.dates, axisLabel: { color: '#76706A', fontSize: 10 } },
+        yAxis: { type: 'value', axisLabel: { color: '#76706A', formatter: '{value}%', fontSize: 10 }, splitLine: { lineStyle: { color: '#EFECE6' } } },
+        series: [{ name: '回撤', type: 'line', data: s.drawdown, showSymbol: false, lineStyle: { width: 1.4, color: '#8B2635' }, areaStyle: { color: 'rgba(139,38,53,0.18)' } }],
+      });
+
+      const hm = d.heatmap;
+      const cM = getChart('chartMonth');
+      if (cM) cM.setOption({
+        tooltip: { formatter: (p) => `${hm.years[p.value[1]]}年${p.value[0] + 1}月：${p.value[2] >= 0 ? '+' : ''}${p.value[2]}%` },
+        grid: { left: 44, right: 14, top: 14, bottom: 28 },
+        xAxis: { type: 'category', data: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'], axisLabel: { fontSize: 10, color: '#76706A' } },
+        yAxis: { type: 'category', data: hm.years, axisLabel: { fontSize: 10, color: '#76706A' } },
+        visualMap: { min: -12, max: 12, show: false, inRange: { color: ['#8B2635', '#F7E7EA', '#F7F6F3', '#DCECE3', '#1B5E3F'] } },
+        series: [{ type: 'heatmap', data: hm.cells, label: { show: hm.years.length <= 6, fontSize: 9, color: '#1B1918', formatter: (p) => `${p.value[2]}` } }],
+      });
+
+      lastLedger = d.ledger || [];
+      renderLedger(document.getElementById('ledgerFilter').value);
+    }
+
+    async function runBacktest() {
+      const btn = document.getElementById('runBtBtn');
+      btn.disabled = true;
+      btn.textContent = '回測運算中…';
+      try {
+        const res = await fetch('/api/backtest/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...getParams(), save_history: true }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '回測失敗');
+        renderBacktestCharts(data);
+        showToast(`✓ 回測完成！累計收益 ${pct(data.kpis.total_ret)} · Sharpe ${num(data.kpis.sharpe)}`);
+        loadHistory();
+      } catch (e) {
+        showToast(`回測異常：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '開始執行回測 →';
+      }
+    }
+
+    async function runStress() {
+      const btn = document.getElementById('runStressBtn');
+      btn.disabled = true;
+      btn.textContent = '批次壓力測試中…';
+      const crises = Array.from(document.querySelectorAll('#crisisChecks input:checked')).map((el) => el.value);
+      try {
+        const res = await fetch('/api/backtest/stress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...getParams(), crises }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '壓力測試失敗');
+        stressLoaded = true;
+
+        document.getElementById('crisisCards').innerHTML = (data.crises || []).map((c) => {
+          const gCls = c.grade === 'A+' ? 'g-Ap' : `g-${c.grade}`;
+          return `
+          <div class="crisis-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+              <div>
+                <div style="font-size:11px;color:var(--jpm-ink-muted)" class="jpm-num">${esc(c.start)} ~ ${esc(c.end)}</div>
+                <h3 class="jpm-h3" style="margin:4px 0 4px;font-size:17px">${esc(c.label)}</h3>
+              </div>
+              <span class="grade-pill ${gCls}">${esc(c.grade)}</span>
+            </div>
+            <p style="font-size:12px;color:var(--jpm-ink-muted);margin:0 0 12px">${esc(c.desc)}</p>
+            <div class="jpm-sum-row"><span>策略 / 基準報酬</span><strong class="jpm-num"><span class="${c.strategy_ret >= 0 ? 'jpm-pos' : 'jpm-neg'}">${pct(c.strategy_ret, 1)}</span> / ${pct(c.bench_ret, 1)}</strong></div>
+            <div class="jpm-sum-row"><span>跑贏大盤幅度</span><strong class="jpm-num ${c.excess_ret >= 0 ? 'jpm-pos' : 'jpm-neg'}">${pct(c.excess_ret, 1)}</strong></div>
+            <div class="jpm-sum-row"><span>最大回撤 / 修復天數</span><strong class="jpm-num jpm-neg">${pct(c.max_dd, 1)} · ${c.recovery_days}日</strong></div>
+            <div class="jpm-sum-row" style="border-bottom:0"><span>風控避險狀態</span><strong>${c.risk_triggered ? '<span class="jpm-tag jpm-tag--green">已觸發防禦</span>' : '<span class="jpm-tag">常規持倉</span>'}</strong></div>
+          </div>`;
+        }).join('');
+
+        document.getElementById('frictionBody').innerHTML = (data.friction || []).map((f) => `
+          <tr><td>${esc(f.label)}</td><td class="num ${f.total_ret >= 0 ? 'jpm-pos' : 'jpm-neg'}">${pct(f.total_ret, 1)}</td><td class="num">${pct(f.cagr, 1)}</td><td class="num">${num(f.sharpe)}</td><td class="num jpm-neg">${pct(f.max_dd, 1)}</td></tr>
+        `).join('');
+
+        document.getElementById('shockBody').innerHTML = (data.shocks || []).map((s) => `
+          <tr><td>${esc(s.label)}</td><td class="num ${s.total_ret >= 0 ? 'jpm-pos' : 'jpm-neg'}">${pct(s.total_ret, 1)}</td><td class="num jpm-neg">${pct(s.max_dd, 1)}</td><td class="num">${num(s.sharpe)}</td><td class="num">${fmtHKD(s.final_capital)}</td></tr>
+        `).join('');
+
+        const mc = data.monte_carlo;
+        document.getElementById('mcSummary').textContent = `中位數 ${fmtHKD(mc.median_final)} · 95% VaR MaxDD ${pct(mc.var95_dd, 1)}`;
+        const cMC = getChart('chartMC');
+        if (cMC) cMC.setOption({
+          tooltip: { trigger: 'axis' },
+          legend: { data: ['P90 樂觀', 'P50 中位', 'P10 悲觀'], top: 0, textStyle: { fontSize: 11 } },
+          grid: { left: 56, right: 16, top: 32, bottom: 26 },
+          xAxis: { type: 'category', data: mc.steps, axisLabel: { fontSize: 10, color: '#76706A' } },
+          yAxis: { type: 'value', scale: true, axisLabel: { fontSize: 10, color: '#76706A' }, splitLine: { lineStyle: { color: '#EFECE6' } } },
+          series: [
+            { name: 'P90 樂觀', type: 'line', data: mc.p90, showSymbol: false, lineStyle: { color: '#1B5E3F', width: 1.5, type: 'dashed' } },
+            { name: 'P50 中位', type: 'line', data: mc.p50, showSymbol: false, lineStyle: { color: '#72533D', width: 2.2 } },
+            { name: 'P10 悲觀', type: 'line', data: mc.p10, showSymbol: false, lineStyle: { color: '#8B2635', width: 1.5, type: 'dashed' } },
+          ],
+        });
+
+        const sn = data.sensitivity;
+        const cS = getChart('chartSens');
+        if (cS) cS.setOption({
+          tooltip: { formatter: (p) => `${sn.x_labels[p.value[0]]}<br>${sn.y_labels[p.value[1]]}<br>Sharpe: <b>${p.value[2]}</b><br>CAGR: ${p.value[3]}%` },
+          grid: { left: 96, right: 16, top: 14, bottom: 32 },
+          xAxis: { type: 'category', data: sn.x_labels, axisLabel: { fontSize: 10, color: '#76706A' } },
+          yAxis: { type: 'category', data: sn.y_labels, axisLabel: { fontSize: 10, color: '#76706A' } },
+          visualMap: { min: 0.4, max: 1.4, show: false, inRange: { color: ['#F9EEF0', '#F5EFEA', '#DCECE3', '#1B5E3F'] } },
+          series: [{ type: 'heatmap', data: sn.cells.map((c) => [c[0], c[1], c[2], c[3]]), label: { show: true, fontSize: 11, color: '#1B1918', formatter: (p) => `${p.value[2]}` } }],
+        });
+        showToast('✓ 全維度壓力測試與蒙地卡羅模擬完成！');
+      } catch (e) {
+        showToast(`壓力測試異常：${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '啟動全維度壓力測試 →';
+      }
+    }
+
+    async function loadHistory() {
+      const res = await fetch('/api/backtest/history');
+      const d = await res.json();
+      historyList = d.items || [];
+      const opts = historyList.map((it, i) => `<option value="${i}">${esc(it.label)} (${it.start_date}~${it.end_date}) · ${pct(it.kpis.total_ret, 1)}</option>`).join('');
+      document.getElementById('cmpA').innerHTML = opts;
+      document.getElementById('cmpB').innerHTML = opts;
+      if (historyList.length >= 2) document.getElementById('cmpB').value = '1';
+      renderCompare();
+    }
+
+    function renderCompare() {
+      const a = historyList[Number(document.getElementById('cmpA').value || 0)];
+      const b = historyList[Number(document.getElementById('cmpB').value || 0)];
+      if (!a || !b) {
+        document.getElementById('cmpBody').innerHTML = '<tr><td colspan="4" class="jpm-muted" style="text-align:center;padding:24px">請先執行至少兩次不同時期或參數嘅回測紀錄。</td></tr>';
+        return;
+      }
+      const rows = [
+        ['累計收益率', pct(a.kpis.total_ret), pct(b.kpis.total_ret), pct(a.kpis.total_ret - b.kpis.total_ret)],
+        ['年化 CAGR', pct(a.kpis.cagr), pct(b.kpis.cagr), pct(a.kpis.cagr - b.kpis.cagr)],
+        ['最大回撤', pct(a.kpis.max_dd), pct(b.kpis.max_dd), pct(a.kpis.max_dd - b.kpis.max_dd)],
+        ['夏普比率', num(a.kpis.sharpe), num(b.kpis.sharpe), num(a.kpis.sharpe - b.kpis.sharpe)],
+        ['索提諾比率', num(a.kpis.sortino), num(b.kpis.sortino), num(a.kpis.sortino - b.kpis.sortino)],
+        ['月度勝率', `${(a.kpis.win_rate * 100).toFixed(1)}%`, `${(b.kpis.win_rate * 100).toFixed(1)}%`, `${((a.kpis.win_rate - b.kpis.win_rate) * 100).toFixed(1)}%`],
+      ];
+      document.getElementById('cmpBody').innerHTML = rows.map((r) => `<tr><td><strong>${r[0]}</strong></td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td></tr>`).join('');
+      const cCmp = getChart('chartCmp');
+      if (cCmp) cCmp.setOption({
+        tooltip: { trigger: 'axis' },
+        legend: { data: [`A: ${a.label}`, `B: ${b.label}`], top: 0 },
+        grid: { left: 48, right: 20, top: 34, bottom: 28 },
+        xAxis: { type: 'category', data: (a.curve.dates || []).map((_, i) => `T+${i}`), axisLabel: { fontSize: 10, color: '#76706A' } },
+        yAxis: { type: 'value', scale: true, axisLabel: { fontSize: 10, color: '#76706A' } },
+        series: [
+          { name: `A: ${a.label}`, type: 'line', data: a.curve.nav || [], showSymbol: false, lineStyle: { width: 2.2, color: '#72533D' } },
+          { name: `B: ${b.label}`, type: 'line', data: b.curve.nav || [], showSymbol: false, lineStyle: { width: 2, type: 'dashed', color: '#0D2D4F' } },
+        ],
+      });
+    }
+
+    document.getElementById('labTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ltab]');
+      if (!b) return;
+      const t = b.dataset.ltab;
+      document.querySelectorAll('#labTabs .jpm-tab').forEach((x) => x.classList.toggle('active', x === b));
+      document.getElementById('panelBacktest').style.display = t === 'backtest' ? '' : 'none';
+      document.getElementById('panelStress').style.display = t === 'stress' ? '' : 'none';
+      document.getElementById('panelCompare').style.display = t === 'compare' ? '' : 'none';
+      setTimeout(() => Object.values(charts).forEach((c) => c && c.resize()), 60);
+      if (t === 'stress' && !stressLoaded) runStress();
+      if (t === 'compare') loadHistory();
+    });
+
+    document.getElementById('periodPresets').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-range]');
+      if (!b) return;
+      document.querySelectorAll('#periodPresets .preset-btn').forEach((x) => x.classList.toggle('active', x === b));
+      const [s, en, lbl] = b.dataset.range.split(',');
+      document.getElementById('btStart').value = s;
+      document.getElementById('btEnd').value = en;
+      activePresetLabel = lbl;
+      runBacktest();
+    });
+
+    document.getElementById('runBtBtn').addEventListener('click', runBacktest);
+    document.getElementById('runStressBtn').addEventListener('click', runStress);
+    document.getElementById('runCmpBtn').addEventListener('click', renderCompare);
+    document.getElementById('ledgerFilter').addEventListener('input', (e) => renderLedger(e.target.value));
+    document.getElementById('exportLedgerBtn').addEventListener('click', () => {
+      if (!lastLedger.length) return showToast('暫無交易紀錄可匯出。');
+      const hdr = '日期,標的,動作,權重(%),參考價,股數,名義金額,手續費\n';
+      const csv = '\ufeff' + hdr + lastLedger.map((t) => `${t.date},${t.ticker},${t.side},${t.weight_pct},${t.price ?? ''},${t.shares},${t.notional},${t.commission}`).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `LeoQuant2_TradeLedger_${document.getElementById('btStart').value}.csv`;
+      a.click();
+    });
+
+    runBacktest();
+  </script>
+</body>
+</html>

@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>富途風格零跳轉資訊中心 | LEO.QUANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+  <style>
+    .jpm-theme .fb-mobile-switch {
+      display: none;
+      margin-bottom: 16px;
+      border: 1px solid var(--jpm-hairline-strong);
+      background: var(--jpm-bg-ivory);
+    }
+    .jpm-theme .fb-mobile-switch button {
+      flex: 1;
+      height: 38px;
+      border: 0;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .jpm-theme .fb-mobile-switch button.active {
+      background: var(--jpm-ink-deep);
+      color: #FFFFFF;
+    }
+    .jpm-theme .fb-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      gap: 28px;
+      align-items: start;
+    }
+    .jpm-theme .fb-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--jpm-hairline-strong);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+    .jpm-theme .fb-cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .jpm-theme .fb-cat {
+      padding: 6px 12px;
+      border: 0;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--jpm-ink-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 200ms var(--jpm-ease);
+    }
+    .jpm-theme .fb-cat:hover { color: var(--jpm-ink-deep); }
+    .jpm-theme .fb-cat.active {
+      color: var(--jpm-bronze);
+      font-weight: 700;
+      border-bottom-color: var(--jpm-bronze);
+    }
+    /* Asymmetric Bento Grid (Futubull style) */
+    .jpm-theme .bento-r1 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .jpm-theme .bento-hero-card {
+      position: relative;
+      border: 1px solid var(--jpm-hairline-strong);
+      background: linear-gradient(155deg, #1B1918 0%, #0D2D4F 100%);
+      color: #FFFFFF;
+      min-height: 296px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .jpm-theme .bento-hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.34;
+    }
+    .jpm-theme .bento-hero-content { position: relative; z-index: 1; }
+    .jpm-theme .bento-hero-card h2 {
+      font-family: var(--jpm-serif);
+      font-size: 25px;
+      font-weight: 600;
+      line-height: 1.28;
+      margin: 8px 0 10px;
+      color: #FFFFFF;
+    }
+    .jpm-theme .bento-hero-card p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #E2DFD9;
+      margin: 0 0 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .jpm-theme .bento-r1-side {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .jpm-theme .bento-med {
+      flex: 1;
+      border: 1px solid var(--jpm-hairline);
+      background: var(--jpm-bg-ivory);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 200ms var(--jpm-ease);
+    }
+    .jpm-theme .bento-med:hover { border-color: var(--jpm-bronze); }
+    .jpm-theme .bento-med h3 {
+      font-family: var(--jpm-serif);
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.36;
+      margin: 5px 0 6px;
+      color: var(--jpm-ink-deep);
+    }
+    .jpm-theme .bento-thumb {
+      width: 92px;
+      height: 80px;
+      object-fit: cover;
+      border: 1px solid var(--jpm-hairline);
+      background: linear-gradient(135deg, #231F20, #72533D);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #F2F0EC;
+      font-family: var(--jpm-serif);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      padding: 4px;
+    }
+    .jpm-theme .bento-r2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .jpm-theme .bento-sm {
+      border: 1px solid var(--jpm-hairline);
+      border-top: 2px solid var(--jpm-ink-deep);
+      background: #FFFFFF;
+      padding: 15px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-top-color 200ms var(--jpm-ease);
+    }
+    .jpm-theme .bento-sm:hover { border-top-color: var(--jpm-bronze); }
+    .jpm-theme .bento-sm h4 {
+      font-family: var(--jpm-serif);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.38;
+      margin: 0;
+    }
+    .jpm-theme .bento-r3 {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .jpm-theme .compact-list {
+      border-top: 1px solid var(--jpm-ink-deep);
+      background: #FFFFFF;
+    }
+    .jpm-theme .compact-row {
+      padding: 11px 6px;
+      border-bottom: 1px solid var(--jpm-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .jpm-theme .compact-row:hover strong { color: var(--jpm-bronze); }
+    .jpm-theme .compact-row strong { font-weight: 500; line-height: 1.4; }
+    .jpm-theme .fb-meta-mini { font-size: 11px; color: var(--jpm-ink-muted); white-space: nowrap; }
+
+    /* Right Fixed 7x24 Rail */
+    .jpm-theme .fb-rail {
+      position: sticky;
+      top: 86px;
+      border: 1px solid var(--jpm-hairline-strong);
+      background: var(--jpm-bg-ivory);
+      max-height: calc(100vh - 110px);
+      display: flex;
+      flex-direction: column;
+    }
+    .jpm-theme .fb-rail-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--jpm-hairline-strong);
+      background: #FFFFFF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .jpm-theme .fb-rail-head h3 {
+      font-family: var(--jpm-serif);
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .jpm-theme .fb-imp-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border: 1px solid var(--jpm-hairline-strong);
+      background: #FFFFFF;
+      cursor: pointer;
+    }
+    .jpm-theme .fb-imp-btn.active {
+      background: var(--jpm-red);
+      border-color: var(--jpm-red);
+      color: #FFFFFF;
+    }
+    .jpm-theme .fb-rail-scroll {
+      overflow-y: auto;
+      padding: 10px 14px 16px;
+    }
+    .jpm-theme .fb-flash {
+      display: grid;
+      grid-template-columns: 14px minmax(0, 1fr);
+      gap: 8px;
+      padding-bottom: 14px;
+      position: relative;
+      cursor: pointer;
+    }
+    .jpm-theme .fb-flash::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 12px;
+      bottom: 0;
+      width: 1px;
+      background: var(--jpm-hairline-strong);
+    }
+    .jpm-theme .fb-flash:last-child::before { display: none; }
+    .jpm-theme .fb-dot {
+      width: 10px;
+      height: 10px;
+      margin-top: 4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--jpm-ink-muted);
+      background: var(--jpm-bg-ivory);
+      position: relative;
+      z-index: 1;
+    }
+    .jpm-theme .fb-flash.is-imp .fb-dot {
+      border-color: var(--jpm-red);
+      background: var(--jpm-red);
+    }
+    .jpm-theme .fb-flash-time {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--jpm-ink-muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 3px;
+    }
+    .jpm-theme .fb-flash.is-imp .fb-flash-time { color: var(--jpm-red); }
+    .jpm-theme .fb-flash-txt {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--jpm-ink-deep);
+    }
+    .jpm-theme .fb-flash:hover .fb-flash-txt { color: var(--jpm-bronze); }
+
+    /* Zero-Redirect In-App Reader Drawer */
+    .jpm-theme .reader-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(27, 25, 24, 0.54);
+      z-index: 650;
+      display: none;
+    }
+    .jpm-theme .reader-backdrop.open { display: block; }
+    .jpm-theme .reader-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(680px, 100vw);
+      background: #FFFFFF;
+      border-left: 1px solid var(--jpm-ink-deep);
+      z-index: 660;
+      transform: translateX(100%);
+      transition: transform 280ms var(--jpm-ease);
+      display: flex;
+      flex-direction: column;
+    }
+    .jpm-theme .reader-drawer.open { transform: translateX(0); }
+    .jpm-theme .reader-head {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--jpm-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--jpm-bg-ivory);
+    }
+    .jpm-theme .reader-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px 48px;
+    }
+    .jpm-theme .reader-body p {
+      font-size: 15.5px;
+      line-height: 1.82;
+      color: var(--jpm-ink-secondary);
+      margin: 0 0 18px;
+    }
+
+    @media (max-width: 960px) {
+      .jpm-theme .fb-mobile-switch { display: flex; }
+      .jpm-theme .fb-shell { grid-template-columns: 1fr; }
+      .jpm-theme .fb-rail { position: static; max-height: none; display: none; }
+      .jpm-theme .fb-shell.mob-flash .fb-main { display: none; }
+      .jpm-theme .fb-shell.mob-flash .fb-rail { display: flex; }
+      .jpm-theme .bento-r1,
+      .jpm-theme .bento-r2,
+      .jpm-theme .bento-r3 { grid-template-columns: 1fr; }
+      .jpm-theme .bento-med { grid-template-columns: minmax(0, 1fr) 82px; }
+      .jpm-theme .bento-thumb { width: 82px; height: 72px; }
+    }
+  </style>
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <main class="jpm-band" style="padding:26px 0 56px">
+    <div class="jpm-container">
+      <div class="fb-mobile-switch" id="mobSwitch">
+        <button type="button" class="active" data-mob="news">要聞頭條</button>
+        <button type="button" data-mob="flash">7×24 快訊</button>
+      </div>
+
+      <div class="fb-shell" id="fbShell">
+        <!-- LEFT 74%: Asymmetric Bento Grid -->
+        <div class="fb-main">
+          <div class="fb-topbar">
+            <div class="fb-cat-tabs" id="fbCatTabs">
+              <button type="button" class="fb-cat active" data-mkt="all" data-th="all">要聞</button>
+              <button type="button" class="fb-cat" data-mkt="us_semi" data-th="all">美股半導體</button>
+              <button type="button" class="fb-cat" data-mkt="hk" data-th="all">港股</button>
+              <button type="button" class="fb-cat" data-mkt="kr" data-th="all">韓股</button>
+              <button type="button" class="fb-cat" data-mkt="global" data-th="all">全球宏觀</button>
+              <button type="button" class="fb-cat" data-mkt="cn_a" data-th="all">A股</button>
+              <button type="button" class="fb-cat" data-mkt="all" data-th="ai_tech">AI科技</button>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="search" id="fbSearch" class="jpm-input" placeholder="站內搜尋要聞…" style="width:165px;padding:6px 10px;font-size:12.5px" />
+              <button type="button" class="jpm-btn-outline jpm-btn-sm" id="fbRefreshBtn">↻ 刷新</button>
+            </div>
+          </div>
+
+          <div id="bentoCanvas">
+            <div class="jpm-muted" style="padding:40px;text-align:center">正在建立站內要聞版面…</div>
+          </div>
+        </div>
+
+        <!-- RIGHT 316px: Independent 7x24 Flash Timeline -->
+        <aside class="fb-rail" aria-label="7×24 即時快訊">
+          <div class="fb-rail-head">
+            <h3>7×24 即時快訊</h3>
+            <button type="button" class="fb-imp-btn" id="impOnlyBtn">只看重要</button>
+          </div>
+          <div class="fb-rail-scroll" id="flashRail">
+            <div class="jpm-muted" style="padding:20px;text-align:center;font-size:12.5px">載入中…</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Zero-Redirect In-App Article Reader Drawer -->
+  <div class="reader-backdrop" id="readerBackdrop"></div>
+  <aside class="reader-drawer" id="readerDrawer" aria-label="站內新聞閱讀器">
+    <div class="reader-head">
+      <span class="jpm-tag jpm-tag--bronze">站內直讀 · 零外部跳轉</span>
+      <button type="button" class="jpm-btn-outline jpm-btn-sm" id="closeReaderBtn">關閉 ×</button>
+    </div>
+    <div class="reader-body" id="readerBody"></div>
+  </aside>
+
+  <footer id="jpmFooter"></footer>
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc, showToast } = window.JPM_SHELL;
+    init({
+      activePage: 'news',
+      breadcrumbs: [{ label: '仿富途零跳轉資訊中心', href: '/leo/news' }],
+    });
+
+    const state = {
+      market: 'all',
+      theme: 'all',
+      query: '',
+      impOnly: false,
+      allItems: [],
+      flashItems: [],
+    };
+
+    function thumbHtml(it) {
+      if (it.image_url) {
+        return `<img class="bento-thumb" src="${esc(it.image_url)}" alt="" loading="lazy" />`;
+      }
+      const badge = (it.tickers && it.tickers[0]) || it.market_label || 'BRIEF';
+      return `<div class="bento-thumb">${esc(badge)}</div>`;
+    }
+
+    function renderBento(items) {
+      const box = document.getElementById('bentoCanvas');
+      if (!items.length) {
+        box.innerHTML = '<div class="jpm-muted" style="padding:48px;text-align:center;border:1px solid var(--jpm-hairline)">呢個分類暫時未有新聞。</div>';
+        return;
+      }
+      const hero = items[0];
+      const m1 = items[1], m2 = items[2];
+      const s1 = items[3], s2 = items[4], s3 = items[5];
+      const d4 = items[6];
+      const rest = items.slice(7, 17);
+      const extra = items.slice(17, 36);
+
+      const heroHtml = `
+        <article class="bento-hero-card" data-read-id="${esc(hero.id)}">
+          ${hero.image_url ? `<img class="bento-hero-bg" src="${esc(hero.image_url)}" alt="" />` : ''}
+          <div class="bento-hero-content">
+            <div style="display:flex;gap:8px;align-items:center;font-size:11.5px;color:#E2C6A5">
+              <strong>${esc(hero.market_label || '要聞')}</strong>
+              <span class="jpm-num">${esc((hero.published_at || '').slice(5, 16))}</span>
+              <span>· ${esc(hero.source)}</span>
+            </div>
+            <h2>${esc(hero.title)}</h2>
+            <p>${esc(hero.summary || '')}</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">${(hero.tickers || []).slice(0, 4).map((t) => `<span class="jpm-tag jpm-num" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.3);color:#FFF">${esc(t)}</span>`).join('')}</div>
+          </div>
+        </article>`;
+
+      const medHtml = (it) => !it ? '' : `
+        <article class="bento-med" data-read-id="${esc(it.id)}">
+          <div>
+            <div class="fb-meta-mini"><span class="jpm-bronze" style="font-weight:600">${esc(it.market_label || '')}</span> · <span class="jpm-num">${esc((it.published_at || '').slice(11, 16))}</span></div>
+            <h3>${esc(it.title)}</h3>
+            <div class="fb-meta-mini">${esc(it.source)}</div>
+          </div>
+          ${thumbHtml(it)}
+        </article>`;
+
+      const smHtml = (it) => !it ? '' : `
+        <article class="bento-sm" data-read-id="${esc(it.id)}">
+          <div>
+            <div class="fb-meta-mini" style="margin-bottom:6px"><span class="jpm-bronze" style="font-weight:600">${esc(it.market_label || '')}</span> · ${esc(it.theme_label || '')}</div>
+            <h4>${esc(it.title)}</h4>
+          </div>
+          <div class="fb-meta-mini jpm-num">${esc((it.published_at || '').slice(5, 16))} · ${esc(it.source)}</div>
+        </article>`;
+
+      box.innerHTML = `
+        <div class="bento-r1">
+          ${heroHtml}
+          <div class="bento-r1-side">${medHtml(m1)}${medHtml(m2)}</div>
+        </div>
+        ${(s1 || s2 || s3) ? `<div class="bento-r2">${smHtml(s1)}${smHtml(s2)}${smHtml(s3)}</div>` : ''}
+        <div class="bento-r3">
+          ${d4 ? `<article class="bento-sm" style="background:var(--jpm-bg-ivory);border-top-color:var(--jpm-bronze)" data-read-id="${esc(d4.id)}">
+            <div>
+              <span class="jpm-tag jpm-tag--bronze">專題精選 · ${esc(d4.market_label || '')}</span>
+              <h3 class="jpm-h3" style="margin:12px 0 8px;font-size:19px">${esc(d4.title)}</h3>
+              <p style="font-size:13.5px;color:var(--jpm-ink-secondary);line-height:1.6;margin:0">${esc(d4.summary || '')}</p>
+            </div>
+            <span class="jpm-link-arrow" style="margin-top:12px">站內直讀全文 →</span>
+          </article>` : ''}
+          <div class="compact-list">
+            ${rest.map((r) => `
+              <div class="compact-row" data-read-id="${esc(r.id)}">
+                <strong>${esc(r.title)}</strong>
+                <span class="fb-meta-mini jpm-num">${esc((r.published_at || '').slice(11, 16))}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+        ${extra.length ? `
+          <div style="margin-top:26px">
+            <div class="jpm-eyebrow">More Headlines</div>
+            <div class="compact-list">
+              ${extra.map((r) => `
+                <div class="compact-row" data-read-id="${esc(r.id)}">
+                  <strong><span class="jpm-tag" style="margin-right:8px;padding:1px 6px;font-size:10px">${esc(r.market_label || '')}</span>${esc(r.title)}</strong>
+                  <span class="fb-meta-mini jpm-num">${esc((r.published_at || '').slice(5, 16))}</span>
+                </div>`).join('')}
+            </div>
+          </div>` : ''}
+      `;
+    }
+
+    function renderFlash() {
+      const list = state.impOnly ? state.flashItems.filter((f) => Number(f.importance || 1) >= 3) : state.flashItems;
+      document.getElementById('flashRail').innerHTML = list.length
+        ? list.map((f) => `
+            <div class="fb-flash${Number(f.importance || 1) >= 3 ? ' is-imp' : ''}" data-read-id="${esc(f.id)}">
+              <div class="fb-dot"></div>
+              <div>
+                <div class="fb-flash-time">${esc((f.published_at || '').slice(11, 16))} · ${esc(f.market_label || '')}</div>
+                <div class="fb-flash-txt">${esc(f.title)}</div>
+              </div>
+            </div>`).join('')
+        : '<div class="jpm-muted" style="padding:18px;text-align:center;font-size:12.5px">暫無重點快訊</div>';
+    }
+
+    async function loadNews() {
+      const qs = new URLSearchParams({
+        market: state.market,
+        theme: state.theme,
+        q: state.query,
+        limit: '50',
+      });
+      const res = await fetch(`/api/news?${qs.toString()}`);
+      const d = await res.json();
+      state.allItems = d.items || [];
+      renderBento(state.allItems);
+    }
+
+    async function loadFlash() {
+      const res = await fetch('/api/news?limit=45');
+      const d = await res.json();
+      state.flashItems = d.items || [];
+      renderFlash();
+    }
+
+    async function openReader(id) {
+      const bd = document.getElementById('readerBackdrop');
+      const dr = document.getElementById('readerDrawer');
+      const body = document.getElementById('readerBody');
+      bd.classList.add('open');
+      dr.classList.add('open');
+      body.innerHTML = '<div class="jpm-muted" style="padding:40px 0;text-align:center">正在站內提取全文，絕不跳轉外部網站…</div>';
+      try {
+        const res = await fetch(`/api/news/article/${encodeURIComponent(id)}`);
+        const d = await res.json();
+        if (!res.ok || !d.ok) throw new Error(d.error || '讀取失敗');
+        const a = d.article;
+        body.innerHTML = `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+            <span class="jpm-tag jpm-tag--navy">${esc(a.market_label || '')}</span>
+            <span class="jpm-tag">${esc(a.theme_label || '')}</span>
+            <span class="jpm-muted jpm-num" style="font-size:12px">${esc(a.published_at)} · ${esc(a.source)}</span>
+          </div>
+          <h1 class="jpm-h2" style="font-size:26px;margin-bottom:16px">${esc(a.title)}</h1>
+          ${a.image_url ? `<img src="${esc(a.image_url)}" alt="" style="width:100%;max-height:260px;object-fit:cover;border:1px solid var(--jpm-hairline);margin-bottom:20px" />` : ''}
+          ${(a.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')}
+          ${(a.tickers || []).length ? `
+            <div style="margin:24px 0;padding:16px;background:var(--jpm-bg-ivory);border:1px solid var(--jpm-hairline)">
+              <div class="jpm-eyebrow" style="margin-bottom:8px">Related Tickers</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                ${a.tickers.map((t) => `<a href="/leo#sec-screener" class="jpm-tag jpm-tag--bronze jpm-num">${esc(t)} · 去主頁篩選</a>`).join('')}
+              </div>
+            </div>` : ''}
+          ${(a.related || []).length ? `
+            <div style="margin-top:28px;border-top:1px solid var(--jpm-hairline-strong);padding-top:18px">
+              <div class="jpm-eyebrow">同市場延伸閱讀（站內直讀）</div>
+              <div class="compact-list">
+                ${a.related.map((r) => `<div class="compact-row" data-read-id="${esc(r.id)}"><strong>${esc(r.title)}</strong><span class="fb-meta-mini jpm-num">${esc((r.published_at || '').slice(11, 16))}</span></div>`).join('')}
+              </div>
+            </div>` : ''}
+        `;
+      } catch (e) {
+        body.innerHTML = `<div class="jpm-neg">提取失敗：${esc(e.message)}</div>`;
+      }
+    }
+
+    function closeReader() {
+      document.getElementById('readerBackdrop').classList.remove('open');
+      document.getElementById('readerDrawer').classList.remove('open');
+    }
+
+    document.getElementById('fbCatTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.fb-cat');
+      if (!b) return;
+      document.querySelectorAll('#fbCatTabs .fb-cat').forEach((x) => x.classList.toggle('active', x === b));
+      state.market = b.dataset.mkt;
+      state.theme = b.dataset.th;
+      loadNews();
+    });
+    document.getElementById('impOnlyBtn').addEventListener('click', (e) => {
+      state.impOnly = !state.impOnly;
+      e.target.classList.toggle('active', state.impOnly);
+      renderFlash();
+    });
+    let sTimer = null;
+    document.getElementById('fbSearch').addEventListener('input', (e) => {
+      clearTimeout(sTimer);
+      sTimer = setTimeout(() => { state.query = e.target.value; loadNews(); }, 250);
+    });
+    document.getElementById('fbRefreshBtn').addEventListener('click', async () => {
+      showToast('正在同步最新跨市場快訊…');
+      await fetch('/api/news/refresh', { method: 'POST' });
+      await Promise.all([loadNews(), loadFlash()]);
+      showToast('✓ 已更新最新要聞與 7×24 快訊');
+    });
+    document.getElementById('mobSwitch').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mob]');
+      if (!b) return;
+      document.querySelectorAll('#mobSwitch button').forEach((x) => x.classList.toggle('active', x === b));
+      document.getElementById('fbShell').classList.toggle('mob-flash', b.dataset.mob === 'flash');
+    });
+    document.addEventListener('click', (e) => {
+      const rd = e.target.closest('[data-read-id]');
+      if (rd) openReader(rd.dataset.readId);
+    });
+    document.getElementById('closeReaderBtn').addEventListener('click', closeReader);
+    document.getElementById('readerBackdrop').addEventListener('click', closeReader);
+
+    loadNews();
+    loadFlash();
+  </script>
+</body>
+</html>

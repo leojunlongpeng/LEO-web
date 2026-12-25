@@ -1,0 +1,47 @@
+/* ============================================================================
+   J.P. Morgan Institutional Design Tokens (.jpm-theme)
+   100% isolated from homepage styles.css — NEVER imported by /leo
+   ============================================================================ */
+
+.jpm-theme {
+  /* Institutional Restraint Palette */
+  --jpm-bg-white: #FFFFFF;
+  --jpm-bg-ivory: #F7F6F3;
+  --jpm-bg-stone: #F2F0EC;
+  --jpm-bg-dark: #1B1918;
+  --jpm-bg-dark-elev: #231F20;
+
+  /* Espresso-Charcoal Ink Hierarchy */
+  --jpm-ink: #1B1918;
+  --jpm-ink-deep: #231F20;
+  --jpm-ink-secondary: #4A4642;
+  --jpm-ink-muted: #76706A;
+  --jpm-ink-inverse: #F7F6F3;
+
+  /* Signature J.P. Morgan Bronze / Champagne & Institutional Navy */
+  --jpm-bronze: #72533D;
+  --jpm-champagne: #8F6E4E;
+  --jpm-bronze-tint: #F5EFEA;
+  --jpm-navy: #0D2D4F;
+  --jpm-navy-tint: #EEF2F6;
+
+  /* Restraint Semantic Colors */
+  --jpm-green: #1B5E3F;
+  --jpm-green-bg: #EEF6F1;
+  --jpm-red: #8B2635;
+  --jpm-red-bg: #F9EEF0;
+
+  /* Swiss Hairline Borders (replace heavy shadows) */
+  --jpm-hairline: #E2DFD9;
+  --jpm-hairline-strong: #C9C3B8;
+
+  /* Editorial Dual Typography */
+  --jpm-serif: "Playfair Display", "Noto Serif TC", "Songti TC", Georgia, serif;
+  --jpm-sans: "Inter", "Noto Sans HK", "PingFang HK", "Helvetica Neue", Arial, sans-serif;
+
+  /* Geometry & Restraint Motion */
+  --jpm-radius: 2px;
+  --jpm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --jpm-dur: 280ms;
+  --jpm-max-w: 1280px;
+}

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的訂單與資產帳單 | LEO.QUANT Private Research</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <section class="jpm-hero">
+    <div class="jpm-container">
+      <div class="jpm-hero-grid">
+        <div>
+          <div class="jpm-eyebrow">Client Ledger &amp; Reservations</div>
+          <h1 class="jpm-h1">我的預約憑證與購衣訂單</h1>
+          <p class="jpm-lead">
+            統一管理閣下嘅私享峰會電子邀請函，以及以 HK$50,000 模擬策略資金購入之高定數字衣櫥帳單明細。
+          </p>
+        </div>
+        <div class="jpm-hero-aside">
+          <a href="/leo/booking" class="jpm-btn-primary jpm-btn-sm">＋ 新增峰會預約</a>
+          <a href="/leo" class="jpm-btn-outline jpm-btn-sm">返回 3D 試衣間購衣 →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="jpm-band">
+    <div class="jpm-container">
+      <div class="jpm-kpi-grid" style="margin-bottom:40px">
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">帳戶總淨值</div>
+          <div class="jpm-kpi-val jpm-num" id="ordEquity">--</div>
+          <div class="jpm-kpi-sub">初始本金 HK$50,000</div>
+        </div>
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">15K 策略實時盈虧</div>
+          <div class="jpm-kpi-val jpm-num" id="ordStratPnl">--</div>
+          <div class="jpm-kpi-sub" id="ordStratPct">跟隨 LeoQuant 2 自動調倉</div>
+        </div>
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">累計購衣支出</div>
+          <div class="jpm-kpi-val jpm-num" id="ordSpent">--</div>
+          <div class="jpm-kpi-sub" id="ordBP">可用餘額 --</div>
+        </div>
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">有效峰會預約</div>
+          <div class="jpm-kpi-val jpm-num" id="ordBookingCnt">0</div>
+          <div class="jpm-kpi-sub">點擊紀錄可重開電子憑證</div>
+        </div>
+      </div>
+
+      <div class="jpm-tabs" id="ordTabs">
+        <button type="button" class="jpm-tab active" data-otab="all">全部紀錄</button>
+        <button type="button" class="jpm-tab" data-otab="bookings">活動電子憑證</button>
+        <button type="button" class="jpm-tab" data-otab="wardrobe">策略購衣訂單</button>
+      </div>
+
+      <!-- Bookings Section -->
+      <div id="secBookings" style="margin-bottom:48px">
+        <h2 class="jpm-h3" style="margin-bottom:14px">峰會席位預約紀錄</h2>
+        <div class="jpm-table-wrap">
+          <table class="jpm-table">
+            <thead>
+              <tr>
+                <th>訂單編號</th>
+                <th>場次 / 等級</th>
+                <th>座位 / 數量</th>
+                <th>賓客</th>
+                <th class="num">金額</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTbody">
+              <tr><td colspan="7" class="jpm-muted" style="text-align:center;padding:24px">正在載入…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Wardrobe Section -->
+      <div id="secWardrobe">
+        <h2 class="jpm-h3" style="margin-bottom:14px">數字衣櫥購買紀錄（策略資金扣款）</h2>
+        <div class="jpm-table-wrap">
+          <table class="jpm-table">
+            <thead>
+              <tr>
+                <th>訂單編號</th>
+                <th>服裝款式</th>
+                <th>尺碼</th>
+                <th>色調面料</th>
+                <th class="num">成交價</th>
+                <th>購入時間</th>
+              </tr>
+            </thead>
+            <tbody id="wardrobeTbody">
+              <tr><td colspan="6" class="jpm-muted" style="text-align:center;padding:24px">正在載入…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Voucher Modal -->
+  <div class="jpm-modal-backdrop" id="voucherModal">
+    <div class="jpm-modal">
+      <div class="jpm-no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <strong style="font-family:var(--jpm-serif);font-size:18px">電子邀請憑證詳情</strong>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="jpm-btn-outline jpm-btn-sm" onclick="window.print()">列印憑證</button>
+          <button type="button" class="jpm-btn-primary jpm-btn-sm" id="closeVoucherModal">關閉</button>
+        </div>
+      </div>
+      <div id="modalVoucherContent"></div>
+    </div>
+  </div>
+
+  <footer id="jpmFooter"></footer>
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc, fmtHKD, fmtSignedHKD, showToast, makeQrSvg } = window.JPM_SHELL;
+    init({
+      activePage: 'orders',
+      breadcrumbs: [{ label: '我的訂單帳單', href: '/leo/orders' }],
+    });
+
+    let allBookings = [];
+
+    function openVoucherModal(bk) {
+      const seatsText = bk.seat_codes && bk.seat_codes.length ? bk.seat_codes.join(', ') : '雲端直播通道';
+      document.getElementById('modalVoucherContent').innerHTML = `
+        <div class="jpm-voucher" style="max-width:100%">
+          <div class="jpm-voucher-head">
+            <div>
+              <div class="jpm-eyebrow" style="color:#C7A885;margin-bottom:4px">OFFICIAL DIGITAL INVITATION</div>
+              <h3>${esc(bk.event_title)}</h3>
+              <div style="font-size:13px;color:#CFCAC2">${esc(bk.session_label)} · ${esc(bk.seat_zone)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:10px;letter-spacing:0.16em;color:#C7A885">RESERVATION ID</div>
+              <div class="jpm-num" style="font-size:15px;font-weight:700;margin-top:4px">${esc(bk.booking_id)}</div>
+            </div>
+          </div>
+          <div class="jpm-voucher-body">
+            <div class="jpm-voucher-grid">
+              <div class="jpm-v-item"><label>受邀賓客</label><span>${esc(bk.guest_name)}</span></div>
+              <div class="jpm-v-item"><label>席次等級</label><span>${esc(bk.tier_name)}</span></div>
+              <div class="jpm-v-item"><label>座位</label><span class="jpm-num">${esc(seatsText)}</span></div>
+              <div class="jpm-v-item"><label>結算金額</label><span class="jpm-num jpm-bronze">${fmtHKD(bk.total_hkd)}</span></div>
+              <div class="jpm-v-item"><label>狀態</label><span>${bk.status === 'cancelled' ? '已取消' : '有效確認'}</span></div>
+              <div class="jpm-v-item"><label>簽發時間</label><span class="jpm-num">${esc((bk.created_at || '').slice(0, 16))}</span></div>
+            </div>
+            <div class="jpm-qr-box">
+              ${makeQrSvg(bk.booking_id)}
+              <div class="jpm-qr-code-txt">${esc(bk.booking_id)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('voucherModal').classList.add('open');
+    }
+
+    async function loadOrders() {
+      const res = await fetch('/api/orders');
+      const data = await res.json();
+      const w = data.wallet || {};
+      const bks = data.bookings || [];
+      const wos = data.wardrobe_orders || [];
+      allBookings = bks;
+
+      document.getElementById('ordEquity').textContent = fmtHKD(w.total_equity_hkd);
+      const pnl = Number(w.strategy_total_pnl_hkd || 0);
+      const pnlEl = document.getElementById('ordStratPnl');
+      pnlEl.textContent = fmtSignedHKD(pnl);
+      pnlEl.className = `jpm-kpi-val jpm-num ${pnl >= 0 ? 'jpm-pos' : 'jpm-neg'}`;
+      document.getElementById('ordStratPct').textContent = `回報率 ${(Number(w.strategy_pnl_pct || 0) * 100).toFixed(2)}%`;
+      document.getElementById('ordSpent').textContent = fmtHKD(w.spent_wardrobe_hkd);
+      document.getElementById('ordBP').textContent = `可用購衣額度 ${fmtHKD(w.buying_power_hkd)}`;
+      document.getElementById('ordBookingCnt').textContent = String(bks.filter((b) => b.status !== 'cancelled').length);
+
+      document.getElementById('bookingsTbody').innerHTML = bks.length
+        ? bks.map((b, i) => `
+            <tr>
+              <td class="jpm-num"><strong>${esc(b.booking_id)}</strong></td>
+              <td>${esc(b.tier_name)}<br><small class="jpm-muted">${esc(b.session_label)}</small></td>
+              <td class="jpm-num">${b.seat_codes && b.seat_codes.length ? esc(b.seat_codes.join(', ')) : '直播'} (${b.quantity})</td>
+              <td>${esc(b.guest_name)}</td>
+              <td class="num">${fmtHKD(b.total_hkd)}</td>
+              <td>${b.status === 'cancelled' ? '<span class="jpm-tag jpm-tag--red">已取消</span>' : '<span class="jpm-tag jpm-tag--green">已確認</span>'}</td>
+              <td style="white-space:nowrap">
+                <button type="button" class="jpm-link-arrow" data-view-bk="${i}" style="margin-right:12px">憑證</button>
+                ${b.status !== 'cancelled' ? `<button type="button" class="jpm-link-arrow" style="color:var(--jpm-red)" data-cancel-bk="${esc(b.booking_id)}">取消</button>` : ''}
+              </td>
+            </tr>`).join('')
+        : '<tr><td colspan="7" class="jpm-muted" style="text-align:center;padding:28px">暫無峰會預約紀錄，<a href="/leo/booking" style="color:var(--jpm-bronze);text-decoration:underline">立即預約席位</a>。</td></tr>';
+
+      document.getElementById('wardrobeTbody').innerHTML = wos.length
+        ? wos.map((o) => `
+            <tr>
+              <td class="jpm-num"><strong>${esc(o.order_id)}</strong></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                  ${o.card_img ? `<img src="${esc(o.card_img)}" alt="" style="width:34px;height:48px;object-fit:contain;background:#F7F6F3;border:1px solid #E2DFD9" />` : ''}
+                  <strong>${esc(o.item_name)}</strong>
+                </div>
+              </td>
+              <td><span class="jpm-tag jpm-tag--bronze jpm-num">${esc(o.size)}</span></td>
+              <td class="jpm-muted">${esc(o.swatch_name || '原版高定色')}</td>
+              <td class="num">${fmtHKD(o.price_hkd)}</td>
+              <td class="jpm-num jpm-muted">${esc((o.created_at || '').slice(0, 16))}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="6" class="jpm-muted" style="text-align:center;padding:28px">暫無購衣訂單，返回主頁試穿心水造型並用策略資金解鎖！</td></tr>';
+    }
+
+    document.getElementById('ordTabs').addEventListener('click', (e) => {
+      const t = e.target.closest('[data-otab]');
+      if (!t) return;
+      const v = t.dataset.otab;
+      document.querySelectorAll('#ordTabs .jpm-tab').forEach((b) => b.classList.toggle('active', b === t));
+      document.getElementById('secBookings').style.display = (v === 'all' || v === 'bookings') ? '' : 'none';
+      document.getElementById('secWardrobe').style.display = (v === 'all' || v === 'wardrobe') ? '' : 'none';
+    });
+
+    document.getElementById('bookingsTbody').addEventListener('click', async (e) => {
+      const vBtn = e.target.closest('[data-view-bk]');
+      if (vBtn) {
+        openVoucherModal(allBookings[Number(vBtn.dataset.viewBk)]);
+        return;
+      }
+      const cBtn = e.target.closest('[data-cancel-bk]');
+      if (cBtn) {
+        const bid = cBtn.dataset.cancelBk;
+        if (!window.confirm(`確定要取消預約 ${bid}？`)) return;
+        const r = await fetch(`/api/bookings/${encodeURIComponent(bid)}`, { method: 'DELETE' });
+        if (r.ok) {
+          showToast(`已取消預約 ${bid}`);
+          loadOrders();
+        }
+      }
+    });
+    document.getElementById('closeVoucherModal').addEventListener('click', () => {
+      document.getElementById('voucherModal').classList.remove('open');
+    });
+
+    loadOrders().catch(() => {});
+  </script>
+</body>
+</html>

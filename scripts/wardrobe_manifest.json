@@ -1,0 +1,28 @@
+{
+  "original": {
+    "id": "suit_real_charcoal",
+    "path": "/Users/leo/.gemini/antigravity/brain/e6392562-dead-405e-9483-9a5ba6882ecb/.user_uploaded/media_1798207778088_7d582aba.jpg"
+  },
+  "sheets": [
+    {
+      "path": "/Users/leo/.gemini/antigravity/brain/e6392562-dead-405e-9483-9a5ba6882ecb/menswear_four_suits_lookbook_1798208360180.jpg",
+      "ids": ["suit_wallstreet_db", "suit_oldmoney_linen", "suit_british_tweed", "suit_blacktie_tuxedo"]
+    },
+    {
+      "path": "/Users/leo/.gemini/antigravity/brain/e6392562-dead-405e-9483-9a5ba6882ecb/lookbook_four_suits_sheet_final_1798208390682.jpg",
+      "ids": ["suit_korean_oversize", "suit_velvet_emerald", "suit_neochinese", "coat_camel_cashmere"]
+    },
+    {
+      "path": "/Users/leo/.gemini/antigravity/brain/e6392562-dead-405e-9483-9a5ba6882ecb/denim_lookbook_4_outfits_1798208428788.jpg",
+      "ids": ["denim_type3_mid", "denim_light_wide", "denim_raw_indigo", "denim_rock_charcoal"]
+    },
+    {
+      "path": "/Users/leo/.gemini/antigravity/brain/e6392562-dead-405e-9483-9a5ba6882ecb/streetwear_outerwear_lookbook_1798208434049.jpg",
+      "ids": ["out_biker_leather", "out_ma1_bomber", "out_detroit_work", "out_gorpcore_shell"]
+    },
+    {
+      "path": "/Users/leo/.gemini/antigravity/brain/e6392562-dead-405e-9483-9a5ba6882ecb/casual_trench_lookbook_4up_1798208479355.jpg",
+      "ids": ["casual_white_tee", "casual_grey_hoodie", "casual_breton_stripe", "coat_khaki_trench"]
+    }
+  ]
+}

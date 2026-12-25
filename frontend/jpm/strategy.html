@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeoQuant 2 機構策略白皮書 | LEO.QUANT Private Research</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <section class="jpm-hero">
+    <div class="jpm-container">
+      <div class="jpm-hero-grid">
+        <div>
+          <div class="jpm-eyebrow">Institutional Strategy Fact Sheet</div>
+          <h1 class="jpm-h1">LeoQuant 2<br />三引擎收益疊加策略白皮書</h1>
+          <p class="jpm-lead">
+            嚴格唯讀封裝原版策略核心，融合科技動量選股、納指趨勢濾網及黃金美債雙動量避險壓艙，通過 1996–2026 四節點無未來函數物理截斷審計。
+          </p>
+        </div>
+        <div class="jpm-hero-aside">
+          <div class="jpm-stat-line"><span>源碼保護</span><strong class="jpm-pos" style="font-size:15px;font-family:var(--jpm-sans);font-weight:700">嚴格唯讀鎖定</strong></div>
+          <div class="jpm-stat-line"><span>最新信號日</span><strong class="jpm-num" id="stSignalDate">--</strong></div>
+          <div class="jpm-stat-line"><span>自動跑批</span><strong class="jpm-num" style="font-size:16px">每日 08:00</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="jpm-band">
+    <div class="jpm-container">
+      <!-- Executive KPI Strip -->
+      <div class="jpm-kpi-grid" style="margin-bottom:48px">
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">最新總目標毛敞口</div>
+          <div class="jpm-kpi-val jpm-num" id="kpiGross">--</div>
+          <div class="jpm-kpi-sub" id="kpiRegime">讀取中…</div>
+        </div>
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">30年年化回報 (CAGR)</div>
+          <div class="jpm-kpi-val jpm-num jpm-pos" id="kpiCagr">--</div>
+          <div class="jpm-kpi-sub">1996.12 - 2026.12 全週期</div>
+        </div>
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">Sharpe / 最大回撤</div>
+          <div class="jpm-kpi-val jpm-num" id="kpiSharpe">--</div>
+          <div class="jpm-kpi-sub" id="kpiMaxDd">--</div>
+        </div>
+        <div class="jpm-kpi-cell">
+          <div class="jpm-kpi-lbl">HK$15,000 實時模擬倉</div>
+          <div class="jpm-kpi-val jpm-num" id="kpiWalletPnl">--</div>
+          <div class="jpm-kpi-sub">盈利可解鎖主頁衣櫥購衣</div>
+        </div>
+      </div>
+
+      <!-- Three-Engine Architecture -->
+      <div style="margin-bottom:52px">
+        <div class="jpm-eyebrow">Architecture</div>
+        <h2 class="jpm-h2">三引擎協同運作架構</h2>
+        <div class="jpm-insights-grid" style="margin-top:24px">
+          <div class="jpm-insight-card" style="cursor:default">
+            <div>
+              <div class="jpm-insight-meta"><span class="jpm-insight-cat">ENGINE 01</span><span class="jpm-num">預設權重 45%</span></div>
+              <h3 style="margin-top:10px">科技龍頭核心選股</h3>
+              <p style="margin-top:10px">從 89 隻科技核心池計算 12M-1M 動量、FIP 漂移及 60D 波動，並以司馬光德行 Gate 剔除高風險陷阱股。</p>
+            </div>
+          </div>
+          <div class="jpm-insight-card" style="cursor:default">
+            <div>
+              <div class="jpm-insight-meta"><span class="jpm-insight-cat">ENGINE 02</span><span class="jpm-num">預設權重 55%</span></div>
+              <h3 style="margin-top:10px">QQQ 趨勢動態疊加</h3>
+              <p style="margin-top:10px">以納指 150 日均線作為進退準則：多頭週期捕捉主升 β，跌穿濾網自動壓降敞口降低拖累。</p>
+            </div>
+          </div>
+          <div class="jpm-insight-card" style="cursor:default">
+            <div>
+              <div class="jpm-insight-meta"><span class="jpm-insight-cat">ENGINE 03</span><span class="jpm-num">上限控管 200%</span></div>
+              <h3 style="margin-top:10px">黃金美債雙動量壓艙</h3>
+              <p style="margin-top:10px">動態於 GLD、IEF、TLT 之間擇優避險，熊市期間自動接管防禦角色，有效收窄尾端最大回撤。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current Holdings -->
+      <div style="margin-bottom:52px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+          <div>
+            <div class="jpm-eyebrow">Latest Signal Portfolio</div>
+            <h2 class="jpm-h2" style="margin:0">最新入選目標倉位明細</h2>
+          </div>
+          <a href="/leo#sec-quant" class="jpm-link-arrow">前往主頁執行終端運行策略 <span class="arr">→</span></a>
+        </div>
+        <div class="jpm-table-wrap">
+          <table class="jpm-table">
+            <thead>
+              <tr>
+                <th>標的代碼</th>
+                <th>所屬引擎</th>
+                <th>主題板塊</th>
+                <th class="num">目標權重</th>
+                <th class="num">信號基準價</th>
+                <th class="num">綜合評分</th>
+                <th class="num">德行 Gate</th>
+              </tr>
+            </thead>
+            <tbody id="stHoldingsBody">
+              <tr><td colspan="7" class="jpm-muted" style="text-align:center;padding:24px">正在讀取最新持倉…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 30Y Audit Table -->
+      <div>
+        <div class="jpm-eyebrow">Verified Backtest Audit</div>
+        <h2 class="jpm-h2" style="margin-bottom:18px">各歷史週期審計對比（vs QQQ 基準）</h2>
+        <div class="jpm-table-wrap">
+          <table class="jpm-table">
+            <thead>
+              <tr>
+                <th>審計週期</th>
+                <th class="num">LEO2 CAGR</th>
+                <th class="num">LEO2 Sharpe</th>
+                <th class="num">LEO2 最大回撤</th>
+                <th class="num">QQQ CAGR</th>
+                <th class="num">QQQ 最大回撤</th>
+                <th class="num">均倉槓桿</th>
+              </tr>
+            </thead>
+            <tbody id="stAuditBody">
+              <tr><td colspan="7" class="jpm-muted" style="text-align:center;padding:24px">正在讀取審計數據…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="jpmFooter"></footer>
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc, fmtSignedHKD } = window.JPM_SHELL;
+    init({
+      activePage: 'strategy',
+      breadcrumbs: [{ label: 'LeoQuant 2 策略白皮書', href: '/leo/strategy' }],
+    });
+
+    const pct = (v, d = 2) => (v == null ? '--' : `${(Number(v) * 100).toFixed(d)}%`);
+
+    Promise.all([
+      fetch('/api/quant/latest').then((r) => r.json()),
+      fetch('/api/quant/backtest').then((r) => r.json()),
+      fetch('/api/wallet').then((r) => r.json()),
+    ]).then(([qRes, btRes, wRes]) => {
+      const run = qRes.run;
+      if (run) {
+        document.getElementById('stSignalDate').textContent = run.signal_date || '--';
+        const m = run.meta || {};
+        document.getElementById('kpiGross').textContent = `${(Number(m.total_gross || 0) * 100).toFixed(1)}%`;
+        document.getElementById('kpiRegime').textContent = m.in_bear_200 ? 'NDX < SMA200（熊市防禦）' : 'NDX > SMA200（牛市進攻）';
+        const pos = run.positions || [];
+        document.getElementById('stHoldingsBody').innerHTML = pos.length
+          ? pos.map((p) => `
+              <tr>
+                <td class="jpm-num"><strong>${esc(p.ticker)}</strong></td>
+                <td><span class="jpm-tag jpm-tag--bronze">${esc(p.sleeve)}</span></td>
+                <td>${esc(p.theme_label || p.theme)}</td>
+                <td class="num">${pct(p.target_weight, 1)}</td>
+                <td class="num">${p.price != null ? '$' + Number(p.price).toFixed(2) : '--'}</td>
+                <td class="num">${p.score != null ? Number(p.score).toFixed(1) : '--'}</td>
+                <td class="num">${p.de_gate != null ? Number(p.de_gate).toFixed(3) : '--'}</td>
+              </tr>`).join('')
+          : '<tr><td colspan="7" class="jpm-muted" style="text-align:center;padding:24px">當前處於全防禦空倉狀態</td></tr>';
+      }
+
+      if (btRes.available && btRes.horizons) {
+        const entries = Object.entries(btRes.horizons);
+        const fullEntry = entries.find(([k]) => /1996|30Y|30年|Full|全/i.test(k)) || entries[0];
+        const full = fullEntry?.[1]?.LEO_Quant_2;
+        if (full) {
+          document.getElementById('kpiCagr').textContent = pct(full.cagr, 2);
+          document.getElementById('kpiSharpe').textContent = Number(full.sharpe_tbill || 0).toFixed(2);
+          document.getElementById('kpiMaxDd').textContent = `最大回撤 ${pct(full.max_dd, 1)}`;
+        }
+        document.getElementById('stAuditBody').innerHTML = entries.map(([name, h]) => {
+          const l2 = h.LEO_Quant_2 || {};
+          const qq = h.QQQ_NDX_Benchmark || {};
+          return `
+            <tr>
+              <td><strong>${esc(name)}</strong></td>
+              <td class="num jpm-pos">${pct(l2.cagr, 2)}</td>
+              <td class="num">${l2.sharpe_tbill != null ? Number(l2.sharpe_tbill).toFixed(2) : '--'}</td>
+              <td class="num jpm-neg">${pct(l2.max_dd, 1)}</td>
+              <td class="num">${pct(qq.cagr, 2)}</td>
+              <td class="num jpm-muted">${pct(qq.max_dd, 1)}</td>
+              <td class="num">${l2.avg_gross != null ? Number(l2.avg_gross).toFixed(2) + 'x' : '--'}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      if (wRes.ok && wRes.wallet) {
+        const pnl = Number(wRes.wallet.strategy_total_pnl_hkd || 0);
+        const el = document.getElementById('kpiWalletPnl');
+        el.textContent = fmtSignedHKD(pnl);
+        el.classList.add(pnl >= 0 ? 'jpm-pos' : 'jpm-neg');
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>

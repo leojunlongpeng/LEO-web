@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>關於 LEO.QUANT 與私人禮賓 | LEO.QUANT Private Research</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <section class="jpm-hero">
+    <div class="jpm-container">
+      <div class="jpm-hero-grid">
+        <div>
+          <div class="jpm-eyebrow">About &amp; Private Concierge</div>
+          <h1 class="jpm-h1">維港量化紀律 × 現代機構美學</h1>
+          <p class="jpm-lead">
+            LEO.QUANT 結合每日跨市場財經快訊、無未來函數量化引擎及個人高定虛擬衣櫥，將冷靜嘅風險回報管理融入日常體驗。
+          </p>
+        </div>
+        <div class="jpm-hero-aside">
+          <div class="jpm-stat-line"><span>研究據點</span><strong style="font-size:15px;font-family:var(--jpm-sans);font-weight:600">香港中環 · 維多利亞港</strong></div>
+          <div class="jpm-stat-line"><span>策略追蹤市場</span><strong style="font-size:15px;font-family:var(--jpm-sans);font-weight:600">美 / 港 / 韓 / 全球</strong></div>
+          <div class="jpm-stat-line"><span>介面架構</span><strong style="font-size:15px;font-family:var(--jpm-sans);font-weight:600">100% 獨立樣式隔離</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="jpm-band">
+    <div class="jpm-container">
+      <div class="jpm-insights-grid" style="margin-bottom:56px">
+        <div class="jpm-insight-card" style="cursor:default">
+          <div>
+            <div class="jpm-insight-meta"><span class="jpm-insight-cat">PRINCIPLE 01</span></div>
+            <h3 style="margin-top:10px">嚴格唯讀保護</h3>
+            <p style="margin-top:10px">所有網頁介面與自動化調倉均透過獨立適配層呼叫原版 LeoQuant 2，絕不修改策略核心代碼。</p>
+          </div>
+        </div>
+        <div class="jpm-insight-card" style="cursor:default">
+          <div>
+            <div class="jpm-insight-meta"><span class="jpm-insight-cat">PRINCIPLE 02</span></div>
+            <h3 style="margin-top:10px">跨市場精準情報</h3>
+            <p style="margin-top:10px">以美股半導體為核心，同步覆蓋港股、韓股存儲鏈及全球宏觀，並保持 A 股精簡配置減少雜訊。</p>
+          </div>
+        </div>
+        <div class="jpm-insight-card" style="cursor:default">
+          <div>
+            <div class="jpm-insight-meta"><span class="jpm-insight-cat">PRINCIPLE 03</span></div>
+            <h3 style="margin-top:10px">策略與生活閉環</h3>
+            <p style="margin-top:10px">透過 HK$50,000 / HK$15,000 模擬策略資金直連高定數字衣櫥，讓紀律投資帶嚟即時反饋樂趣。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="jpm-booking-grid">
+        <div>
+          <div class="jpm-eyebrow">Direct Inquiry</div>
+          <h2 class="jpm-h2">聯絡私人禮賓與投研團隊</h2>
+          <p class="jpm-muted" style="margin:0 0 24px">無論係峰會私人席位安排、策略白皮書交流或功能建議，請填寫下表。</p>
+          <form id="contactForm" class="jpm-form-grid" novalidate>
+            <div class="jpm-field">
+              <label for="cName">姓名 *</label>
+              <input type="text" id="cName" class="jpm-input" required placeholder="閣下稱呼" />
+              <div class="jpm-field-err" id="cErrName"></div>
+            </div>
+            <div class="jpm-field">
+              <label for="cEmail">電子郵箱 *</label>
+              <input type="email" id="cEmail" class="jpm-input" required placeholder="name@example.com" />
+              <div class="jpm-field-err" id="cErrEmail"></div>
+            </div>
+            <div class="jpm-field jpm-field--full">
+              <label for="cTopic">查詢主題</label>
+              <select id="cTopic" class="jpm-select">
+                <option value="峰會私人席位安排">峰會私人席位安排</option>
+                <option value="LeoQuant 2 策略交流">LeoQuant 2 策略交流</option>
+                <option value="跨市場數據與快訊反饋">跨市場數據與快訊反饋</option>
+                <option value="其他合作查詢">其他合作查詢</option>
+              </select>
+            </div>
+            <div class="jpm-field jpm-field--full">
+              <label for="cMsg">查詢內容 *</label>
+              <textarea id="cMsg" rows="4" class="jpm-textarea" required placeholder="請輸入查詢詳情…"></textarea>
+              <div class="jpm-field-err" id="cErrMsg"></div>
+            </div>
+            <div class="jpm-field--full">
+              <button type="submit" class="jpm-btn-primary" id="cSubmitBtn">提交禮賓查詢 →</button>
+            </div>
+          </form>
+          <div id="contactReceipt" style="display:none;margin-top:20px" class="jpm-review-box"></div>
+        </div>
+        <aside class="jpm-summary-card">
+          <h3 class="jpm-summary-head">私享聯絡資訊</h3>
+          <div class="jpm-sum-row"><span>地址</span><strong>香港中環交易廣場一期</strong></div>
+          <div class="jpm-sum-row"><span>服務時間</span><strong class="jpm-num">Mon–Fri 08:30–18:30</strong></div>
+          <div class="jpm-sum-row"><span>每日量化跑批</span><strong class="jpm-num">08:00 HKT</strong></div>
+          <div class="jpm-sum-row" style="border-bottom:0"><span>電郵</span><strong>concierge@leoquant.hk</strong></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer id="jpmFooter"></footer>
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc, showToast } = window.JPM_SHELL;
+    init({
+      activePage: 'about',
+      breadcrumbs: [{ label: '關於與聯絡', href: '/leo/about' }],
+    });
+
+    document.getElementById('contactForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('cName').value.trim();
+      const email = document.getElementById('cEmail').value.trim();
+      const topic = document.getElementById('cTopic').value;
+      const message = document.getElementById('cMsg').value.trim();
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      document.getElementById('cErrName').textContent = name ? '' : '請填寫姓名';
+      document.getElementById('cErrEmail').textContent = emailOk ? '' : '請填寫有效電郵';
+      document.getElementById('cErrMsg').textContent = message ? '' : '請輸入查詢內容';
+      if (!name || !emailOk || !message) return;
+
+      const btn = document.getElementById('cSubmitBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, topic, message }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '提交失敗');
+        const rc = document.getElementById('contactReceipt');
+        rc.style.display = '';
+        rc.innerHTML = `<span class="jpm-tag jpm-tag--green">✓ 已收到查詢</span><p style="margin:10px 0 0">參考編號：<strong class="jpm-num">${esc(data.inquiry_id)}</strong>。私人禮賓團隊將於一個工作天內回覆至 ${esc(email)}。</p>`;
+        document.getElementById('contactForm').reset();
+        showToast('✓ 禮賓查詢已成功送出');
+      } catch (err) {
+        showToast(`提交失敗：${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

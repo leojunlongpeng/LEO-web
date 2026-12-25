@@ -1,0 +1,25 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOST=0.0.0.0 \
+    PORT=8880 \
+    ENABLE_SCHEDULER=1
+
+WORKDIR /app
+
+# Install Python dependencies first for layer caching
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application code & sanitized cloud snapshot (no secrets, no raw strategy code)
+COPY backend ./backend
+COPY frontend ./frontend
+
+# Create writable runtime data directory
+RUN mkdir -p /app/data/logs
+
+EXPOSE 8880
+
+# Single worker + 4 threads preserves SQLite WAL, in-memory cache, and scheduler consistency
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8880} --workers 1 --threads 4 --timeout 120 backend.app:app"]

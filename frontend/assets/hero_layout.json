@@ -1,0 +1,24 @@
+{
+  "head_frames": [
+    "/assets/head_0.jpg",
+    "/assets/head_1.jpg",
+    "/assets/head_2.jpg"
+  ],
+  "head": {
+    "x": 527.2,
+    "y": 263.2,
+    "w": 385.5,
+    "h": 380.2
+  },
+  "helmet": {
+    "x": 520.9,
+    "y": 239.4,
+    "w": 394.6,
+    "h": 394.6
+  },
+  "button": {
+    "x": 689.1,
+    "y": 744.0,
+    "size": 60.0
+  }
+}

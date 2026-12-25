@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>私享席位預約與訂票系統 | LEO.QUANT Private Research</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <section class="jpm-hero">
+    <div class="jpm-container">
+      <div class="jpm-hero-grid">
+        <div>
+          <div class="jpm-eyebrow">Private Concierge &amp; Summit Registration</div>
+          <h1 class="jpm-h1">LEO.QUANT 2026<br />維港年度量化峰會</h1>
+          <p class="jpm-lead">
+            誠邀閣下預留香港中環私享席位，深度解析半導體 AI 週期、港韓科技資本輪動及 LeoQuant 2 三引擎風險平價框架。
+          </p>
+        </div>
+        <div class="jpm-hero-aside">
+          <div class="jpm-stat-line"><span>年度主題</span><strong style="font-size:16px;font-family:var(--jpm-sans);font-weight:600">AI 算力 × 三引擎避險</strong></div>
+          <div class="jpm-stat-line"><span>舉辦地點</span><strong style="font-size:16px;font-family:var(--jpm-sans);font-weight:600">中環交易廣場 / 維港廳</strong></div>
+          <div class="jpm-stat-line"><span>優惠禮遇碼</span><strong class="jpm-num jpm-bronze" style="font-size:15px;font-family:var(--jpm-sans);font-weight:700">LEO2026 · 85折</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="jpm-band">
+    <div class="jpm-container">
+      <!-- 4-Step Minimal Stepper -->
+      <div class="jpm-stepper jpm-no-print" id="bookingStepper" role="tablist">
+        <div class="jpm-step active" data-step="1"><span class="jpm-step-num">01</span><span>選擇場次與席次</span></div>
+        <div class="jpm-step" data-step="2"><span class="jpm-step-num">02</span><span>填寫賓客資訊</span></div>
+        <div class="jpm-step" data-step="3"><span class="jpm-step-num">03</span><span>核對與確認</span></div>
+        <div class="jpm-step" data-step="4"><span class="jpm-step-num">04</span><span>專屬電子憑證</span></div>
+      </div>
+
+      <div class="jpm-booking-grid" id="bookingWorkspace">
+        <!-- LEFT MAIN AREA -->
+        <div id="bookingLeft">
+          <!-- STEP 1 -->
+          <div data-panel="1">
+            <div class="jpm-section-block">
+              <h2 class="jpm-block-title">一、選擇峰會場次</h2>
+              <p class="jpm-block-sub">每場均設現場同聲傳譯與私享問答環節，席位按實時名額確認。</p>
+              <div class="jpm-select-grid" id="sessionGrid"></div>
+            </div>
+
+            <div class="jpm-section-block">
+              <h2 class="jpm-block-title">二、選擇席次禮遇等級</h2>
+              <p class="jpm-block-sub">不同等級對應專屬接待規格、策略白皮書印刷版及會後復盤權限。</p>
+              <div class="jpm-select-grid jpm-select-grid--3" id="tierGrid"></div>
+            </div>
+
+            <div class="jpm-section-block" id="seatMapSection">
+              <h2 class="jpm-block-title">三、互動挑選座位（最多 4 席）</h2>
+              <p class="jpm-block-sub">已選座位將同步鎖定於右側帳單明細；如需更改等級，系統將自動為閣下保留最適區域。</p>
+              <div class="jpm-seat-box">
+                <div class="jpm-stage-bar">維港主講台 · MAIN STAGE</div>
+                <div id="seatRows"></div>
+                <div class="jpm-seat-legend">
+                  <span><i></i>可選席位</span>
+                  <span><i class="sel"></i>閣下已選</span>
+                  <span><i class="occ"></i>已被預留</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="jpm-section-block" id="onlineQtySection" style="display:none">
+              <h2 class="jpm-block-title">三、選擇直播通行證數量</h2>
+              <p class="jpm-block-sub">線上通行證含 1080p 實時串流、會後 90 日回放及加密版策略報告 PDF。</p>
+              <div style="display:flex;align-items:center;gap:14px">
+                <button type="button" class="jpm-btn-outline jpm-btn-sm" id="qtyMinus">−</button>
+                <strong class="jpm-num" id="onlineQtyVal" style="font-size:20px;min-width:28px;text-align:center">1</strong>
+                <button type="button" class="jpm-btn-outline jpm-btn-sm" id="qtyPlus">＋</button>
+                <span class="jpm-muted" style="font-size:13px">份通行證（上限 6 份）</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2 -->
+          <div data-panel="2" style="display:none">
+            <div class="jpm-section-block">
+              <h2 class="jpm-block-title">賓客登記資料</h2>
+              <p class="jpm-block-sub">以下資訊僅用於簽發專屬電子邀請函及現場私人禮賓核對，嚴格保密。</p>
+              <form id="guestForm" class="jpm-form-grid" novalidate>
+                <div class="jpm-field">
+                  <label for="gName">賓客姓名 *</label>
+                  <input type="text" id="gName" class="jpm-input" placeholder="例如：陳俊軒 / Leo Chan" required />
+                  <div class="jpm-field-err" id="errName"></div>
+                </div>
+                <div class="jpm-field">
+                  <label for="gEmail">電子郵箱 *</label>
+                  <input type="email" id="gEmail" class="jpm-input" placeholder="name@example.com" required />
+                  <div class="jpm-field-err" id="errEmail"></div>
+                </div>
+                <div class="jpm-field">
+                  <label for="gPhone">聯絡電話 (+852) *</label>
+                  <input type="tel" id="gPhone" class="jpm-input jpm-num" placeholder="+852 9123 4567" required />
+                  <div class="jpm-field-err" id="errPhone"></div>
+                </div>
+                <div class="jpm-field">
+                  <label for="gCompany">所屬機構 / 身份（選填）</label>
+                  <input type="text" id="gCompany" class="jpm-input" placeholder="家族辦公室 / 獨立投資人" />
+                  <div class="jpm-field-err"></div>
+                </div>
+                <div class="jpm-field jpm-field--full">
+                  <label for="gNote">餐飲偏好或禮賓備註（選填）</label>
+                  <textarea id="gNote" rows="3" class="jpm-textarea" placeholder="如素食要求、無障礙通道或希望重點交流之半導體／港韓市場議題…"></textarea>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div data-panel="3" style="display:none">
+            <div class="jpm-section-block">
+              <h2 class="jpm-block-title">核對預約明細與結算確認</h2>
+              <p class="jpm-block-sub">請細閱以下場次、席次與賓客資料，確認無誤後即刻簽發專屬電子邀請憑證。</p>
+              <div class="jpm-review-box" id="reviewBox"></div>
+              <div style="margin-top:20px;display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--jpm-ink-secondary)">
+                <input type="checkbox" id="agreeTerms" style="margin-top:4px" checked />
+                <label for="agreeTerms">本人確認以上登記資料準確無誤，並明白本次預約為 LEO.QUANT Private Research 私人峰會展示系統簽發之電子憑證，記錄將同步儲存於「我的訂單帳單」。</label>
+              </div>
+              <div class="jpm-field-err" id="errTerms" style="margin-top:6px"></div>
+            </div>
+          </div>
+
+          <!-- STEP 4 -->
+          <div data-panel="4" style="display:none">
+            <div class="jpm-no-print" style="margin-bottom:22px">
+              <span class="jpm-tag jpm-tag--green">✓ 預約已確認簽發</span>
+              <h2 class="jpm-h2" style="margin-top:12px">閣下嘅專屬電子邀請憑證已備妥</h2>
+              <p class="jpm-muted" style="margin:0;font-size:14px">系統已同步歸檔至後台 SQLite 數據庫及「我的訂單帳單」，歡迎列印或下載保存。</p>
+            </div>
+            <div id="voucherRender"></div>
+            <div class="jpm-no-print" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:28px">
+              <button type="button" class="jpm-btn-primary" id="printVoucherBtn">列印 / 儲存為 PDF</button>
+              <button type="button" class="jpm-btn-outline" id="downloadVoucherBtn">下載電子憑證 (.json)</button>
+              <a href="/leo/orders" class="jpm-btn-outline">查看我的訂單 →</a>
+              <a href="/leo" class="jpm-btn-outline">返回主頁</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT STICKY SUMMARY -->
+        <aside class="jpm-summary-card jpm-no-print" id="summaryCard">
+          <h3 class="jpm-summary-head">預約帳單摘要</h3>
+          <div class="jpm-sum-row"><span>峰會場次</span><strong id="sumSession">--</strong></div>
+          <div class="jpm-sum-row"><span>席次等級</span><strong id="sumTier">--</strong></div>
+          <div class="jpm-sum-row"><span>座位 / 區域</span><strong class="jpm-num" id="sumSeats">--</strong></div>
+          <div class="jpm-sum-row"><span>數量</span><strong class="jpm-num" id="sumQty">1 席</strong></div>
+          <div class="jpm-sum-row"><span>小計</span><strong class="jpm-num" id="sumSub">HK$0</strong></div>
+          <div class="jpm-sum-row" id="sumDiscRow" style="display:none"><span>禮遇折扣</span><strong class="jpm-num jpm-pos" id="sumDisc">-HK$0</strong></div>
+
+          <div id="promoWrap">
+            <div class="jpm-promo-row">
+              <input type="text" id="promoInput" class="jpm-input" placeholder="優惠碼 (LEO2026)" style="padding:9px 12px;font-size:13px" />
+              <button type="button" class="jpm-btn-outline jpm-btn-sm" id="applyPromoBtn">套用</button>
+            </div>
+            <div id="promoMsg" style="font-size:12px;color:var(--jpm-ink-muted);min-height:18px">可用：LEO2026 / PRIVATEVIP / QUANT10</div>
+          </div>
+
+          <div class="jpm-sum-total">
+            <span>應付總額</span>
+            <strong id="sumTotal">HK$0</strong>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <button type="button" class="jpm-btn-primary jpm-btn-full" id="nextStepBtn">繼續下一步 →</button>
+            <button type="button" class="jpm-btn-outline jpm-btn-full" id="prevStepBtn" style="display:none">← 返回上一步</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer id="jpmFooter"></footer>
+
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc, fmtHKD, showToast, makeQrSvg } = window.JPM_SHELL;
+    init({
+      activePage: 'booking',
+      breadcrumbs: [
+        { label: '服務與預約', href: '/leo/booking' },
+        { label: '私享席位訂票系統', href: '/leo/booking' },
+      ],
+    });
+
+    const SESSIONS = [
+      { id: 's1', date: '2026-01-18', label: '2026年1月18日 (日) 18:30', venue: '中環交易廣場一期 · 私享議事廳', note: '含維港日落雞尾酒接待及閉門答問' },
+      { id: 's2', date: '2026-01-25', label: '2026年1月25日 (日) 14:00', venue: '金鐘維港海景投研峰會廳', note: '年度半導體與三引擎量化主旨論壇' },
+      { id: 's3', date: '2026-02-01', label: '2026年2月01日 (日) 19:00', venue: '中環 IFC 私人晚宴廳', note: '小型圓桌晚宴與實盤策略覆盤' },
+    ];
+    const TIERS = [
+      { id: 'vip', name: 'VIP 私享晚宴席', price: 6800, zone: '前排 A 區尊席', desc: '前排最佳視角、主講人閉門晚宴、燙金印刷版 30 年策略審計報告。', isOnline: false },
+      { id: 'institutional', name: '機構投研主會場席', price: 2800, zone: '核心 B/C 區雅座', desc: '主會場全流程參與、茶歇接待、完整量化因子 PDF 與同聲傳譯。', isOnline: false },
+      { id: 'online', name: '全球實時直播通行證', price: 880, zone: '雲端專屬頻道', desc: '1080p 低延遲直播、90 日回放權限及數碼版洞見摘要。', isOnline: true },
+    ];
+    const PROMOS = {
+      LEO2026: { type: 'pct', value: 0.15, msg: '已套用 85 折峰會早鳥禮遇' },
+      PRIVATEVIP: { type: 'flat', value: 1500, msg: '已套用私人銀行立減 HK$1,500' },
+      QUANT10: { type: 'pct', value: 0.10, msg: '已套用量化會員 9 折優惠' },
+    };
+    const OCCUPIED = new Set(['A02', 'A05', 'B03', 'C01']);
+    const ROWS = ['A', 'B', 'C'];
+    const COLS = ['01', '02', '03', '04', '05', '06'];
+
+    const st = {
+      step: 1,
+      sessionId: 's1',
+      tierId: 'vip',
+      selectedSeats: ['A03'],
+      onlineQty: 1,
+      promo: '',
+      guest: { name: '', email: '', phone: '', company: '', note: '' },
+      issuedBooking: null,
+    };
+
+    const getSession = () => SESSIONS.find((s) => s.id === st.sessionId) || SESSIONS[0];
+    const getTier = () => TIERS.find((t) => t.id === st.tierId) || TIERS[0];
+    const getQty = () => getTier().isOnline ? st.onlineQty : Math.max(0, st.selectedSeats.length);
+
+    function calcTotals() {
+      const qty = getQty();
+      const unit = getTier().price;
+      const sub = qty * unit;
+      let disc = 0;
+      if (st.promo && PROMOS[st.promo]) {
+        const p = PROMOS[st.promo];
+        disc = p.type === 'pct' ? Math.round(sub * p.value) : Math.min(sub, p.value);
+      }
+      return { qty, unit, sub, disc, total: Math.max(0, sub - disc) };
+    }
+
+    function renderSessionsAndTiers() {
+      document.getElementById('sessionGrid').innerHTML = SESSIONS.map((s) => `
+        <button type="button" class="jpm-choice-card${s.id === st.sessionId ? ' selected' : ''}" data-pick-session="${s.id}">
+          <span class="jpm-choice-check">✓</span>
+          <div class="jpm-choice-title jpm-num">${esc(s.label)}</div>
+          <div class="jpm-choice-desc"><strong>${esc(s.venue)}</strong> — ${esc(s.note)}</div>
+        </button>
+      `).join('');
+
+      document.getElementById('tierGrid').innerHTML = TIERS.map((t) => `
+        <button type="button" class="jpm-choice-card${t.id === st.tierId ? ' selected' : ''}" data-pick-tier="${t.id}">
+          <span class="jpm-choice-check">✓</span>
+          <div class="jpm-choice-title">${esc(t.name)}</div>
+          <div class="jpm-choice-price">${fmtHKD(t.price)}</div>
+          <div class="jpm-choice-desc">${esc(t.desc)}</div>
+        </button>
+      `).join('');
+
+      const isOnline = getTier().isOnline;
+      document.getElementById('seatMapSection').style.display = isOnline ? 'none' : '';
+      document.getElementById('onlineQtySection').style.display = isOnline ? '' : 'none';
+      document.getElementById('onlineQtyVal').textContent = String(st.onlineQty);
+
+      document.getElementById('seatRows').innerHTML = ROWS.map((r) => `
+        <div class="jpm-seat-row">
+          <span class="jpm-row-lbl">${r}</span>
+          ${COLS.map((c) => {
+            const code = `${r}${c}`;
+            const occ = OCCUPIED.has(code);
+            const sel = st.selectedSeats.includes(code);
+            return `<button type="button" class="jpm-seat${sel ? ' selected' : ''}" data-seat="${code}" ${occ ? 'disabled' : ''}>${code}</button>`;
+          }).join('')}
+        </div>
+      `).join('');
+    }
+
+    function renderSummary() {
+      const s = getSession();
+      const t = getTier();
+      const calc = calcTotals();
+      document.getElementById('sumSession').textContent = s.label;
+      document.getElementById('sumTier').textContent = t.name;
+      document.getElementById('sumSeats').textContent = t.isOnline ? '雲端直播通道' : (st.selectedSeats.length ? st.selectedSeats.join(', ') : '未選座位');
+      document.getElementById('sumQty').textContent = `${calc.qty} ${t.isOnline ? '份' : '席'}`;
+      document.getElementById('sumSub').textContent = fmtHKD(calc.sub);
+      document.getElementById('sumDiscRow').style.display = calc.disc > 0 ? '' : 'none';
+      document.getElementById('sumDisc').textContent = `-${fmtHKD(calc.disc)}`;
+      document.getElementById('sumTotal').textContent = fmtHKD(calc.total);
+
+      const nextBtn = document.getElementById('nextStepBtn');
+      const prevBtn = document.getElementById('prevStepBtn');
+      prevBtn.style.display = (st.step > 1 && st.step < 4) ? '' : 'none';
+      if (st.step === 1) nextBtn.textContent = '填寫賓客資訊 →';
+      else if (st.step === 2) nextBtn.textContent = '核對預約明細 →';
+      else if (st.step === 3) nextBtn.textContent = '確認並簽發電子憑證 →';
+      document.getElementById('summaryCard').style.display = st.step === 4 ? 'none' : '';
+      document.getElementById('bookingWorkspace').style.gridTemplateColumns = st.step === 4 ? '1fr' : '';
+    }
+
+    function setStep(n) {
+      st.step = n;
+      document.querySelectorAll('#bookingStepper .jpm-step').forEach((el) => {
+        const sn = Number(el.dataset.step);
+        el.classList.toggle('active', sn === n);
+        el.classList.toggle('done', sn < n);
+      });
+      document.querySelectorAll('[data-panel]').forEach((p) => {
+        p.style.display = Number(p.dataset.panel) === n ? '' : 'none';
+      });
+      if (n === 3) renderReview();
+      renderSummary();
+      window.scrollTo({ top: 180, behavior: 'smooth' });
+    }
+
+    function renderReview() {
+      const s = getSession();
+      const t = getTier();
+      const calc = calcTotals();
+      document.getElementById('reviewBox').innerHTML = `
+        <div class="jpm-voucher-grid">
+          <div class="jpm-v-item"><label>場次與地點</label><span>${esc(s.label)}<br><small class="jpm-muted">${esc(s.venue)}</small></span></div>
+          <div class="jpm-v-item"><label>席次等級</label><span>${esc(t.name)}</span></div>
+          <div class="jpm-v-item"><label>座位 / 數量</label><span class="jpm-num">${t.isOnline ? '雲端直播通道' : esc(st.selectedSeats.join(', '))}（${calc.qty} ${t.isOnline ? '份' : '席'}）</span></div>
+          <div class="jpm-v-item"><label>應付總額</label><span class="jpm-num jpm-bronze" style="font-size:20px">${fmtHKD(calc.total)}</span></div>
+          <div class="jpm-v-item"><label>賓客姓名</label><span>${esc(st.guest.name)}</span></div>
+          <div class="jpm-v-item"><label>聯絡方式</label><span class="jpm-num">${esc(st.guest.phone)}<br><small class="jpm-muted">${esc(st.guest.email)}</small></span></div>
+          ${st.guest.company ? `<div class="jpm-v-item"><label>所屬機構</label><span>${esc(st.guest.company)}</span></div>` : ''}
+          ${st.guest.note ? `<div class="jpm-v-item"><label>禮賓備註</label><span>${esc(st.guest.note)}</span></div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderVoucher(bk) {
+      const seatsText = bk.seat_codes && bk.seat_codes.length ? bk.seat_codes.join(', ') : '雲端直播通道';
+      document.getElementById('voucherRender').innerHTML = `
+        <div class="jpm-voucher">
+          <div class="jpm-voucher-head">
+            <div>
+              <div class="jpm-eyebrow" style="color:#C7A885;margin-bottom:4px">OFFICIAL DIGITAL INVITATION</div>
+              <h3>${esc(bk.event_title)}</h3>
+              <div style="font-size:13px;color:#CFCAC2">${esc(bk.session_label)} · ${esc(bk.seat_zone)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:10px;letter-spacing:0.16em;color:#C7A885">RESERVATION ID</div>
+              <div class="jpm-num" style="font-size:16px;font-weight:700;margin-top:4px">${esc(bk.booking_id)}</div>
+            </div>
+          </div>
+          <div class="jpm-voucher-body">
+            <div class="jpm-voucher-grid">
+              <div class="jpm-v-item"><label>受邀賓客</label><span>${esc(bk.guest_name)}</span></div>
+              <div class="jpm-v-item"><label>席次等級</label><span>${esc(bk.tier_name)}</span></div>
+              <div class="jpm-v-item"><label>指定座位</label><span class="jpm-num">${esc(seatsText)}</span></div>
+              <div class="jpm-v-item"><label>確認人數</label><span class="jpm-num">${bk.quantity} 位</span></div>
+              <div class="jpm-v-item"><label>結算金額</label><span class="jpm-num jpm-bronze">${fmtHKD(bk.total_hkd)}</span></div>
+              <div class="jpm-v-item"><label>簽發時間</label><span class="jpm-num">${esc((bk.created_at || '').slice(0, 16))}</span></div>
+            </div>
+            <div class="jpm-qr-box">
+              ${makeQrSvg(bk.booking_id)}
+              <div class="jpm-qr-code-txt">${esc(bk.booking_id)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function validateGuest() {
+      const name = document.getElementById('gName').value.trim();
+      const email = document.getElementById('gEmail').value.trim();
+      const phone = document.getElementById('gPhone').value.trim();
+      let ok = true;
+      document.getElementById('errName').textContent = name ? '' : '請輸入賓客姓名';
+      document.getElementById('gName').classList.toggle('is-error', !name);
+      if (!name) ok = false;
+
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      document.getElementById('errEmail').textContent = emailOk ? '' : '請輸入有效電子郵箱';
+      document.getElementById('gEmail').classList.toggle('is-error', !emailOk);
+      if (!emailOk) ok = false;
+
+      const phoneOk = phone.replace(/\D/g, '').length >= 8;
+      document.getElementById('errPhone').textContent = phoneOk ? '' : '請輸入有效聯絡電話（至少 8 位數字）';
+      document.getElementById('gPhone').classList.toggle('is-error', !phoneOk);
+      if (!phoneOk) ok = false;
+
+      st.guest = {
+        name,
+        email,
+        phone,
+        company: document.getElementById('gCompany').value.trim(),
+        note: document.getElementById('gNote').value.trim(),
+      };
+      return ok;
+    }
+
+    async function submitBooking() {
+      const nextBtn = document.getElementById('nextStepBtn');
+      if (!document.getElementById('agreeTerms').checked) {
+        document.getElementById('errTerms').textContent = '請先勾選確認條款。';
+        return;
+      }
+      document.getElementById('errTerms').textContent = '';
+      nextBtn.disabled = true;
+      nextBtn.textContent = '正在簽發電子憑證…';
+      const s = getSession();
+      const t = getTier();
+      const calc = calcTotals();
+      try {
+        const res = await fetch('/api/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event_title: 'LEO.QUANT 2026 維港年度量化峰會',
+            session_label: `${s.label} · ${s.venue}`,
+            session_date: s.date,
+            tier_id: t.id,
+            tier_name: t.name,
+            seat_zone: t.zone,
+            seat_codes: t.isOnline ? [] : st.selectedSeats,
+            quantity: calc.qty,
+            unit_price_hkd: t.price,
+            promo_code: st.promo,
+            guest_name: st.guest.name,
+            guest_email: st.guest.email,
+            guest_phone: st.guest.phone,
+            company: st.guest.company,
+            dietary_note: st.guest.note,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '提交失敗');
+        st.issuedBooking = data.booking;
+        try {
+          const cached = JSON.parse(localStorage.getItem('leo_jpm_bookings_v1') || '[]');
+          cached.unshift(data.booking);
+          localStorage.setItem('leo_jpm_bookings_v1', JSON.stringify(cached.slice(0, 30)));
+        } catch {}
+        renderVoucher(data.booking);
+        setStep(4);
+        showToast('✓ 電子邀請憑證已成功簽發');
+      } catch (err) {
+        showToast(`預約失敗：${err.message}`);
+      } finally {
+        nextBtn.disabled = false;
+      }
+    }
+
+    document.getElementById('sessionGrid').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pick-session]');
+      if (!b) return;
+      st.sessionId = b.dataset.pickSession;
+      renderSessionsAndTiers();
+      renderSummary();
+    });
+    document.getElementById('tierGrid').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pick-tier]');
+      if (!b) return;
+      st.tierId = b.dataset.pickTier;
+      renderSessionsAndTiers();
+      renderSummary();
+    });
+    document.getElementById('seatRows').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-seat]');
+      if (!b || b.disabled) return;
+      const code = b.dataset.seat;
+      const idx = st.selectedSeats.indexOf(code);
+      if (idx >= 0) {
+        st.selectedSeats.splice(idx, 1);
+      } else {
+        if (st.selectedSeats.length >= 4) {
+          showToast('每張訂單最多可選 4 個現場席位。');
+          return;
+        }
+        st.selectedSeats.push(code);
+        st.selectedSeats.sort();
+      }
+      renderSessionsAndTiers();
+      renderSummary();
+    });
+    document.getElementById('qtyMinus').addEventListener('click', () => {
+      st.onlineQty = Math.max(1, st.onlineQty - 1);
+      renderSessionsAndTiers();
+      renderSummary();
+    });
+    document.getElementById('qtyPlus').addEventListener('click', () => {
+      st.onlineQty = Math.min(6, st.onlineQty + 1);
+      renderSessionsAndTiers();
+      renderSummary();
+    });
+    document.getElementById('applyPromoBtn').addEventListener('click', () => {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      const msgEl = document.getElementById('promoMsg');
+      if (!code) {
+        st.promo = '';
+        msgEl.textContent = '已清除優惠碼。';
+        msgEl.style.color = 'var(--jpm-ink-muted)';
+      } else if (PROMOS[code]) {
+        st.promo = code;
+        msgEl.textContent = `✓ ${PROMOS[code].msg}`;
+        msgEl.style.color = 'var(--jpm-green)';
+      } else {
+        st.promo = '';
+        msgEl.textContent = '無效優惠碼，請嘗試 LEO2026 / PRIVATEVIP / QUANT10';
+        msgEl.style.color = 'var(--jpm-red)';
+      }
+      renderSummary();
+    });
+    document.getElementById('nextStepBtn').addEventListener('click', () => {
+      if (st.step === 1) {
+        if (getQty() < 1) {
+          showToast('請至少選擇 1 個座位。');
+          return;
+        }
+        setStep(2);
+      } else if (st.step === 2) {
+        if (!validateGuest()) return;
+        setStep(3);
+      } else if (st.step === 3) {
+        submitBooking();
+      }
+    });
+    document.getElementById('prevStepBtn').addEventListener('click', () => {
+      if (st.step > 1 && st.step < 4) setStep(st.step - 1);
+    });
+    document.getElementById('printVoucherBtn').addEventListener('click', () => window.print());
+    document.getElementById('downloadVoucherBtn').addEventListener('click', () => {
+      if (!st.issuedBooking) return;
+      const blob = new Blob([JSON.stringify(st.issuedBooking, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${st.issuedBooking.booking_id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    renderSessionsAndTiers();
+    renderSummary();
+  </script>
+</body>
+</html>

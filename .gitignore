@@ -1,0 +1,37 @@
+# Secrets & local environment overrides
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# macOS / OS junk
+.DS_Store
+Thumbs.db
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Node build outputs (if any added later)
+node_modules/
+dist/
+build/
+
+# Large runtime databases, WAL files, logs & binary caches
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/logs/
+*.log
+*.pkl
+*.pickle
+
+# Personal QA / temporary files
+frontend/assets/outfits/qa_contact_sheet.jpg
+scripts/export_cloud_snapshot.py

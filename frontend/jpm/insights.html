@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>深度洞見 · 巴菲特全集 × 華爾街深度調研 | LEO.QUANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/jpm/jpm-tokens.css" />
+  <link rel="stylesheet" href="/jpm/jpm-components.css" />
+  <style>
+    .jpm-theme .bq-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+    .jpm-theme .bq-card {
+      border: 1px solid var(--jpm-hairline);
+      border-top: 2px solid var(--jpm-bronze);
+      background: var(--jpm-bg-ivory);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .jpm-theme .bq-quote {
+      font-family: var(--jpm-serif);
+      font-size: 16.5px;
+      line-height: 1.58;
+      color: var(--jpm-ink-deep);
+      margin: 0;
+    }
+    .jpm-theme .bq-note {
+      font-size: 12.5px;
+      color: var(--jpm-ink-secondary);
+      line-height: 1.55;
+      margin: 0;
+    }
+    .jpm-theme .bq-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--jpm-ink-muted);
+      border-top: 1px solid var(--jpm-hairline);
+      padding-top: 10px;
+    }
+    @media (max-width: 960px) {
+      .jpm-theme .bq-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="jpm-theme">
+  <header id="jpmHeader"></header>
+  <div id="jpmBreadcrumb"></div>
+
+  <section class="jpm-hero">
+    <div class="jpm-container">
+      <div class="jpm-hero-grid">
+        <div>
+          <div class="jpm-eyebrow">Investment Insights · Buffett &amp; Wall Street Research</div>
+          <h1 class="jpm-h1" id="insHeroTitle">深度洞見：從奧馬哈原則<br />到 2027 華爾街共識撕裂</h1>
+          <p class="jpm-lead" id="insHeroLead">
+            嚴選並整合閣下桌面《巴菲特全集·十卷本》經典實錄與《美股調研》深度 PDF 原文——包含 20 家大行 2027 展望、奈飛、諾華及 9 隻防禦價值股盡調精華。
+          </p>
+        </div>
+        <div class="jpm-hero-aside">
+          <div class="jpm-stat-line"><span>研報整合</span><strong class="jpm-num">7 篇深度長文</strong></div>
+          <div class="jpm-stat-line"><span>覆蓋機構</span><strong class="jpm-num">20 家大行原文</strong></div>
+          <div class="jpm-stat-line"><span>經典來源</span><strong style="font-size:14.5px;font-family:var(--jpm-sans);font-weight:600">巴菲特全集 1951–2023</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- List View -->
+  <main class="jpm-band" id="listView">
+    <div class="jpm-container">
+      <!-- Buffett Desk Quotes -->
+      <div style="margin-bottom:52px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+          <div>
+            <div class="jpm-eyebrow">Buffett Desk Notes</div>
+            <h2 class="jpm-h2" style="margin:0">巴菲特案頭語錄摘錄</h2>
+          </div>
+          <span class="jpm-muted" style="font-size:12.5px">節錄自桌面《巴菲特全集_十卷本》</span>
+        </div>
+        <div class="bq-grid" id="buffettQuotesGrid"></div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="jpm-tabs" id="insTabs">
+        <button type="button" class="jpm-tab active" data-cat="all">全部洞見 (7)</button>
+        <button type="button" class="jpm-tab" data-cat="macro">華爾街大行與宏觀</button>
+        <button type="button" class="jpm-tab" data-cat="equity">個股深度調研</button>
+        <button type="button" class="jpm-tab" data-cat="buffett">巴菲特全集精讀</button>
+        <button type="button" class="jpm-tab" data-cat="value">防禦價值框架</button>
+      </div>
+
+      <div class="jpm-insights-grid" id="insGrid"></div>
+
+      <!-- CTA Banner to Lab & Futubull News -->
+      <div style="margin-top:56px;padding:30px 32px;background:var(--jpm-bg-ivory);border:1px solid var(--jpm-hairline);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px">
+        <div>
+          <div class="jpm-eyebrow" style="margin-bottom:4px">Verify Your Thesis</div>
+          <h3 class="jpm-h3" style="margin:0">用歷史數據檢驗每一篇研報觀點</h3>
+          <p class="jpm-muted" style="margin:6px 0 0;font-size:13.5px">前往回測與壓力測試實驗室重演 2008 / 2020 / 2022 危機，或喺零跳轉資訊中心追蹤最新要聞。</p>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <a href="/leo/lab" class="jpm-btn-primary jpm-btn-sm">進入回測壓測實驗室 →</a>
+          <a href="/leo/news" class="jpm-btn-outline jpm-btn-sm">富途資訊中心 →</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Detail View -->
+  <section class="jpm-band" id="detailView" style="display:none">
+    <div class="jpm-container" id="detailContainer"></div>
+  </section>
+
+  <footer id="jpmFooter"></footer>
+
+  <script src="/jpm/jpm-layout.js"></script>
+  <script>
+    'use strict';
+    const { init, esc } = window.JPM_SHELL;
+
+    const BUFFETT_NOTES = [
+      {
+        quote: '「專業投資人對股票嘅熱情程度，往往與佢哋近期從持股嚐到嘅甜頭成正比。」',
+        note: '1972 年道指 1,020 點時養老金將 105% 淨資金掃入股票；1974 年跌至 616 點卻只剩 21%。逆向紀律先係複利護盾。',
+        source: '《巴菲特的思想邊界》1979 · 福布斯',
+        artId: 'buffett-1979-consensus',
+      },
+      {
+        quote: '「只有在退潮嘅時候，你先至知道邊個喺度裸泳。」',
+        note: '2008 年標普暴跌 37.0%，波克夏每股帳面價值僅回撤 9.6%（跑贏 +27.4 個百分點）——正如 LeoQuant 2 熊市防禦機制嘅意義。',
+        source: '《股東的信：世紀的答卷》2008',
+        artId: 'buffett-2008-moat',
+      },
+      {
+        quote: '「真正嘅企業價值在於扣除再投資資本後，能夠源源不斷返還俾股東嘅自由現金流。」',
+        note: '高利率與再通脹時代，單純講故事但燒乾 FCF 嘅商業模式，將面對債市與估值雙重檢視。',
+        source: '《巴菲特的思想邊界》1977 · 財富',
+        artId: 'buffett-1977-inflation',
+      },
+    ];
+
+    const ARTICLES = [
+      {
+        id: 'wallstreet-2027-outlook',
+        cat: 'macro',
+        catLabel: '華爾街大行與宏觀',
+        date: '2026-12-11',
+        readTime: '8 分鐘精讀',
+        sourceFile: '桌面 / 美股調研 / 2027大行展望美股.pdf + 27投行逐一研报.pdf',
+        title: '2027 華爾街 20 家大行全景盡調：高資本成本時代嘅 S&P 目標撕裂與 AI 大考',
+        excerpt: '穿透 14 份官方 PDF 與 6 份受限摘要：S&P 500 目標介乎 7,800–8,700，聯準會 2027 年末路徑鷹鴿撕裂 100 bps，AI 跨入發債與回報驗證階段。',
+        tickers: ['SPY', 'QQQ', 'GLD', 'NVDA'],
+        quote: '舊減息劇本已經作廢：20 家大行全面轉向「更高門檻利率＋更嚴格 AI 自由現金流紀律」定價。',
+        sections: [
+          {
+            id: 's1',
+            heading: '一、宏觀共識無衰退，但利率路徑徹底撕裂',
+            body: '17/20 家機構共識認為 2027 年全球經濟溫和放緩但無衰退（美國實際 GDP 多集中於 2.1%–2.5%，JPM AM 最審慎 1.6%）。但聯準會（Kevin Warsh 任主席）2026 年 9 月及 12 月兩次加息至 4.00%–4.25% 後，PGIM 預期再加至 5.00%、BofA 看 4.50%–4.75%，而 Goldman 與 ING 則押注 2027 Q4 啟動減息，鷹鴿分歧高達 100 bps。',
+          },
+          {
+            id: 's2',
+            heading: '二、AI 從「燒錢敘事」跨入「發債與 ROI 大考」',
+            body: '2027E 全球 AI 資本開支估算橫跨 $0.9T 至 $1.8T。樂觀陣營（Barclays IB / HSBC）指出 Google Cloud +103%、ASML 排單延至 2028；謹慎陣營（JPM / DWS / Santander）則警示五大雲商 Q3 2026 自由現金流已歸零，需靠債市輸血（JPM AM 測算雲商發債 $265B，GSAM 測算全行業 $575B），129 GW 數據中心需要每年 $3T 終端消費方能盈虧平衡。',
+          },
+          {
+            id: 's3',
+            heading: '三、60/40 不夠用：黃金與短久期債券重返牌桌',
+            body: '美國投資級債收益率突破 6%（JPM），10Y 實際利率升破 2.9%（GSAM）。多家大行將黃金目標上調至 $4,375–$5,250/oz（UBS 更看 $5,000/oz），並指出央行外儲去美元化（70%→57%）正重塑避險資產定價——此結論與 LeoQuant 2 引擎三動態配置黃金與美債嘅邏輯高度契合。',
+          },
+        ],
+        table: {
+          headers: ['核心議題', '主流共識', '代表機構數值區間', '風險啟示'],
+          rows: [
+            ['S&P 500 (2027)', '盈利驅動溫和上升', 'BofA 7,800｜DWS/UBS/JPM 8,200｜GS/MS 8,700', '寬幅撕裂達 900 點'],
+            ['聯準會利率路徑', '尾聲加息後長暫停', '4.00%–5.00%（12 緊 vs 3 鸽）', '高資本成本壓縮高估值倍率'],
+            ['10Y 美債收益率', '高位震盪平台', 'GS 4.60%｜UBS/BofA 4.75%｜JPM 4.75–5.25%', '警戒線 5.5%–6.0%'],
+            ['黃金目標價', '集體看多對沖財政風險', '$4,375 – $5,250 / oz', '可作核心壓艙資產'],
+          ],
+        },
+      },
+      {
+        id: 'nflx-deep-dive',
+        cat: 'equity',
+        catLabel: '個股深度調研',
+        date: '2026-12-03',
+        readTime: '6 分鐘精讀',
+        sourceFile: '桌面 / 美股調研 / 奈飞深度研究报告.pdf',
+        title: '奈飛（NFLX）估值範式切換：成熟媒體現金牛定價＋廣告業務免費期權',
+        excerpt: '2026 Q3 營收 $128.74 億（+11.8%），已由純訂閱高增平台轉向強自由現金流現金牛。SOTP 合理區間 $48–$60/股。',
+        tickers: ['NFLX'],
+        quote: '下行有盈利與回購托底，上行需要廣告層變現與定價權重新加速。',
+        sections: [
+          {
+            id: 's1',
+            heading: '一、告別淨增訂閱數舊故事',
+            body: '奈飛已非 2020–2023 年靠「淨增用戶 × ARM」驅動嘅單邊高增長故事，而係一間增速放緩、利潤率成熟、自由現金流充沛但經歷「估值範式中途切換」嘅全球流媒體龍頭。',
+          },
+          {
+            id: 's2',
+            heading: '二、SOTP 分部估值與核心反證',
+            body: '若將成熟訂閱業務按 12–15x EV/EBIT 定價、廣告業務按 4–6x EV/Sales 定價，SOTP 對應每股 $48–$60（報告基準日 $60.20 已處於上沿）。核心反證風險在於市場若徹底將其視為 Disney/Comcast 類傳統媒體，12–14x Forward PE 將對應 $45–$52 區間。',
+          },
+        ],
+        table: {
+          headers: ['估值維度', '基準假設', '對應價值區間', '觀察焦點'],
+          rows: [
+            ['成熟訂閱主業', '12–15x EV/EBIT', '核心現金流底座', '利潤率穩定性與回購節奏'],
+            ['廣告層期權', '4–6x EV/Sales', '潛在超額彈性', '廣告 ARPU 加速拐點'],
+            ['SOTP 綜合區間', '現金牛 + 廣告', '$48 – $60 / 股', '對比現價安全邊際'],
+          ],
+        },
+      },
+      {
+        id: 'nvs-deep-dive',
+        cat: 'equity',
+        catLabel: '個股深度調研',
+        date: '2026-12-03',
+        readTime: '6 分鐘精讀',
+        sourceFile: '桌面 / 美股調研 / 诺华深度研究报告.pdf',
+        title: '諾華（NVS）：穿越歷史最大專利懸崖，IFRS 與 Core 兩套帳本嘅真實護城河',
+        excerpt: '9M 2026 收入 $420.43 億，Kisqali +37%、Scemblix +67% 新藥接棒成功；核藥 RLT 工廠形成真實壁壘，總回報率約 5%。',
+        tickers: ['NVS'],
+        quote: '同一間公司，IFRS 與 Core 兩套帳本結論截然不同——投資成熟藥企必須睇穿專利新舊接棒節奏。',
+        sections: [
+          {
+            id: 's1',
+            heading: '一、新藥接棒超額抵消 Entresto 減量',
+            body: '2026 年前三季 IFRS 淨利潤 $76.09 億（-34%），但 Q3 Core EPS $2.46 仍穩步增長。核心新藥全面放量：Kisqali +37%、Kesimpta +22%、Scemblix +67%、Leqvio +63%、Pluvicto +20%，單季增量已覆蓋 Entresto 到期缺口。',
+          },
+          {
+            id: 's2',
+            heading: '二、核藥 RLT 壁壘與 3 條最強反證',
+            body: 'Pluvicto + Lutathera 兩款獲批核藥依靠美國多座工廠按需生產，給藥達成率接近 100%，護城河極深。Forward Core PE 約 15.4x，配合 2.84% 毛股息率＋2025 年 $92 億回購（總收益率約 5%）。反證風險包括：Cosentyx 2029 第二波懸崖、管線 III 期失敗（pelacarsen 等）及美中藥價政策壓力。',
+          },
+        ],
+        table: {
+          headers: ['核心指標', '報告基準數值', '解讀', '主要風險'],
+          rows: [
+            ['9M 2026 營收', '$420.43 億 (+2%)', '固定匯率持平', '第二波專利到期缺口'],
+            ['Forward Core PE', '約 15.4x', '大藥企中位水平', '臨床失敗減值風險'],
+            ['股東總收益率', '股息+回購 ≈ 5%', '現金流防禦屬性強', 'MFN / 醫保壓價'],
+          ],
+        },
+      },
+      {
+        id: 'defensive-9-stocks',
+        cat: 'value',
+        catLabel: '防禦價值框架',
+        date: '2026-12-03',
+        readTime: '5 分鐘精讀',
+        sourceFile: '桌面 / 美股調研 / 防御型价值股筛选与财报入门.pdf',
+        title: '9 隻防禦型價值股橫向對比：股息、估值與大白話財報排雷手冊',
+        excerpt: '從可口可樂、百事到強生與美國廢物管理，用「自由現金流＋指引兌現＋確定性＋管理層誠信＋長期穩定」5 維度篩出防禦底座。',
+        tickers: ['KO', 'PEP', 'JNJ', 'PG', 'MCD', 'WM'],
+        quote: '所謂市盈率（PE），就係用幾多年嘅公司利潤，先可以將成間公司買返嚟。',
+        sections: [
+          {
+            id: 's1',
+            heading: '一、好企業未必等於好價錢',
+            body: '同一批頂級防禦股當中，估值分化明顯：百事（PEP，約 18x PE / 4.2% 股息）、金佰利（KMB，約 15x PE / 4.7% 股息）及西斯科（SYY，約 15x PE）性價比偏高；而可口可樂（KO，28x）、美國廢物管理（WM，27x）與寶潔（PG，26x）則要求更嚴格嘅買入耐心。',
+          },
+          {
+            id: 's2',
+            heading: '二、與量化科技倉嘅槓鈴搭配',
+            body: '在個人資產配置入面，高動量科技股（LeoQuant 2 引擎一）負責進攻彈性，而高自由現金流防禦股與黃金美債負責平滑心理波動，降低於熊市底部被震倉出局嘅風險。',
+          },
+        ],
+        table: {
+          headers: ['公司 / 代碼', '核心業務', '近年股息率', '估值定性參考'],
+          rows: [
+            ['可口可樂 (KO)', '全球飲料與品牌鋪貨', '約 2.2%', '偏貴（~28x PE）'],
+            ['寶潔 (PG)', '洗護日化剛需', '約 2.5%', '偏貴（~26x PE）'],
+            ['百事 (PEP)', '飲料＋零食雙輪（50年增派）', '約 4.2%', '合理偏便宜（~18x PE）'],
+            ['強生 (JNJ)', '創新藥＋醫療器械（60年增派）', '約 2.0%', '合理（~23x PE）'],
+            ['高露潔 (CL)', '口腔清潔＋寵物食品', '約 2.2%', '偏貴（~24x PE）'],
+            ['金佰利 (KMB)', '紙品與護理用品', '約 4.7%', '便宜（~15x PE）'],
+            ['麥當勞 (MCD)', '全球加盟特許經營', '約 2.8%', '合理（~20x PE）'],
+            ['西斯科 (SYY)', '餐飲與醫院食材分銷', '約 2.7%', '便宜（~15x PE）'],
+            ['廢物管理 (WM)', '垃圾收集與處理網絡', '約 1.6%', '偏貴（~27x PE）'],
+          ],
+        },
+      },
+      {
+        id: 'buffett-1979-consensus',
+        cat: 'buffett',
+        catLabel: '巴菲特全集精讀',
+        date: '1979-08-06',
+        readTime: '5 分鐘精讀',
+        sourceFile: '桌面 / 巴菲特全集_十卷本 / 10_巴菲特的思想边界.pdf',
+        title: '巴菲特 1979 經典警告：喺股市入面，你會為「樂觀共識」付出高昂代價',
+        excerpt: '重溫美國養老金經理 1972 年高位搶籌（105% 淨流入）到 1978 年低谷絕望（僅 9% 配置）嘅真實歷史數據。',
+        tickers: ['SPY', 'BRK-B'],
+        quote: '投資經理為買股票掏嘅價錢越高，心入面對股票嘅感覺反而越踏實——呢正正係大多數人跑輸市場嘅根源。',
+        sections: [
+          {
+            id: 's1',
+            heading: '一、1972 vs 1974 vs 1978：機構羊群效應鐵證',
+            body: '1972 年道指處於 1,020 點歷史高點（ROE 僅 11%），養老金將 105% 淨可用資金買入股票（甚至賣債買股），持股佔比推至 74% 頂峰；僅兩年後 1974 年道指暴跌至 616 點（ROE 反而升至 14%），佢哋卻因恐慌將新增買股比例砍至 21%；到 1978 年估值低於帳面價值時，比例更跌至創紀錄嘅 9%。',
+          },
+          {
+            id: 's2',
+            heading: '二、對 AI 熱潮與量化風控嘅現代啟示',
+            body: '當全市場一致追捧某條賽道並願意支付極高資本成本時，未來預期回報往往已被透支。量化系統透過波動率控管與趨勢濾網，正係為咗克服人類追高殺低嘅本能弱點。',
+          },
+        ],
+        table: {
+          headers: ['年份', '道指年末點位', '盈利回報率 (ROE)', '養老金新增資金買股比例'],
+          rows: [
+            ['1972（狂熱頂部）', '1,020 點', '11%', '105%（槓桿掃貨）'],
+            ['1974（恐慌底部）', '616 點', '14%', '21%（大幅恐慌）'],
+            ['1978（低於帳面價值）', '低估震盪', '穩健', '9%（歷史新低）'],
+          ],
+        },
+      },
+      {
+        id: 'buffett-2008-moat',
+        cat: 'buffett',
+        catLabel: '巴菲特全集精讀',
+        date: '2009-02-27',
+        readTime: '6 分鐘精讀',
+        sourceFile: '桌面 / 巴菲特全集_十卷本 / 04_股东的信_世纪的答卷.pdf',
+        title: '危機年代嘅複利答卷：1965–2008 年波克夏如何用回撤控制造就 362,319% 奇蹟？',
+        excerpt: '複利嘅真正敵人唔係牛市少賺 5%，而係熊市一次腰斬。拆解 44 年對標標普 500 嘅核心年份數據。',
+        tickers: ['BRK-B', 'SPY', 'GLD'],
+        quote: '如果每逢大跌都守得住底盤，長遠複利會遠比追逐每一輪泡沫更驚人。',
+        sections: [
+          {
+            id: 's1',
+            heading: '一、贏在熊市：最關鍵嘅相對超額年份',
+            body: '回顧 1965–2008 年整整 44 年，波克夏每股帳面價值年化複合增長 20.3%，遠超標普 500（含股息）嘅 8.9%，累計總增長高達 362,319% vs 4,276%。最震撼嘅超額回報幾乎全部誕生喺市場崩盤年份：1974 年（+5.5% vs -26.4%）、2002 年（+10.0% vs -22.1%）及 2008 年（-9.6% vs -37.0%）。',
+          },
+          {
+            id: 's2',
+            heading: '二、同 LeoQuant 2 壓力測試互相印證',
+            body: '你可以即刻跳去「回測壓測實驗室」，勾選 2008 金融海嘯與 2022 升息熊市，親眼睇吓三引擎防禦倉位點樣複製呢種「少輸即大贏」嘅數學優勢。',
+          },
+        ],
+        table: {
+          headers: ['代表年份', '波克夏每股帳面變動', '標普 500 (含股息)', '相對超額 (百分點)'],
+          rows: [
+            ['1974 石油危機熊市', '+5.5%', '-26.4%', '+31.9 pct'],
+            ['2000–2002 科網泡沫', '+6.5% / -6.2% / +10.0%', '-9.1% / -11.9% / -22.1%', '累計大幅跑贏'],
+            ['2008 全球金融海嘯', '-9.6%', '-37.0%', '+27.4 pct'],
+            ['1965–2008 年化 (CAGR)', '20.3%', '8.9%', '+11.4 pct/年'],
+          ],
+        },
+      },
+      {
+        id: 'buffett-1977-inflation',
+        cat: 'buffett',
+        catLabel: '巴菲特全集精讀',
+        date: '1977-05-01',
+        readTime: '4 分鐘精讀',
+        sourceFile: '桌面 / 巴菲特全集_十卷本 / 10_巴菲特的思想边界.pdf',
+        title: '通脹如何無聲「欺詐」股票投資者？高利率時代嘅 ROIC 生存法則',
+        excerpt: '當實際利率長期高企、再通脹反覆出現，股票並非天然抗通脹工具——只有輕資產＋高 ROIC＋定價權企業先能跑贏購買力侵蝕。',
+        tickers: ['NVDA', 'AAPL', 'MSFT', 'GLD'],
+        quote: '股票本質上類似一張「偽裝成權益嘅浮動息債券」，只有具備定價權且無需巨額資本補充嘅企業先能穿越通脹。',
+        sections: [
+          {
+            id: 's1',
+            heading: '一、高資本開支企業嘅通脹隱形稅',
+            body: '通脹會大幅推高企業重置廠房與維持營運資本所需嘅名義現金，令好多看似賺錢嘅「重資產公司」實質自由現金流大打折扣。呢點正解釋點解 2027 大行報告會高度警惕雲商巨頭資本開支吞噬 FCF。',
+          },
+          {
+            id: 's2',
+            heading: '二、喺量化篩選器點樣實踐？',
+            body: '結合主頁量化篩選器嘅「毛利率」與「PIT ROIC」因子，剔除依賴舉債與低毛利擴張嘅標的，只保留能夠將成本上升順利轉嫁畀下遊嘅核心龍頭。',
+          },
+        ],
+        table: {
+          headers: ['企業類型', '高通脹下資本需求', '定價權', '長期估值韌性'],
+          rows: [
+            ['輕資產高 ROIC 龍頭', '低（維持性 Capex 少）', '強', '極高'],
+            ['重資產高槓桿擴張', '極高（持續發債/融資）', '弱', '大幅壓縮'],
+          ],
+        },
+      },
+    ];
+
+    init({
+      activePage: 'insights',
+      breadcrumbs: [{ label: '深度洞見', href: '/leo/insights' }],
+    });
+
+    document.getElementById('buffettQuotesGrid').innerHTML = BUFFETT_NOTES.map((n) => `
+      <div class="bq-card">
+        <div>
+          <p class="bq-quote">${esc(n.quote)}</p>
+          <p class="bq-note" style="margin-top:10px">${esc(n.note)}</p>
+        </div>
+        <div class="bq-foot">
+          <span>${esc(n.source)}</span>
+          <button type="button" class="jpm-link-arrow" style="font-size:12px" data-open-art="${n.artId}">讀全文 →</button>
+        </div>
+      </div>
+    `).join('');
+
+    let activeCat = 'all';
+    function renderList() {
+      const list = activeCat === 'all' ? ARTICLES : ARTICLES.filter((a) => a.cat === activeCat);
+      document.getElementById('insGrid').innerHTML = list.map((a) => `
+        <article class="jpm-insight-card" data-open-art="${a.id}">
+          <div>
+            <div class="jpm-insight-meta">
+              <span class="jpm-insight-cat">${esc(a.catLabel)}</span>
+              <span class="jpm-num">${esc(a.date)} · ${esc(a.readTime)}</span>
+            </div>
+            <h3 style="margin-top:12px">${esc(a.title)}</h3>
+            <p style="margin-top:10px">${esc(a.excerpt)}</p>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px">
+            <span class="jpm-link-arrow">閱讀全文 <span class="arr">→</span></span>
+            <span class="jpm-muted jpm-num" style="font-size:11.5px">${esc(a.tickers.slice(0, 3).join(' · '))}</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderDetail(artId) {
+      const art = ARTICLES.find((a) => a.id === artId);
+      if (!art) return showList();
+      document.getElementById('listView').style.display = 'none';
+      document.getElementById('detailView').style.display = '';
+      document.getElementById('insHeroTitle').textContent = art.title;
+      document.getElementById('insHeroLead').textContent = `${art.catLabel} · ${art.date} · ${art.readTime} · 來源：${art.sourceFile}`;
+      document.getElementById('detailContainer').innerHTML = `
+        <div style="margin-bottom:28px">
+          <button type="button" class="jpm-link-arrow" id="backToIns">← 返回全部深度洞見</button>
+        </div>
+        <div class="jpm-article-layout">
+          <aside class="jpm-toc">
+            <div class="jpm-toc-title">本文目錄</div>
+            ${art.sections.map((s) => `<a href="#${s.id}">${esc(s.heading)}</a>`).join('')}
+            <a href="#sec-data">核心對比數據表</a>
+            <div style="margin-top:24px">
+              <div class="jpm-toc-title">關聯標的</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                ${art.tickers.map((t) => `<span class="jpm-tag jpm-num">${esc(t)}</span>`).join('')}
+              </div>
+            </div>
+            <div style="margin-top:24px;display:flex;flex-direction:column;gap:8px">
+              <a href="/leo/lab" class="jpm-btn-primary jpm-btn-sm jpm-btn-full">前往壓測實驗室驗證 →</a>
+              <a href="/leo/news" class="jpm-btn-outline jpm-btn-sm jpm-btn-full">富途零跳轉資訊中心</a>
+            </div>
+          </aside>
+          <article class="jpm-article-body">
+            <p style="font-size:18px;color:var(--jpm-ink-deep);font-weight:500">${esc(art.excerpt)}</p>
+            <blockquote class="jpm-quote">${esc(art.quote)}</blockquote>
+            ${art.sections.map((s) => `<h2 id="${s.id}">${esc(s.heading)}</h2><p>${esc(s.body)}</p>`).join('')}
+            <h2 id="sec-data">核心對比數據表</h2>
+            <div class="jpm-table-wrap" style="margin-top:16px">
+              <table class="jpm-table">
+                <thead><tr>${art.table.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+                <tbody>${art.table.rows.map((r) => `<tr>${r.map((c, idx) => `<td>${idx === 0 ? `<strong>${esc(c)}</strong>` : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+              </table>
+            </div>
+            <p class="jpm-muted" style="margin-top:28px;font-size:12.5px">資料來源：${esc(art.sourceFile)}。本文僅作個人研究與框架歸檔用途，不構成任何投資建議。</p>
+          </article>
+        </div>
+      `;
+      document.getElementById('backToIns').addEventListener('click', () => {
+        history.pushState({}, '', '/leo/insights');
+        showList();
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showList() {
+      document.getElementById('listView').style.display = '';
+      document.getElementById('detailView').style.display = 'none';
+      document.getElementById('insHeroTitle').innerHTML = '深度洞見：從奧馬哈原則<br />到 2027 華爾街共識撕裂';
+      document.getElementById('insHeroLead').textContent = '嚴選並整合閣下桌面《巴菲特全集·十卷本》經典實錄與《美股調研》深度 PDF 原文——包含 20 家大行 2027 展望、奈飛、諾華及 9 隻防禦價值股盡調精華。';
+      renderList();
+    }
+
+    document.getElementById('insTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cat]');
+      if (!b) return;
+      activeCat = b.dataset.cat;
+      document.querySelectorAll('#insTabs .jpm-tab').forEach((t) => t.classList.toggle('active', t === b));
+      renderList();
+    });
+    document.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-open-art]');
+      if (!card) return;
+      const id = card.dataset.openArt;
+      history.pushState({}, '', `/leo/insights?article=${encodeURIComponent(id)}`);
+      renderDetail(id);
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('article')) renderDetail(params.get('article'));
+    else renderList();
+  </script>
+</body>
+</html>
