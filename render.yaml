@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: leo-pulse-quant-hub
+    name: leo-peng
     runtime: docker
     plan: free
     region: singapore
