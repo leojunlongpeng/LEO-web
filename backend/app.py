@@ -54,6 +54,14 @@ from backend.wallet_service import (
     rebalance_wallet,
     reset_wallet,
 )
+from backend.fart_raft_service import (
+    create_room as fr_create_room,
+    join_room as fr_join_room,
+    leave_room as fr_leave_room,
+    list_public_rooms as fr_list_public_rooms,
+    sync_room as fr_sync_room,
+    update_room_or_player as fr_update_room_or_player,
+)
 
 app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 app.config["JSON_AS_ASCII"] = False
@@ -152,6 +160,13 @@ def jpm_news():
 @app.route("/leo/portfolio")
 def jpm_portfolio():
     return send_from_directory(str(FRONTEND_DIR / "jpm"), "portfolio.html")
+
+
+# 放屁漂流大作戰（獨立多人小遊戲，與主站 CSS 100% 隔離）
+@app.route("/fart-raft")
+@app.route("/leo/fart-raft")
+def fart_raft_game():
+    return send_from_directory(str(FRONTEND_DIR / "games" / "fart-raft"), "index.html")
 
 
 @app.route("/leo/<path:unknown>")
@@ -748,6 +763,65 @@ def api_contact_submit():
         (inq_id, name, email, topic, message, now_iso()),
     )
     return jsonify({"ok": True, "inquiry_id": inq_id})
+
+
+# ---------------------------------------------------------------------------
+# 【放屁漂流大作戰】多人即時房間中繼 API
+# ---------------------------------------------------------------------------
+@app.route("/api/fart-raft/rooms", methods=["GET"])
+def api_fr_list_rooms():
+    return jsonify({"ok": True, "rooms": fr_list_public_rooms()})
+
+
+@app.route("/api/fart-raft/rooms", methods=["POST"])
+def api_fr_create_room():
+    body = request.get_json(silent=True) or {}
+    res = fr_create_room(
+        name=body.get("name"),
+        avatar=body.get("avatar", "hippo"),
+        accessory=body.get("accessory", "none"),
+        fart_color=body.get("fart_color", "toxic"),
+        mode=body.get("mode", "coop"),
+        is_public=bool(body.get("is_public", True)),
+    )
+    return jsonify(res), 201 if res.get("ok") else 400
+
+
+@app.route("/api/fart-raft/rooms/<code>/join", methods=["POST"])
+def api_fr_join_room(code: str):
+    body = request.get_json(silent=True) or {}
+    res = fr_join_room(
+        code=code,
+        name=body.get("name"),
+        avatar=body.get("avatar", "capybara"),
+        accessory=body.get("accessory", "none"),
+        fart_color=body.get("fart_color", "pink"),
+        team=body.get("team"),
+    )
+    return jsonify(res), 200 if res.get("ok") else 400
+
+
+@app.route("/api/fart-raft/rooms/<code>/update", methods=["POST"])
+def api_fr_update_room(code: str):
+    body = request.get_json(silent=True) or {}
+    player_id = str(body.get("player_id") or "").strip()
+    res = fr_update_room_or_player(code=code, player_id=player_id, payload=body)
+    return jsonify(res), 200 if res.get("ok") else 400
+
+
+@app.route("/api/fart-raft/rooms/<code>/sync", methods=["POST"])
+def api_fr_sync_room(code: str):
+    body = request.get_json(silent=True) or {}
+    player_id = str(body.get("player_id") or "").strip()
+    res = fr_sync_room(code=code, player_id=player_id, payload=body)
+    return jsonify(res), 200 if res.get("ok") else 404
+
+
+@app.route("/api/fart-raft/rooms/<code>/leave", methods=["POST"])
+def api_fr_leave_room(code: str):
+    body = request.get_json(silent=True) or {}
+    player_id = str(body.get("player_id") or "").strip()
+    return jsonify(fr_leave_room(code=code, player_id=player_id))
 
 
 if __name__ == "__main__":

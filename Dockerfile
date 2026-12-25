@@ -21,5 +21,5 @@ RUN mkdir -p /app/data/logs
 
 EXPOSE 8880
 
-# Single worker + 4 threads preserves SQLite WAL, in-memory cache, and scheduler consistency
-CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8880} --workers 1 --threads 4 --timeout 120 backend.app:app"]
+# Single worker + 32 threads preserves SQLite WAL, in-memory cache, scheduler, and multiplayer room sync
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8880} --workers 1 --threads 32 --timeout 120 backend.app:app"]

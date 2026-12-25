@@ -92,6 +92,8 @@ window.JPM_SHELL = (() => {
       const mobHtml = [
         `<a href="/leo">← 返回 3D 試衣主頁</a>`,
         ...NAV_ITEMS.map((it) => `<a href="${it.href}" class="${it.id === activePage ? 'active' : ''}">${it.label}</a>`),
+        `<a href="/leo/orders" class="${activePage === 'orders' ? 'active' : ''}">我的購衣與帳戶帳單</a>`,
+        `<a href="/fart-raft" class="jpm-menu-game-link"><span>💨 放屁漂流大作戰（多人開黑）</span><span class="jpm-new-badge">NEW · 多人</span></a>`,
       ].join('');
       headerHost.className = 'jpm-header';
       headerHost.innerHTML = `
@@ -116,8 +118,16 @@ window.JPM_SHELL = (() => {
         </div>
         <div class="jpm-mobile-nav" id="jpmMobileNav">${mobHtml}</div>
       `;
-      document.getElementById('jpmMenuBtn')?.addEventListener('click', () => {
-        document.getElementById('jpmMobileNav')?.classList.toggle('open');
+      const menuBtn = document.getElementById('jpmMenuBtn');
+      const menuPanel = document.getElementById('jpmMobileNav');
+      menuBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menuPanel?.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (menuPanel?.classList.contains('open') && !menuPanel.contains(e.target) && !menuBtn?.contains(e.target)) {
+          menuPanel.classList.remove('open');
+        }
       });
     }
 
@@ -161,6 +171,7 @@ window.JPM_SHELL = (() => {
               <a href="/leo/orders">我的購衣與帳戶帳單</a>
               <a href="/leo">返回 3D 試衣主頁</a>
               <a href="/leo#sec-quant">即時策略執行台</a>
+              <a href="/fart-raft">💨 放屁漂流大作戰（多人開黑）</a>
             </div>
             <div>
               <h4>資料來源</h4>

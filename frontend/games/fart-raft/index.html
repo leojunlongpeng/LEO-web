@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>💨 放屁漂流大作戰 · 多人開黑 | LEO.QUANT</title>
+  <link rel="stylesheet" href="/games/fart-raft/fart-raft.css" />
+</head>
+<body class="fr-body">
+  <!-- Top HUD Bar -->
+  <header class="fr-topbar">
+    <div class="fr-topbar-left">
+      <a href="/leo" class="fr-btn-back" title="返回主站">← 返回主站</a>
+      <div class="fr-title-badge">💨 放屁漂流大作戰</div>
+    </div>
+
+    <div class="fr-hud-pills" id="hudPills" style="display:none">
+      <span class="fr-pill" id="hudStage">第 1 段 · 平緩灣</span>
+      <span class="fr-pill" id="hudCP">🏁 0/4</span>
+      <span class="fr-pill fr-num" id="hudTimer">00:00.0</span>
+      <span class="fr-pill fr-num" id="hudProgress">0%</span>
+    </div>
+
+    <div class="fr-topbar-right">
+      <div class="fr-room-badge" id="topRoomBadge" style="display:none">
+        <span>房號 <strong id="topRoomCode">----</strong></span>
+        <button type="button" class="fr-btn-mini" id="topCopyBtn">📋 複製連結</button>
+      </div>
+      <button type="button" class="fr-btn-icon" id="muteBtn" title="靜音開關">🔊</button>
+      <button type="button" class="fr-btn-mini" id="backLobbyBtn" style="display:none">🏠 大廳</button>
+    </div>
+  </header>
+
+  <!-- Fullscreen 60FPS Game Stage -->
+  <main class="fr-stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Toast notification -->
+    <div class="fr-toast" id="frToast"></div>
+
+    <!-- Desktop control hint -->
+    <div class="fr-controls-hint" id="controlsHint" style="display:none">
+      滑鼠 / A D 瞄準方向 · 空白鍵 / 左鍵蓄力放屁 · E 拍隊友屁股 · 1–6 喊話
+    </div>
+
+    <!-- Quick Chat Floating Bar -->
+    <div class="fr-chat-bar" id="chatBar" style="display:none">
+      <button type="button" data-chat="往左！">1 往左！</button>
+      <button type="button" data-chat="往右！">2 往右！</button>
+      <button type="button" data-chat="123一起放！">3 123一起放！</button>
+      <button type="button" data-chat="誰偷放的？！">4 誰偷放的？！</button>
+      <button type="button" data-chat="要撞牆啦！">5 要撞牆啦！</button>
+      <button type="button" data-chat="快補氣！">6 快補氣！</button>
+    </div>
+
+    <!-- Mobile / Touch HUD -->
+    <div class="fr-touch-hud" id="touchHud" style="display:none">
+      <div class="fr-joystick-base" id="joystickBase">
+        <div class="fr-joystick-knob" id="joystickKnob"></div>
+        <span class="fr-joy-hint">瞄準</span>
+      </div>
+      <div class="fr-touch-actions">
+        <button type="button" class="fr-touch-slap" id="touchSlapBtn">👋 拍屁股</button>
+        <button type="button" class="fr-touch-fart" id="touchFartBtn">
+          <span>💨</span>
+          <small>按住蓄力</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- Lobby Overlay -->
+    <section class="fr-lobby-overlay" id="lobbyOverlay">
+      <div class="fr-lobby-card">
+        <!-- Left: Character & Fart Customization -->
+        <div class="fr-lobby-left">
+          <div class="fr-section-tag">角色與屁色客製化</div>
+          <div class="fr-preview-box">
+            <canvas id="previewCanvas" width="220" height="170"></canvas>
+          </div>
+
+          <label class="fr-field">
+            <span>玩家暱稱</span>
+            <input type="text" id="playerNameInput" maxlength="14" placeholder="例如：阿龍隊長" />
+          </label>
+
+          <div class="fr-picker-group">
+            <div class="fr-picker-label">可愛動物頭像</div>
+            <div class="fr-chip-grid" id="avatarPicker"></div>
+          </div>
+
+          <div class="fr-picker-group">
+            <div class="fr-picker-label">搞笑配件</div>
+            <div class="fr-chip-grid" id="accessoryPicker"></div>
+          </div>
+
+          <div class="fr-picker-group">
+            <div class="fr-picker-label">專屬屁霧顏色</div>
+            <div class="fr-chip-grid" id="fartColorPicker"></div>
+          </div>
+        </div>
+
+        <!-- Right: Modes & Multiplayer Room Hub -->
+        <div class="fr-lobby-right">
+          <div id="lobbyHubView">
+            <div class="fr-hero-copy">
+              <h1>放屁漂流大作戰</h1>
+              <p>無馬達、無船槳，全靠全船隊友「反作用力＋力矩旋轉」笑住衝過 5 大魔鬼河道！</p>
+            </div>
+
+            <div class="fr-quick-modes">
+              <button type="button" class="fr-btn-primary fr-btn-big" id="startSoloBtn">
+                🤖 單人＋AI 呆萌河馬隊友（即刻玩）
+              </button>
+              <button type="button" class="fr-btn-secondary fr-btn-big" id="startLocal2pBtn">
+                👥 同台電腦雙人同屏（WASD vs 方向鍵）
+              </button>
+            </div>
+
+            <div class="fr-divider"><span>或與同學跨網連線開黑</span></div>
+
+            <div class="fr-mp-box">
+              <div class="fr-mode-toggle" id="roomModeToggle">
+                <button type="button" class="active" data-mode="coop">合作闖關（1–4人同船）</button>
+                <button type="button" data-mode="versus">雙船競速（最多 8 人 PK）</button>
+              </div>
+
+              <button type="button" class="fr-btn-accent fr-btn-full" id="createRoomBtn">
+                🚀 創建 4 位數房間（生成邀請連結）
+              </button>
+
+              <div class="fr-join-row">
+                <input type="text" id="joinCodeInput" maxlength="4" inputmode="numeric" placeholder="輸入 4 位房號" />
+                <button type="button" class="fr-btn-outline" id="joinRoomBtn">加入房間</button>
+              </div>
+
+              <div class="fr-public-rooms">
+                <div class="fr-pr-head">
+                  <span>公開等待中房間</span>
+                  <button type="button" class="fr-btn-mini" id="refreshRoomsBtn">🔄 刷新</button>
+                </div>
+                <div class="fr-pr-list" id="publicRoomsList">
+                  <div class="fr-empty">暫時未有公開房間，即刻開一間啦！</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Online Room Waiting Panel -->
+          <div id="roomWaitView" style="display:none">
+            <div class="fr-room-code-hero">
+              <div>
+                <div class="fr-section-tag">房間號碼</div>
+                <div class="fr-code-big fr-num" id="waitRoomCode">----</div>
+              </div>
+              <button type="button" class="fr-btn-accent" id="waitCopyLinkBtn">📋 複製邀請連結</button>
+            </div>
+
+            <div class="fr-room-meta">
+              <span id="waitRoomModeLabel">合作闖關（1–4人同船）</span>
+              <span id="waitRoomCount">1 / 4 人</span>
+            </div>
+
+            <div class="fr-roster" id="roomRoster"></div>
+
+            <div class="fr-wait-actions">
+              <button type="button" class="fr-btn-outline" id="switchTeamBtn" style="display:none">⇄ 切換隊伍</button>
+              <button type="button" class="fr-btn-primary fr-btn-big" id="hostStartBtn">🎬 開始漂流！</button>
+              <button type="button" class="fr-btn-ghost" id="leaveRoomBtn">離開房間</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- End-of-Run Podium & Awards Modal -->
+    <div class="fr-result-modal" id="resultModal" style="display:none">
+      <div class="fr-result-card">
+        <div class="fr-result-badge" id="resultBanner">🎉 衝線通關！</div>
+        <div class="fr-result-time fr-num" id="resultTime">00:00.0</div>
+
+        <div class="fr-awards-grid">
+          <div class="fr-award-box mvp">
+            <div class="fr-award-tag">🏆 MVP 最穩推進王</div>
+            <div class="fr-award-name" id="awardMvpName">--</div>
+            <div class="fr-award-score fr-num" id="awardMvpScore">推進 0</div>
+          </div>
+          <div class="fr-award-box troll">
+            <div class="fr-award-tag">🤡 最佳雷隊友獎</div>
+            <div class="fr-award-name" id="awardTrollName">--</div>
+            <div class="fr-award-score fr-num" id="awardTrollScore">亂轉 0</div>
+          </div>
+        </div>
+
+        <div class="fr-board" id="resultBoard"></div>
+
+        <div class="fr-result-actions">
+          <button type="button" class="fr-btn-primary fr-btn-big" id="playAgainBtn">🔄 再玩一局</button>
+          <button type="button" class="fr-btn-outline" id="resultLobbyBtn">🏠 返回大廳</button>
+          <a href="/leo" class="fr-btn-ghost">← 返回主站</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/games/fart-raft/audio.js"></script>
+  <script src="/games/fart-raft/physics.js"></script>
+  <script src="/games/fart-raft/renderer.js"></script>
+  <script src="/games/fart-raft/game.js"></script>
+</body>
+</html>
