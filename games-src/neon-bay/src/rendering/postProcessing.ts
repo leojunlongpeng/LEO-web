@@ -22,12 +22,12 @@ export class PostProcessingPipeline {
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(scene, camera));
 
-    // Restrained cinematic bloom: only bright headlights, BOC LED trims & harbour glints glow
+    // True selective HDR bloom: threshold 1.15 ensures ONLY real lights/LEDs bloom, NEVER white walls/roads/cars!
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, size.x), Math.max(1, size.y)),
-      0.32,
-      0.48,
-      0.88
+      0.28,
+      0.42,
+      1.15
     );
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
@@ -39,12 +39,9 @@ export class PostProcessingPipeline {
   }
 
   render(quality: QualityTier, nightFactor: number): void {
-    if (quality === 'ultra') {
-      this.bloomPass.strength = 0.22 + nightFactor * 0.22;
-      this.composer.render();
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.bloomPass.strength = (quality === 'ultra' ? 0.24 : 0.16) + nightFactor * 0.14;
+    this.bloomPass.threshold = nightFactor > 0.3 ? 1.12 : 1.35;
+    this.composer.render();
   }
 
   dispose(): void {

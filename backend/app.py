@@ -214,6 +214,8 @@ def neon_bay_asset_manifest():
     return jsonify({
         "ok": True,
         "rollsRoyceGlb": (nb_dir / "models" / "rolls_royce_phantom.glb").is_file(),
+        "playerGlb": (nb_dir / "models" / "player.glb").is_file(),
+        "hkNightHdr": (nb_dir / "hdr" / "hk_night.hdr").is_file(),
         "hkOsmMap": (nb_dir / "data" / "hk_central_map.json").is_file(),
     })
 
@@ -229,6 +231,8 @@ def neon_bay_assets(subpath: str):
             return send_from_directory(str(nb_dir), subpath, mimetype="application/wasm")
         if low.endswith(".glb"):
             return send_from_directory(str(nb_dir), subpath, mimetype="model/gltf-binary")
+        if low.endswith(".hdr"):
+            return send_from_directory(str(nb_dir), subpath, mimetype="application/octet-stream")
         if low.endswith(".json"):
             return send_from_directory(str(nb_dir), subpath, mimetype="application/json")
         return send_from_directory(str(nb_dir), subpath)

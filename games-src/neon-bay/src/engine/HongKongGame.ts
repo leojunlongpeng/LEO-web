@@ -108,13 +108,22 @@ export class HongKongGame {
     const store = useGameStore.getState();
     store.setReady(false, '正在检测本地高精度 3D 资产与 OSM 地图…');
 
-    // Probe backend manifest first so missing optional Colab files produce ZERO 404 errors!
+    // Probe backend manifest first so optional Colab files produce ZERO 404 errors!
     let hkOsm: HkOsmOverride | null = null;
+    let hasPlayerGlb = false;
+    let hasHkHdr = false;
     try {
       const mRes = await fetch('/api/neon-bay/assets');
       if (mRes.ok) {
-        const manifest = (await mRes.json()) as { rollsRoyceGlb?: boolean; hkOsmMap?: boolean };
+        const manifest = (await mRes.json()) as {
+          rollsRoyceGlb?: boolean;
+          playerGlb?: boolean;
+          hkNightHdr?: boolean;
+          hkOsmMap?: boolean;
+        };
         this.hasCustomGlb = Boolean(manifest.rollsRoyceGlb);
+        hasPlayerGlb = Boolean(manifest.playerGlb);
+        hasHkHdr = Boolean(manifest.hkNightHdr);
         if (manifest.hkOsmMap) {
           const oRes = await fetch('/neon-bay/data/hk_central_map.json');
           if (oRes.ok) {
@@ -141,12 +150,15 @@ export class HongKongGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 0.88;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.innerHTML = '';
     this.container.appendChild(this.renderer.domElement);
 
     this.env = new EnvironmentSystem(this.scene, this.renderer);
+    if (hasHkHdr) {
+      await this.env.loadHdri('/neon-bay/hdr/hk_night.hdr');
+    }
     this.water = new HarbourWaterSystem();
     this.scene.add(this.water.group);
     this.post = new PostProcessingPipeline(this.renderer, this.scene, this.camera);
@@ -176,8 +188,11 @@ export class HongKongGame {
       return;
     }
 
-    // Stage 3 Living Hong Kong AI & Character
+    // Stage 3 Living Hong Kong AI & Rigged Skeletal Player Character
     this.playerChar = new PlayerCharacterController(this.physics.rapier, this.physics.world);
+    if (hasPlayerGlb) {
+      void this.playerChar.loadModel('/neon-bay/models/player.glb');
+    }
     this.scene.add(this.playerChar.mesh);
 
     this.traffic = new HkTrafficManager(this.physics.rapier, this.physics.world);
@@ -543,9 +558,9 @@ export class HongKongGame {
     });
 
     const braking = isDriving && throttle < -0.1 && lastTel.signedSpeedMs > 1.5;
-    this.activeRig.tailLightMat.color.set(braking ? '#ff1e38' : this.env.nightFactor > 0.2 ? '#dc2626' : '#7f1d1d');
+    this.activeRig.tailLightMat.color.set(braking ? '#ff1a33' : this.env.nightFactor > 0.2 ? '#ff2c42' : '#991b1b');
     this.activeRig.headBeams.forEach((b) => {
-      b.intensity = this.env.nightFactor > 0.12 ? 48 * this.env.nightFactor : 0;
+      b.intensity = this.env.nightFactor > 0.12 ? 56 * this.env.nightFactor : 0;
     });
 
     const focusPos = isDriving ? lastTel.position : this.playerChar.position;

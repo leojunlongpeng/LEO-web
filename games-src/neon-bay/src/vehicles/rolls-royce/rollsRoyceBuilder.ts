@@ -69,20 +69,20 @@ export function buildParametricRollsRoyce(wheelMountTarget: THREE.Object3D): Veh
 
   // Two-tone signature clearcoat PBR paint!
   const midnightBlue = reg(new THREE.MeshPhysicalMaterial({
-    color: '#101D35',
-    metalness: 0.65,
-    roughness: 0.16,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    envMapIntensity: 1.45,
-  }));
-  const champagneSilver = reg(new THREE.MeshPhysicalMaterial({
-    color: '#C9CFD6',
-    metalness: 0.82,
+    color: '#13274a',
+    metalness: 0.72,
     roughness: 0.14,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
-    envMapIntensity: 1.6,
+    envMapIntensity: 2.1,
+  }));
+  const champagneSilver = reg(new THREE.MeshPhysicalMaterial({
+    color: '#d4dae2',
+    metalness: 0.86,
+    roughness: 0.12,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 2.2,
   }));
   const chromeMat = reg(new THREE.MeshStandardMaterial({
     color: '#f1f5f9',
@@ -101,8 +101,8 @@ export function buildParametricRollsRoyce(wheelMountTarget: THREE.Object3D): Veh
     envMapIntensity: 1.6,
   }));
   const darkTrim = reg(new THREE.MeshStandardMaterial({ color: '#141923', roughness: 0.55, metalness: 0.35 }));
-  const drlMat = reg(new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
-  const tailLightMat = reg(new THREE.MeshBasicMaterial({ color: '#b91c1c' }));
+  const drlMat = reg(new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  const tailLightMat = reg(new THREE.MeshBasicMaterial({ color: '#ff3344' }));
 
   // Sculpted lower hull profile (long stately bonnet, upright nose, subtle rear taper)
   const hullShape = new THREE.Shape();

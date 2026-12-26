@@ -177,11 +177,11 @@ export function getHkStreetAt(x: number, z: number): { zh: string; en: string } 
   return best;
 }
 
-// Player spawn: Rolls-Royce Phantom parked in LEFT-HAND EASTBOUND lane on Connaught Rd Central,
-// framing Two IFC, Observation Wheel, Victoria Harbour & Bank of China Tower!
+// Hero Opening Vista Spawn: Rolls-Royce Phantom VIII parked directly on the open granite waterfront promenade
+// between Star Ferry Pier and the Hong Kong Observation Wheel — 100% UNOBSTRUCTED view of shimmering Victoria Harbour!
 export const HK_PLAYER_SPAWN = {
-  x: -115,
+  x: -102,
   y: 1.05,
-  z: -4.2, // left-hand eastbound lane of Connaught Rd Central (z=0)
-  yaw: -Math.PI * 0.5, // local -Z rotated -90° around Y points toward +X (East along Connaught Rd)
+  z: -136, // open waterfront promenade west of Star Ferry Pier 7!
+  yaw: -Math.PI * 0.5, // facing East (+X) toward Observation Wheel, Pier 7 & Harbour!
 };

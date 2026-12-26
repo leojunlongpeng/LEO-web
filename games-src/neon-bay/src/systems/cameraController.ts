@@ -3,12 +3,12 @@ import { CameraMode } from '../store/gameStore';
 
 export class CameraController {
   private camera: THREE.PerspectiveCamera;
-  private smoothPos = new THREE.Vector3(-126, 4.5, -4.2);
-  private smoothLook = new THREE.Vector3(-106, 1.5, -4.2);
-  private orbitYaw = 0;
-  private orbitPitch = 0.22;
+  private smoothPos = new THREE.Vector3(-110, 3.0, -130);
+  private smoothLook = new THREE.Vector3(-75, 2.2, -168);
+  private orbitYaw = 0.68; // Wide 3/4 view across Phantom VIII -> open steel railings -> shimmering Victoria Harbour & Observation Wheel!
+  private orbitPitch = 0.11;
   private walkYaw = -Math.PI * 0.5;
-  private lastDragAt = 0;
+  private lastDragAt = performance.now() + 2600; // hold hero framing for first ~5s before easing behind car!
   private shakeAmp = 0;
   private currentFov = 58;
 
@@ -48,7 +48,7 @@ export class CameraController {
     mode: CameraMode,
     isTall: boolean
   ): void {
-    if (performance.now() - this.lastDragAt > 2400) {
+    if (speedKmh > 6 || performance.now() - this.lastDragAt > 2400) {
       this.orbitYaw = THREE.MathUtils.lerp(this.orbitYaw, 0, Math.min(1, dt * 3.0));
       this.orbitPitch = THREE.MathUtils.lerp(this.orbitPitch, isTall ? 0.24 : 0.20, Math.min(1, dt * 2.2));
     }
