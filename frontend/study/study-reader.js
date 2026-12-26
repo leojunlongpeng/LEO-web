@@ -1,14 +1,19 @@
 /* ============================================================================
-   【书房】 Private Study Room — Interactive Cross-Book Reader Controller
+   【书房】 Apple Books Two-Page Spread Reader Controller
+   Desktop (>=900px): Precision CSS multi-column 2-page spread, ZERO vertical scroll
+   Mobile (<900px): Smooth single-column vertical flow
    ============================================================================ */
 'use strict';
 
 (() => {
   const LS_PREFS = 'sr_prefs_v1';
-  const LS_PROGRESS = 'sr_progress_v1'; // { last: {book_id, ch_id, ratio}, books: { [bid]: {ch_id, ch_num, ratio} } }
-  const LS_READ = 'sr_read_v1';         // { [bid]: [ch_id, ...] }
+  const LS_PROGRESS = 'sr_progress_v1';
+  const LS_READ = 'sr_read_v1';
   const LS_BOOKMARKS = 'sr_bookmarks_v1';
   const LS_QUOTES = 'sr_quotes_v1';
+
+  const SPREAD_GAP = 72;
+  const WHEEL_COOLDOWN_MS = 350;
 
   const body = document.body;
   const $ = (id) => document.getElementById(id);
@@ -25,6 +30,17 @@
   let activeNotesTab = 'quotes';
   let searchTimer = null;
 
+  // Desktop spread state
+  let pageIndex = 0;
+  let totalSpreads = 1;
+  let spreadStride = 1000;
+  let pendingBlockIdx = null;
+  let pendingStartAt = null; // 'first' | 'last'
+  let pendingPageIndex = null;
+  let lastWheelAt = 0;
+  let resizeObserver = null;
+  let isScrubbing = false;
+
   function loadJson(k, fb) {
     try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; }
   }
@@ -32,17 +48,32 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
   }
 
-  const prefs = Object.assign({ paper: 'ivory', font: 'serif', size: 'md', leading: 'normal' }, loadJson(LS_PREFS, {}));
+  const rawPrefs = loadJson(LS_PREFS, {});
+  // Map legacy sepia preference cleanly to warm
+  if (rawPrefs.paper === 'sepia') rawPrefs.paper = 'warm';
+  const prefs = Object.assign({ paper: 'ivory', font: 'serif', size: 'md', leading: 'normal' }, rawPrefs);
   let progState = loadJson(LS_PROGRESS, { last: null, books: {} });
   let readState = loadJson(LS_READ, {});
   let bookmarks = loadJson(LS_BOOKMARKS, []);
   let quotes = loadJson(LS_QUOTES, []);
 
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function esc(s) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function isDesktopSpreadMode() {
+    return window.innerWidth >= 900 && !$('readerView').hidden;
+  }
+  function isOverlayOpen() {
+    return (
+      $('readerView').classList.contains('toc-open') ||
+      !$('searchModal').hidden ||
+      $('notesDrawer').classList.contains('open') ||
+      !$('typePopover').hidden
+    );
+  }
 
-  function toast(msg, ms = 2200) {
+  function toast(msg, ms = 2000) {
     const el = $('srToast');
     el.textContent = msg;
     el.classList.add('show');
@@ -50,7 +81,11 @@
     toast._t = setTimeout(() => el.classList.remove('show'), ms);
   }
 
-  function applyPrefs() {
+  function syncDesktopBodyClass() {
+    body.classList.toggle('is-desktop-reading', isDesktopSpreadMode());
+  }
+
+  function applyPrefs(recalc = true) {
     body.dataset.paper = prefs.paper;
     body.dataset.font = prefs.font;
     body.dataset.size = prefs.size;
@@ -60,6 +95,9 @@
     document.querySelectorAll('[data-set-size]').forEach((b) => b.classList.toggle('active', b.dataset.setSize === prefs.size));
     document.querySelectorAll('[data-set-leading]').forEach((b) => b.classList.toggle('active', b.dataset.setLeading === prefs.leading));
     saveJson(LS_PREFS, prefs);
+    if (recalc && curChapter) {
+      requestAnimationFrame(() => recalcSpreads(true));
+    }
   }
 
   function updateNotesPill() {
@@ -79,6 +117,209 @@
     return list.has(cid);
   }
 
+  function saveExactProgress() {
+    if (!curBook || !curChapter || !curToc) return;
+    const chIdx = Math.max(0, curChapter.num - 1);
+    const chCount = Math.max(1, curToc.chapters.length);
+    const inChRatio = isDesktopSpreadMode()
+      ? (totalSpreads > 1 ? pageIndex / (totalSpreads - 1) : 1)
+      : (() => {
+          const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          return clamp(window.scrollY / maxS, 0, 1);
+        })();
+    const bookRatio = clamp((chIdx + inChRatio) / chCount, 0, 1);
+
+    const entry = {
+      book_id: curBook.id,
+      ch_id: curChapter.id,
+      ch_num: curChapter.num,
+      ch_title: curChapter.title,
+      page_index: pageIndex,
+      total_spreads: totalSpreads,
+      ratio: inChRatio,
+      book_ratio: bookRatio,
+      ts: Date.now(),
+    };
+    progState.last = entry;
+    progState.books = progState.books || {};
+    progState.books[curBook.id] = entry;
+    saveJson(LS_PROGRESS, progState);
+    return bookRatio;
+  }
+
+  function updateSpreadChrome() {
+    if (!curBook || !curChapter || !curToc) return;
+    const bookRatio = saveExactProgress() || 0;
+    const pct = Math.round(bookRatio * 100);
+    const scrubRatio = totalSpreads > 1 ? pageIndex / (totalSpreads - 1) : 1;
+
+    $('abHeadBook').textContent = `《${curBook.title}》`;
+    $('abHeadChapter').textContent = curChapter.title;
+    $('abPageLabel').textContent = `第 ${pageIndex + 1} / ${totalSpreads} 跨页`;
+    $('abBookPct').textContent = `全书 ${pct}%`;
+    $('readProgressBar').style.width = `${pct}%`;
+
+    $('abScrubFill').style.width = `${(scrubRatio * 100).toFixed(2)}%`;
+    $('abScrubThumb').style.left = `${(scrubRatio * 100).toFixed(2)}%`;
+    const sc = $('abScrubber');
+    sc.setAttribute('aria-valuemax', String(totalSpreads));
+    sc.setAttribute('aria-valuenow', String(pageIndex + 1));
+
+    const atBookStart = pageIndex === 0 && !curChapter.prev_id;
+    const atBookEnd = pageIndex >= totalSpreads - 1 && !curChapter.next_id;
+    $('abPrevZone').disabled = atBookStart;
+    $('abNextZone').disabled = atBookEnd;
+
+    const done = (readState[curBook.id] || []).includes(curChapter.id);
+    const fm = $('abFootMarkRead');
+    fm.textContent = done ? '已读完 ✓' : '标记已读';
+    fm.classList.toggle('active', done);
+  }
+
+  function applySpreadTransform(animate = true) {
+    const content = $('spreadContent');
+    if (!isDesktopSpreadMode()) {
+      content.style.transform = '';
+      return;
+    }
+    if (!animate) {
+      content.classList.add('no-anim');
+    } else {
+      content.classList.remove('no-anim');
+    }
+    content.style.transform = `translate3d(-${pageIndex * spreadStride}px, 0, 0)`;
+    if (!animate) {
+      void content.offsetWidth; // flush layout
+      content.classList.remove('no-anim');
+    }
+    updateSpreadChrome();
+  }
+
+  function recalcSpreads(preserveRatio = true) {
+    syncDesktopBodyClass();
+    const vp = $('spreadViewport');
+    const content = $('spreadContent');
+    const sheet = $('abBookSheet');
+    if (!vp || !content || !sheet || !curChapter) return;
+
+    if (!isDesktopSpreadMode()) {
+      vp.style.width = '';
+      vp.style.height = '';
+      content.style.width = '';
+      content.style.height = '';
+      content.style.columnWidth = '';
+      content.style.columnGap = '';
+      content.style.transform = '';
+      return;
+    }
+
+    const oldRatio = totalSpreads > 1 ? pageIndex / (totalSpreads - 1) : 0;
+
+    // Measure inner sheet available box excluding running head/foot and padding
+    const cs = getComputedStyle(sheet);
+    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const rh = sheet.querySelector('.ab-running-head')?.offsetHeight || 26;
+    const rf = sheet.querySelector('.ab-running-foot')?.offsetHeight || 30;
+
+    const availW = Math.max(480, sheet.clientWidth - padX);
+    const availH = Math.max(240, sheet.clientHeight - padY - rh - rf - 26);
+
+    // Exact even integer viewport width so each column is strictly equal
+    const W = Math.floor(Math.min(1128, availW) / 2) * 2;
+    const colW = (W - SPREAD_GAP) / 2;
+    spreadStride = W + SPREAD_GAP;
+
+    // Snap viewport height strictly to integer multiple of computed line-height
+    const probeP = content.querySelector('p.sr-block') || content;
+    const lhPx = parseFloat(getComputedStyle(probeP).lineHeight) || 31;
+    const H = Math.max(lhPx * 6, Math.floor(availH / lhPx) * lhPx);
+
+    vp.style.width = `${W}px`;
+    vp.style.height = `${H}px`;
+    content.style.width = `${W}px`;
+    content.style.height = `${H}px`;
+    content.style.columnWidth = `${colW}px`;
+    content.style.columnGap = `${SPREAD_GAP}px`;
+    content.style.columnFill = 'auto';
+
+    // Temporarily reset transform to measure true scrollWidth accurately
+    content.classList.add('no-anim');
+    content.style.transform = 'translate3d(0, 0, 0)';
+    void content.offsetWidth;
+
+    const sw = content.scrollWidth;
+    totalSpreads = Math.max(1, Math.ceil((sw + 2) / spreadStride));
+
+    if (pendingBlockIdx != null) {
+      const target = content.querySelector(`[data-bidx="${pendingBlockIdx}"]`);
+      if (target) {
+        const relLeft = target.getBoundingClientRect().left - content.getBoundingClientRect().left;
+        pageIndex = clamp(Math.floor((relLeft + 4) / spreadStride), 0, totalSpreads - 1);
+        target.classList.add('highlight-pulse');
+        setTimeout(() => target.classList.remove('highlight-pulse'), 2800);
+      } else {
+        pageIndex = 0;
+      }
+      pendingBlockIdx = null;
+      pendingStartAt = null;
+      pendingPageIndex = null;
+    } else if (pendingStartAt === 'last') {
+      pageIndex = totalSpreads - 1;
+      pendingStartAt = null;
+      pendingPageIndex = null;
+    } else if (pendingStartAt === 'first') {
+      pageIndex = 0;
+      pendingStartAt = null;
+      pendingPageIndex = null;
+    } else if (pendingPageIndex != null) {
+      pageIndex = clamp(pendingPageIndex, 0, totalSpreads - 1);
+      pendingPageIndex = null;
+    } else if (preserveRatio) {
+      pageIndex = clamp(Math.round(oldRatio * (totalSpreads - 1)), 0, totalSpreads - 1);
+    } else {
+      pageIndex = clamp(pageIndex, 0, totalSpreads - 1);
+    }
+
+    applySpreadTransform(false);
+  }
+
+  function goToSpread(idx, animate = true) {
+    pageIndex = clamp(idx, 0, totalSpreads - 1);
+    applySpreadTransform(animate);
+    if (pageIndex === totalSpreads - 1 && curBook && curChapter) {
+      markChapterRead(curBook.id, curChapter.id, false);
+      renderToc($('tocFilterInput').value);
+      updateSpreadChrome();
+    }
+  }
+
+  function nextSpread() {
+    if (!curChapter || !curBook) return;
+    if (pageIndex < totalSpreads - 1) {
+      goToSpread(pageIndex + 1, true);
+    } else if (curChapter.next_id) {
+      markChapterRead(curBook.id, curChapter.id, false);
+      openBookChapter(curBook.id, curChapter.next_id, { startAt: 'first' });
+    } else {
+      toast('已读到本书最后一页');
+    }
+  }
+
+  function prevSpread() {
+    if (!curChapter || !curBook) return;
+    if (pageIndex > 0) {
+      goToSpread(pageIndex - 1, true);
+    } else if (curChapter.prev_id) {
+      openBookChapter(curBook.id, curChapter.prev_id, { startAt: 'last' });
+    } else {
+      toast('已是本书第一页');
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+     Shelf Home Rendering
+     ------------------------------------------------------------------------- */
   function updateStats() {
     if (!catalog) return;
     $('statBooks').textContent = catalog.total_books;
@@ -92,19 +333,17 @@
   function renderResume() {
     const last = progState.last;
     const bar = $('resumeBar');
-    if (!last || !bookMap.has(last.book_id)) {
-      bar.hidden = true;
-      return;
-    }
+    if (!last || !bookMap.has(last.book_id)) { bar.hidden = true; return; }
     const b = bookMap.get(last.book_id);
-    if (b.external_route) {
-      bar.hidden = true;
-      return;
-    }
+    if (b.external_route) { bar.hidden = true; return; }
     bar.hidden = false;
     $('resumeTitle').textContent = `《${b.title}》 · ${last.ch_title || last.ch_id}`;
-    $('resumeMeta').textContent = `${b.author} · 上次读至 ${Math.round((last.ratio || 0) * 100)}%`;
-    $('btnResumeRead').onclick = () => openBookChapter(last.book_id, last.ch_id, { scrollRatio: last.ratio || 0 });
+    const pageInfo = last.page_index != null ? `第 ${last.page_index + 1} 跨页 · ` : '';
+    $('resumeMeta').textContent = `${b.author} · ${pageInfo}已读 ${Math.round((last.book_ratio ?? last.ratio ?? 0) * 100)}%`;
+    $('btnResumeRead').onclick = () => openBookChapter(last.book_id, last.ch_id, {
+      pageIndex: last.page_index ?? 0,
+      scrollRatio: last.ratio || 0,
+    });
   }
 
   function renderFeatured() {
@@ -114,9 +353,10 @@
       const pct = b.chapter_count ? Math.round((done / b.chapter_count) * 100) : 0;
       const bp = progState.books?.[b.id];
       const targetCh = bp?.ch_id || 'ch-001';
+      const targetPg = bp?.page_index ?? 0;
       const metaText = bp ? `第${bp.ch_num || 1}章 · ${pct}%` : `${b.chapter_count} 章 · ${(b.char_count / 10000).toFixed(1)}万字`;
       return `
-        <article class="sr-hc-card" data-open-book="${b.id}" data-open-ch="${targetCh}">
+        <article class="sr-hc-card" data-open-book="${b.id}" data-open-ch="${targetCh}" data-open-pg="${targetPg}">
           <div class="sr-hc-cover" style="--book-bg:${b.cover_bg};--book-accent:${b.cover_accent}">
             <div class="sr-hc-frame"></div>
             <div class="sr-hc-tag">MASTER · 0${b.rank}</div>
@@ -151,9 +391,11 @@
       const done = getBookReadCount(b.id);
       const pct = b.chapter_count ? Math.round((done / b.chapter_count) * 100) : 0;
       const bp = progState.books?.[b.id];
-      const chAttr = b.external_route ? `data-ext-href="${b.external_route}"` : `data-open-book="${b.id}" data-open-ch="${bp?.ch_id || 'ch-001'}"`;
+      const attr = b.external_route
+        ? `data-ext-href="${b.external_route}"`
+        : `data-open-book="${b.id}" data-open-ch="${bp?.ch_id || 'ch-001'}" data-open-pg="${bp?.page_index ?? 0}"`;
       return `
-        <article class="sr-book-row" ${chAttr}>
+        <article class="sr-book-row" ${attr}>
           <div class="sr-mini-spine" style="--book-bg:${b.cover_bg};--book-accent:${b.cover_accent}">${esc(b.title.slice(0, 1))}</div>
           <div class="sr-row-info">
             <strong>${esc(b.title)}${b.featured ? ' <span style="font-family:var(--sr-mono);font-size:10px;color:var(--sr-accent);white-space:nowrap;display:inline-block">[镇馆]</span>' : ''}</strong>
@@ -170,6 +412,8 @@
     curChapter = null;
     $('studyHome').hidden = false;
     $('readerView').hidden = true;
+    $('readerView').classList.remove('toc-open');
+    syncDesktopBodyClass();
     $('btnBackHome').style.display = 'none';
     $('btnToggleToc').style.display = 'none';
     $('btnBookmarkCh').style.display = 'none';
@@ -234,18 +478,17 @@
   async function openBookChapter(bid, cid, opts = {}) {
     const book = bookMap.get(bid);
     if (!book) return;
-    if (book.external_route) {
-      window.location.href = book.external_route;
-      return;
-    }
+    if (book.external_route) { window.location.href = book.external_route; return; }
+
     try {
       $('studyHome').hidden = true;
       $('readerView').hidden = false;
-      $('readerView').classList.remove('mob-toc-open');
+      $('readerView').classList.remove('toc-open');
+      syncDesktopBodyClass();
       $('btnBackHome').style.display = 'inline-flex';
       $('btnToggleToc').style.display = 'inline-flex';
       $('btnBookmarkCh').style.display = 'inline-flex';
-      $('bookArticle').innerHTML = '<div class="sr-loading">正在展开书页…</div>';
+      $('spreadContent').innerHTML = '<div class="sr-loading">正在展开书页…</div>';
 
       const [toc, ch] = await Promise.all([fetchToc(bid), fetchChapter(bid, cid)]);
       curBook = book;
@@ -265,13 +508,13 @@
       const blocksHtml = (ch.blocks || []).map((b, i) => {
         if (b.type === 'h2') return `<h2 class="sr-block sr-h2" data-bidx="${i}">${highlightInline(b.text, qTerm)}</h2>`;
         if (b.type === 'h3') return `<h3 class="sr-block sr-h3" data-bidx="${i}">${highlightInline(b.text, qTerm)}</h3>`;
-        const clip = `<button type="button" class="sr-clip-btn" data-clip-bidx="${i}">摘录金句</button>`;
+        const clip = `<button type="button" class="sr-clip-btn" data-clip-bidx="${i}">摘录</button>`;
         if (b.type === 'quote') return `<blockquote class="sr-block sr-quote" data-bidx="${i}">${highlightInline(b.text, qTerm)}${clip}</blockquote>`;
         return `<p class="sr-block" data-bidx="${i}">${highlightInline(b.text, qTerm)}${clip}</p>`;
       }).join('');
 
-      $('bookArticle').innerHTML = `
-        <header class="sr-ch-head">
+      $('spreadContent').innerHTML = `
+        <header class="ab-ch-title-page">
           <div class="sr-ch-book">《${esc(book.title)}》 · ${esc(book.author)}</div>
           <h1 class="sr-ch-title">${esc(ch.title)}</h1>
           <div class="sr-ch-meta">
@@ -280,7 +523,7 @@
             <span>约 ${ch.read_min} 分钟读完</span>
           </div>
         </header>
-        <div class="sr-ch-body">${blocksHtml}</div>
+        ${blocksHtml}
         <nav class="sr-ch-nav">
           ${prevMeta ? `<button type="button" class="sr-ch-nav-btn" data-open-book="${bid}" data-open-ch="${prevMeta.id}"><small>← 上一章</small><strong>${esc(prevMeta.title)}</strong></button>` : '<div></div>'}
           <button type="button" class="sr-btn ${isDone ? 'sr-btn-primary' : 'sr-btn-ghost'}" id="btnMarkRead">${isDone ? '已读完 ✓' : '标记已读'}</button>
@@ -289,15 +532,16 @@
       `;
 
       $('mobPrevCh').disabled = !prevMeta;
-      $('mobPrevCh').onclick = () => prevMeta && openBookChapter(bid, prevMeta.id);
+      $('mobPrevCh').onclick = () => prevMeta && openBookChapter(bid, prevMeta.id, { startAt: 'first' });
       $('mobNextCh').disabled = !nextMeta;
-      $('mobNextCh').onclick = () => nextMeta && openBookChapter(bid, nextMeta.id);
+      $('mobNextCh').onclick = () => nextMeta && openBookChapter(bid, nextMeta.id, { startAt: 'first' });
 
       $('btnMarkRead').onclick = () => {
         const nowDone = markChapterRead(bid, ch.id, true);
         $('btnMarkRead').textContent = nowDone ? '已读完 ✓' : '标记已读';
         $('btnMarkRead').className = `sr-btn ${nowDone ? 'sr-btn-primary' : 'sr-btn-ghost'}`;
         renderToc($('tocFilterInput').value);
+        updateSpreadChrome();
         toast(nowDone ? '已标记本章读完' : '已取消已读标记');
       };
 
@@ -308,33 +552,43 @@
       else url.searchParams.delete('block');
       history.replaceState({}, '', url.pathname + url.search);
 
-      if (opts.blockIdx != null) {
+      pendingBlockIdx = opts.blockIdx ?? null;
+      pendingStartAt = opts.startAt || null;
+      pendingPageIndex = opts.pageIndex != null ? opts.pageIndex : (pendingBlockIdx == null && !pendingStartAt ? 0 : null);
+
+      if (isDesktopSpreadMode()) {
         requestAnimationFrame(() => {
-          const t = document.querySelector(`[data-bidx="${opts.blockIdx}"]`);
-          if (t) {
-            t.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            t.classList.add('highlight-pulse');
-            setTimeout(() => t.classList.remove('highlight-pulse'), 2800);
-          }
-        });
-      } else if (opts.scrollRatio > 0) {
-        requestAnimationFrame(() => {
-          const maxS = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-          window.scrollTo({ top: maxS * opts.scrollRatio });
+          recalcSpreads(false);
         });
       } else {
-        window.scrollTo({ top: 0 });
+        // Mobile vertical scroll
+        if (opts.blockIdx != null) {
+          requestAnimationFrame(() => {
+            const t = $('spreadContent').querySelector(`[data-bidx="${opts.blockIdx}"]`);
+            if (t) {
+              t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              t.classList.add('highlight-pulse');
+              setTimeout(() => t.classList.remove('highlight-pulse'), 2800);
+            }
+          });
+        } else if (opts.scrollRatio > 0) {
+          requestAnimationFrame(() => {
+            const maxS = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            window.scrollTo({ top: maxS * opts.scrollRatio });
+          });
+        } else {
+          window.scrollTo({ top: 0 });
+        }
+        saveExactProgress();
       }
-
-      progState.last = { book_id: bid, ch_id: ch.id, ch_title: ch.title, ratio: opts.scrollRatio || 0, ts: Date.now() };
-      progState.books = progState.books || {};
-      progState.books[bid] = { ch_id: ch.id, ch_num: ch.num, ch_title: ch.title, ratio: opts.scrollRatio || 0 };
-      saveJson(LS_PROGRESS, progState);
     } catch (e) {
-      $('bookArticle').innerHTML = `<div class="sr-loading">无法加载章节：${esc(e.message)}</div>`;
+      $('spreadContent').innerHTML = `<div class="sr-loading">无法加载章节：${esc(e.message)}</div>`;
     }
   }
 
+  /* -------------------------------------------------------------------------
+     Search Modal & Notes Drawer
+     ------------------------------------------------------------------------- */
   function openSearch(initialQ = '') {
     $('searchModal').hidden = false;
     $('modalSearchInput').value = initialQ;
@@ -383,10 +637,7 @@
     document.querySelectorAll('[data-ntab]').forEach((b) => b.classList.toggle('active', b.dataset.ntab === activeNotesTab));
     const host = $('notesBody');
     if (activeNotesTab === 'quotes') {
-      if (!quotes.length) {
-        host.innerHTML = '<div class="sr-loading">暂未摘录金句。阅读时悬停段落点击「摘录金句」即可收藏。</div>';
-        return;
-      }
+      if (!quotes.length) { host.innerHTML = '<div class="sr-loading">暂未摘录金句。阅读时悬停段落点击「摘录」即可收藏。</div>'; return; }
       host.innerHTML = quotes.map((q, i) => `
         <div class="sr-note-card">
           <p>「${esc(q.text)}」</p>
@@ -400,10 +651,7 @@
         </div>
       `).join('');
     } else {
-      if (!bookmarks.length) {
-        host.innerHTML = '<div class="sr-loading">暂未收藏章节书签。</div>';
-        return;
-      }
+      if (!bookmarks.length) { host.innerHTML = '<div class="sr-loading">暂未收藏章节书签。</div>'; return; }
       host.innerHTML = bookmarks.map((b, i) => `
         <div class="sr-note-card">
           <p style="font-weight:600">${esc(b.ch_title)}</p>
@@ -419,21 +667,63 @@
     }
   }
 
+  /* -------------------------------------------------------------------------
+     Bindings (4-Way Flip: Keyboard, Edge Buttons, Throttled Wheel, Scrubber)
+     ------------------------------------------------------------------------- */
   function bindEvents() {
     $('btnBackHome').addEventListener('click', showHome);
-    $('btnToggleToc').addEventListener('click', () => {
-      const rv = $('readerView');
-      if (window.innerWidth <= 820) rv.classList.toggle('mob-toc-open');
-      else rv.classList.toggle('toc-collapsed');
-    });
-    $('mobOpenToc').addEventListener('click', () => $('readerView').classList.toggle('mob-toc-open'));
-    $('btnCloseToc').addEventListener('click', () => {
-      $('readerView').classList.remove('mob-toc-open');
-      if (window.innerWidth > 820) $('readerView').classList.add('toc-collapsed');
-    });
-    $('tocBackdrop').addEventListener('click', () => $('readerView').classList.remove('mob-toc-open'));
+    $('btnToggleToc').addEventListener('click', () => $('readerView').classList.toggle('toc-open'));
+    $('mobOpenToc').addEventListener('click', () => $('readerView').classList.toggle('toc-open'));
+    $('btnCloseToc').addEventListener('click', () => $('readerView').classList.remove('toc-open'));
+    $('tocBackdrop').addEventListener('click', () => $('readerView').classList.remove('toc-open'));
     $('tocFilterInput').addEventListener('input', (e) => renderToc(e.target.value));
 
+    // Edge flip zones
+    $('abPrevZone').addEventListener('click', prevSpread);
+    $('abNextZone').addEventListener('click', nextSpread);
+
+    // Desktop footer mark-read toggle
+    $('abFootMarkRead').addEventListener('click', () => {
+      if (!curBook || !curChapter) return;
+      const nowDone = markChapterRead(curBook.id, curChapter.id, true);
+      renderToc($('tocFilterInput').value);
+      updateSpreadChrome();
+      toast(nowDone ? '已标记本章读完' : '已取消已读标记');
+    });
+
+    // Interactive bottom scrubber bar (click + drag)
+    const scrubToClientX = (clientX) => {
+      const rect = $('abScrubber').getBoundingClientRect();
+      const ratio = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+      const target = Math.round(ratio * Math.max(0, totalSpreads - 1));
+      goToSpread(target, false);
+    };
+    $('abScrubber').addEventListener('pointerdown', (e) => {
+      isScrubbing = true;
+      $('abScrubber').setPointerCapture?.(e.pointerId);
+      scrubToClientX(e.clientX);
+    });
+    $('abScrubber').addEventListener('pointermove', (e) => {
+      if (isScrubbing) scrubToClientX(e.clientX);
+    });
+    window.addEventListener('pointerup', () => { isScrubbing = false; });
+
+    // Throttled wheel & trackpad swipe page-turning (Desktop >= 900px)
+    $('readerView').addEventListener('wheel', (e) => {
+      if (!isDesktopSpreadMode() || isOverlayOpen()) return;
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      const dominant = absX > absY ? e.deltaX : e.deltaY;
+      if (Math.abs(dominant) < 18) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelAt < WHEEL_COOLDOWN_MS) return;
+      lastWheelAt = now;
+      if (dominant > 0) nextSpread();
+      else prevSpread();
+    }, { passive: false });
+
+    // Typography popover
     $('btnToggleType').addEventListener('click', (e) => {
       e.stopPropagation();
       $('typePopover').hidden = !$('typePopover').hidden;
@@ -443,11 +733,12 @@
         $('typePopover').hidden = true;
       }
     });
-    document.querySelectorAll('[data-set-paper]').forEach((b) => b.addEventListener('click', () => { prefs.paper = b.dataset.setPaper; applyPrefs(); }));
-    document.querySelectorAll('[data-set-font]').forEach((b) => b.addEventListener('click', () => { prefs.font = b.dataset.setFont; applyPrefs(); }));
-    document.querySelectorAll('[data-set-size]').forEach((b) => b.addEventListener('click', () => { prefs.size = b.dataset.setSize; applyPrefs(); }));
-    document.querySelectorAll('[data-set-leading]').forEach((b) => b.addEventListener('click', () => { prefs.leading = b.dataset.setLeading; applyPrefs(); }));
+    document.querySelectorAll('[data-set-paper]').forEach((b) => b.addEventListener('click', () => { prefs.paper = b.dataset.setPaper; applyPrefs(false); }));
+    document.querySelectorAll('[data-set-font]').forEach((b) => b.addEventListener('click', () => { prefs.font = b.dataset.setFont; applyPrefs(true); }));
+    document.querySelectorAll('[data-set-size]').forEach((b) => b.addEventListener('click', () => { prefs.size = b.dataset.setSize; applyPrefs(true); }));
+    document.querySelectorAll('[data-set-leading]').forEach((b) => b.addEventListener('click', () => { prefs.leading = b.dataset.setLeading; applyPrefs(true); }));
 
+    // Search
     $('heroSearchForm').addEventListener('submit', (e) => { e.preventDefault(); openSearch($('heroSearchInput').value.trim()); });
     $('quickChips').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) openSearch(b.dataset.q); });
     $('btnOpenSearch').addEventListener('click', () => openSearch(''));
@@ -469,10 +760,8 @@
     $('btnBookmarkCh').addEventListener('click', () => {
       if (!curBook || !curChapter) return;
       const idx = bookmarks.findIndex((b) => b.book_id === curBook.id && b.ch_id === curChapter.id);
-      if (idx >= 0) {
-        bookmarks.splice(idx, 1);
-        toast('已取消收藏');
-      } else {
+      if (idx >= 0) { bookmarks.splice(idx, 1); toast('已取消收藏'); }
+      else {
         bookmarks.unshift({ book_id: curBook.id, book_title: curBook.title, ch_id: curChapter.id, ch_title: curChapter.title, ts: Date.now() });
         toast('已收藏至书签');
       }
@@ -522,7 +811,8 @@
       const ob = e.target.closest('[data-open-book]');
       if (ob) {
         closeNotes();
-        openBookChapter(ob.dataset.openBook, ob.dataset.openCh || 'ch-001');
+        const pg = ob.dataset.openPg != null ? Number(ob.dataset.openPg) : null;
+        openBookChapter(ob.dataset.openBook, ob.dataset.openCh || 'ch-001', { pageIndex: pg });
         return;
       }
       const sr = e.target.closest('[data-jump-book]');
@@ -561,20 +851,18 @@
       if (dbm) { bookmarks.splice(Number(dbm.dataset.delBm), 1); saveJson(LS_BOOKMARKS, bookmarks); updateNotesPill(); updateBookmarkBtn(); renderNotes(); }
     });
 
+    // Mobile vertical scroll tracking
     let tick = false;
     window.addEventListener('scroll', () => {
-      if (tick) return;
+      if (isDesktopSpreadMode() || tick) return;
       tick = true;
       requestAnimationFrame(() => {
         tick = false;
-        const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const ratio = Math.min(1, Math.max(0, window.scrollY / maxS));
         if (curBook && curChapter) {
+          const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          const ratio = clamp(window.scrollY / maxS, 0, 1);
           $('readProgressBar').style.width = `${(ratio * 100).toFixed(1)}%`;
-          progState.last = { book_id: curBook.id, ch_id: curChapter.id, ch_title: curChapter.title, ratio, ts: Date.now() };
-          progState.books = progState.books || {};
-          progState.books[curBook.id] = { ch_id: curChapter.id, ch_num: curChapter.num, ch_title: curChapter.title, ratio };
-          saveJson(LS_PROGRESS, progState);
+          saveExactProgress();
           if (ratio > 0.9) markChapterRead(curBook.id, curChapter.id, false);
         }
         $('btnScrollTop').hidden = window.scrollY < 480;
@@ -582,17 +870,58 @@
     }, { passive: true });
     $('btnScrollTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
+    // Keyboard shortcuts (ArrowRight/Down/PageDown/Space & ArrowLeft/Up/PageUp)
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeSearch(); closeNotes(); $('typePopover').hidden = true; }
+      if (e.key === 'Escape') {
+        $('readerView').classList.remove('toc-open');
+        closeSearch();
+        closeNotes();
+        $('typePopover').hidden = true;
+        return;
+      }
       if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-      if (e.key === '/') { e.preventDefault(); openSearch(''); }
-      else if (curChapter && e.key === 'ArrowLeft' && curChapter.prev_id) openBookChapter(curBook.id, curChapter.prev_id);
-      else if (curChapter && e.key === 'ArrowRight' && curChapter.next_id) openBookChapter(curBook.id, curChapter.next_id);
+      if (e.key === '/') { e.preventDefault(); openSearch(''); return; }
+      if (!curChapter || isOverlayOpen()) return;
+
+      if (isDesktopSpreadMode()) {
+        if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
+          e.preventDefault();
+          nextSpread();
+        } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) {
+          e.preventDefault();
+          prevSpread();
+        }
+      } else {
+        if (e.key === 'ArrowLeft' && curChapter.prev_id) openBookChapter(curBook.id, curChapter.prev_id);
+        else if (e.key === 'ArrowRight' && curChapter.next_id) openBookChapter(curBook.id, curChapter.next_id);
+      }
     });
+
+    // ResizeObserver recalculates two-page spread cleanly on window resize
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(() => {
+        if (curChapter && !$('readerView').hidden) {
+          recalcSpreads(true);
+        }
+      });
+      resizeObserver.observe($('abBookSheet'));
+    }
+    window.addEventListener('resize', () => {
+      if (curChapter && !$('readerView').hidden) {
+        recalcSpreads(true);
+      } else {
+        syncDesktopBodyClass();
+      }
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (curChapter && isDesktopSpreadMode()) recalcSpreads(true);
+      });
+    }
   }
 
   async function init() {
-    applyPrefs();
+    applyPrefs(false);
     updateNotesPill();
     bindEvents();
     catalog = await fetch('/data/study/catalog.json').then((r) => r.json());
@@ -607,8 +936,13 @@
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('book') && bookMap.has(params.get('book'))) {
-      openBookChapter(params.get('book'), params.get('ch') || 'ch-001', {
+      const bid = params.get('book');
+      const cid = params.get('ch') || 'ch-001';
+      const bp = progState.books?.[bid];
+      const savedPg = (!params.get('block') && bp && bp.ch_id === cid) ? (bp.page_index ?? 0) : null;
+      openBookChapter(bid, cid, {
         blockIdx: params.get('block') ? Number(params.get('block')) : null,
+        pageIndex: savedPg,
       });
     }
   }

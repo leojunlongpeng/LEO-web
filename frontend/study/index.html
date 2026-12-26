@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/study/study-room.css" />
 </head>
 <body class="study-room-page" data-paper="ivory" data-font="serif" data-size="md" data-leading="normal">
-  <!-- Minimal Sticky Topbar -->
+  <!-- Minimal Sticky Topbar (quiet while reading on desktop, brightens on hover) -->
   <header class="sr-topbar" id="srTopbar">
     <div class="sr-topbar-left">
       <a href="/leo" class="sr-btn sr-btn-ghost">← 主站</a>
@@ -30,21 +30,23 @@
         <span class="sr-hide-sm">跨书秒搜</span>
       </button>
       <div class="sr-popover-wrap">
-        <button type="button" class="sr-btn sr-btn-ghost" id="btnToggleType" title="护眼主题与排版">Aa</button>
+        <button type="button" class="sr-btn sr-btn-ghost" id="btnToggleType" title="Apple Books 主题与排版">Aa</button>
         <div class="sr-type-popover" id="typePopover" hidden>
           <div class="sr-pop-group">
-            <div class="sr-pop-label">护眼纸张主题</div>
-            <div class="sr-paper-row">
-              <button type="button" class="sr-paper-chip" data-set-paper="ivory" style="background:#FAF8F5;color:#1B1918">象牙纸</button>
-              <button type="button" class="sr-paper-chip" data-set-paper="sepia" style="background:#F4ECD8;color:#2B2318">羊皮纸</button>
-              <button type="button" class="sr-paper-chip" data-set-paper="dark" style="background:#111317;color:#E7E5E0">暗黑</button>
+            <div class="sr-pop-label">纸张主题</div>
+            <div class="sr-paper-grid">
+              <button type="button" class="sr-paper-chip" data-set-paper="original" style="background:#FFFFFF;color:#1D1D1F">纯净白</button>
+              <button type="button" class="sr-paper-chip" data-set-paper="ivory" style="background:#FBF8F1;color:#26231F">象牙纸</button>
+              <button type="button" class="sr-paper-chip" data-set-paper="warm" style="background:#F2E8D5;color:#332B22">羊皮纸</button>
+              <button type="button" class="sr-paper-chip" data-set-paper="dark" style="background:#141517;color:#D6D7DA">暗黑</button>
             </div>
           </div>
           <div class="sr-pop-group">
-            <div class="sr-pop-label">字体风格</div>
+            <div class="sr-pop-label">中文字体</div>
             <div class="sr-seg-row">
-              <button type="button" class="sr-seg-btn" data-set-font="serif">典雅宋体</button>
-              <button type="button" class="sr-seg-btn" data-set-font="sans">现代黑体</button>
+              <button type="button" class="sr-seg-btn" data-set-font="serif">宋体</button>
+              <button type="button" class="sr-seg-btn" data-set-font="sans">黑体</button>
+              <button type="button" class="sr-seg-btn" data-set-font="kaiti">楷体</button>
             </div>
           </div>
           <div class="sr-pop-group">
@@ -83,7 +85,7 @@
         <div class="sr-eyebrow">PRIVATE STUDY ROOM · VALUE INVESTING ARCHIVE</div>
         <h1 class="sr-h1">书房</h1>
         <p class="sr-hero-sub">
-          珍藏价值投资经典原著——巴菲特、格雷厄姆、霍华德·马克斯、李录与但斌完整入库。支持跨全书房毫秒级全文穿透检索、三色护眼排版与金句摘录。
+          珍藏价值投资经典原著——巴菲特、格雷厄姆、霍华德·马克斯、李录与但斌完整入库。电脑端采用 Apple Books 左右双页对开翻书，手机端自动切换舒适单栏上下滑动。
         </p>
 
         <div class="sr-stats">
@@ -112,7 +114,6 @@
     </section>
 
     <div class="sr-container sr-home-body">
-      <!-- Resume Reading Bar -->
       <div class="sr-resume-bar" id="resumeBar" hidden>
         <div>
           <div class="sr-resume-eyebrow">CONTINUE READING · 继续上次阅读</div>
@@ -122,21 +123,19 @@
         <button type="button" class="sr-btn sr-btn-primary" id="btnResumeRead">继续阅读 →</button>
       </div>
 
-      <!-- C-Position Featured Hardcover Desk -->
       <section class="sr-section" id="featuredSection">
         <div class="sr-section-head">
           <div>
             <div class="sr-eyebrow" style="margin-bottom:4px">CORE COLLECTION · 镇馆核心典藏</div>
             <h2 class="sr-h2">大师精装书台</h2>
           </div>
-          <span class="sr-muted">五大投资经典全文置顶 · 点击封面即刻开读</span>
+          <span class="sr-muted">五大投资经典全文置顶 · 点击封面即刻对开阅读</span>
         </div>
 
         <div class="sr-featured-grid" id="featuredStage">
           <div class="sr-loading">正在布置大师精装书台…</div>
         </div>
 
-        <!-- Companion Banner to 10-volume Buffett Complete Works -->
         <a href="/buffett" class="sr-buffett-banner">
           <div>
             <div class="sr-eyebrow" style="margin-bottom:3px">COMPLETE WORKS · 独立十卷专馆</div>
@@ -147,7 +146,6 @@
         </a>
       </section>
 
-      <!-- All Books Shelf -->
       <section class="sr-section" id="allBooksSection">
         <div class="sr-section-head">
           <div>
@@ -177,13 +175,14 @@
     </footer>
   </main>
 
-  <!-- VIEW 2: Immersive Book Reader -->
-  <div class="sr-reader-view" id="readerView" hidden>
+  <!-- VIEW 2: Apple Books Two-Page Spread Reader (Desktop >=900px) / Vertical Scroll (Mobile <900px) -->
+  <div class="sr-reader-view apple-books-reader" id="readerView" hidden>
+    <!-- Glass Overlay TOC Drawer (never squishes the open book spread) -->
     <div class="sr-toc-backdrop" id="tocBackdrop"></div>
     <aside class="sr-toc-sidebar" id="tocSidebar" aria-label="本书目录">
       <div class="sr-toc-head">
         <strong id="tocBookTitle">目录</strong>
-        <button type="button" class="sr-icon-btn" id="btnCloseToc">✕</button>
+        <button type="button" class="sr-icon-btn" id="btnCloseToc" aria-label="关闭目录">✕</button>
       </div>
       <div class="sr-toc-search">
         <input type="search" id="tocFilterInput" placeholder="筛选章节标题…" />
@@ -191,12 +190,51 @@
       <div class="sr-toc-list" id="tocList"></div>
     </aside>
 
-    <main class="sr-book-main">
-      <article class="sr-book-article" id="bookArticle">
-        <div class="sr-loading">正在展开书页…</div>
-      </article>
+    <!-- Open Book Stage -->
+    <main class="ab-stage" id="abStage">
+      <button type="button" class="ab-edge-zone ab-edge-left" id="abPrevZone" aria-label="上一跨页">
+        <span class="ab-edge-arrow">‹</span>
+      </button>
+
+      <div class="ab-book-sheet" id="abBookSheet">
+        <!-- Running Header (Desktop) -->
+        <div class="ab-running-head">
+          <span class="ab-rh-left" id="abHeadBook">--</span>
+          <span class="ab-rh-right" id="abHeadChapter">--</span>
+        </div>
+
+        <!-- Subtle Center Spine Fold Shadow (Desktop) -->
+        <div class="ab-spine" aria-hidden="true"></div>
+
+        <!-- Multi-Column Spread Viewport (Desktop horizontal paginate / Mobile vertical flow) -->
+        <div class="spread-viewport" id="spreadViewport">
+          <article class="spread-content" id="spreadContent">
+            <div class="sr-loading">正在展开书页…</div>
+          </article>
+        </div>
+
+        <!-- Running Footer + Interactive Spread Scrubber (Desktop) -->
+        <div class="ab-running-foot">
+          <span class="ab-rf-page sr-num" id="abPageLabel">第 1 / 1 页</span>
+          <div class="ab-scrubber" id="abScrubber" role="slider" aria-label="章节页码进度" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" tabindex="0">
+            <div class="ab-scrub-track">
+              <div class="ab-scrub-fill" id="abScrubFill" style="width:0%"></div>
+              <div class="ab-scrub-thumb" id="abScrubThumb" style="left:0%"></div>
+            </div>
+          </div>
+          <div class="ab-rf-right">
+            <span class="ab-rf-pct sr-num" id="abBookPct">全书 0%</span>
+            <button type="button" class="ab-rf-mark" id="abFootMarkRead">标记已读</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="ab-edge-zone ab-edge-right" id="abNextZone" aria-label="下一跨页">
+        <span class="ab-edge-arrow">›</span>
+      </button>
     </main>
 
+    <!-- Mobile Sticky Bottom Chapter Nav -->
     <div class="sr-mobile-bottom">
       <button type="button" class="sr-btn sr-btn-ghost" id="mobPrevCh">← 上一章</button>
       <button type="button" class="sr-btn sr-btn-ghost" id="mobOpenToc">目录</button>
