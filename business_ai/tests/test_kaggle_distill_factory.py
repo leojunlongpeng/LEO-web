@@ -208,3 +208,51 @@ def test_colab_pro_8b_notebook_and_upgrade_script():
     chk = subprocess.run(["bash", "-n", str(sh_path)], capture_output=True, text=True)
     assert chk.returncode == 0, chk.stderr
 
+
+def test_v50_high_iq_filter_and_schema_adapters():
+    flt = importlib.import_module("business_ai.kaggle_distill_factory.07_high_iq_filter_pipeline")
+    # Ensure banned datasets are excluded
+    ids = {x["id"] for x in flt.VERIFIED_V5_DATASETS}
+    assert "nvidia/Nemotron-RL-Finance-Tool-Calling-v1" not in ids
+    assert "nvidia/Nemotron-SFT-Multilingual-v2" not in ids
+    assert "nvidia/Nemotron-SpecializedDomains-Finance-v1" in ids
+    assert "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4" in ids
+
+    # Check AM-R1 verify_score >= 0.9 gate
+    spec_am = next(x for x in flt.VERIFIED_V5_DATASETS if x["adapter"] == "am_r1_0528")
+    assert flt.adapt_row({"info": {"verify_score": 0.5}, "conversations": [{"value": "q"}, {"value": "<think>t</think>a"}]}, spec_am) is None
+    ok_am = flt.adapt_row({"info": {"verify_score": 0.95}, "conversations": [{"value": "解释现金流"}, {"value": "<think>一步一步推演现金流定义与构成差异</think>\n现金流是实际进出的现金。"}]}, spec_am)
+    assert ok_am is not None and ok_am["use_thinking"] is True
+
+    # Check Nemotron-SFT-Chat-v4 train_turns_mask & reasoning strip -> /no_think
+    spec_chat = next(x for x in flt.VERIFIED_V5_DATASETS if x["adapter"] == "nemotron_chat_v4")
+    c_out = flt.adapt_row(
+        {
+            "messages": [
+                {"role": "user", "content": "今天好累呀"},
+                {"role": "assistant", "content": "<think>思考中</think>辛苦啦，喝口水歇会儿！"},
+            ],
+            "metadata": {"train_turns_mask": [False, True]},
+        },
+        spec_chat,
+    )
+    assert c_out is not None and c_out["use_thinking"] is False and "<think>" not in c_out["answer_text"]
+
+    # Check 6-gate filter: dedup + decontam + cliché + dual-mode contract
+    kept, stats = flt.apply_six_high_iq_filters(
+        [
+            ok_am,
+            ok_am,  # exact dup
+            c_out,
+            {"source": "bad", "bucket": "natural_chat", "use_thinking": False, "user_text": "你好", "think_text": "", "answer_text": "值得注意的是，这是双刃剑"},
+            {"source": "leak", "bucket": "deep_cot", "use_thinking": True, "user_text": "一艘船停在海港里，梯子离海面20厘米", "think_text": "船跟着涨潮上升所以还是20厘米不变", "answer_text": "答案是还是20厘米不变"},
+        ],
+        eval_prompts=["一艘船停在海港里，梯子离海面20厘米"],
+        max_seq_length=2048,
+    )
+    assert stats["dropped_exact_dup"] == 1
+    assert stats["dropped_format_cliche"] == 1
+    assert stats["dropped_decontam"] == 1
+    assert len(kept) == 2
+    assert flt.verify_dual_mode_contract(kept) is True
+
