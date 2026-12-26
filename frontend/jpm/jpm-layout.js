@@ -84,7 +84,23 @@ window.JPM_SHELL = (() => {
     return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#FFFFFF"/>${rects.join('')}</svg>`;
   }
 
+  function ensureLiquidGlass() {
+    if (!document.querySelector('link[href="/liquid-glass.css"]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/liquid-glass.css';
+      document.head.appendChild(link);
+    }
+    if (!document.querySelector('script[src="/liquid-glass.js"]')) {
+      const sc = document.createElement('script');
+      sc.src = '/liquid-glass.js';
+      sc.defer = true;
+      document.head.appendChild(sc);
+    }
+  }
+
   function init({ activePage = '', breadcrumbs = [] } = {}) {
+    ensureLiquidGlass();
     const headerHost = document.getElementById('jpmHeader');
     if (headerHost) {
       const navHtml = NAV_ITEMS.map(

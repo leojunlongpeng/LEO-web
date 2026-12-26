@@ -73,6 +73,17 @@ from backend.study_service import (
     get_catalog as st_get_catalog,
     search_study as st_search_study,
 )
+from backend.futu_quote_service import (
+    clear_drawings as pro_clear_drawings,
+    delete_drawing as pro_delete_drawing,
+    get_indices_strip as pro_get_indices_strip,
+    get_pro_kline as pro_get_kline,
+    get_pro_quote_detail as pro_get_quote_detail,
+    get_ticker_intel as pro_get_ticker_intel,
+    list_drawings as pro_list_drawings,
+    search_symbols as pro_search_symbols,
+    upsert_drawing as pro_upsert_drawing,
+)
 
 app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 app.config["JSON_AS_ASCII"] = False
@@ -194,6 +205,13 @@ def buffett_library_page():
 @app.route("/leo/study")
 def study_room_page():
     return send_from_directory(str(FRONTEND_DIR / "study"), "index.html")
+
+
+# 3D 空間感虛擬試衣間（保留原有 VirtualFit 全部功能）
+@app.route("/leo/wardrobe")
+@app.route("/wardrobe")
+def wardrobe_page():
+    return send_from_directory(str(FRONTEND_DIR), "wardrobe.html")
 
 
 @app.route("/leo/<path:unknown>")
@@ -918,6 +936,63 @@ def api_study_search():
     except ValueError:
         limit = 80
     return jsonify(st_search_study(query=q, book_id=book_id, category=category, limit=limit))
+
+
+# ---------------------------------------------------------------------------
+# 富途牛牛專業看盤終端 API（全歷史 K 線、盤口、資金流、多維資訊、畫線持久化）
+# ---------------------------------------------------------------------------
+@app.route("/api/pro/indices", methods=["GET"])
+def api_pro_indices():
+    force = request.args.get("force", "0") in {"1", "true", "yes"}
+    return jsonify(pro_get_indices_strip(force=force))
+
+
+@app.route("/api/pro/search", methods=["GET"])
+def api_pro_search():
+    q = request.args.get("q", "")
+    limit = request.args.get("limit", 24, type=int) or 24
+    return jsonify({"ok": True, "items": pro_search_symbols(q, limit=limit)})
+
+
+@app.route("/api/pro/kline/<ticker>", methods=["GET"])
+def api_pro_kline(ticker: str):
+    tf = request.args.get("tf", "1d")
+    adjust = request.args.get("adjust", "qfq")
+    return jsonify(pro_get_kline(ticker, tf=tf, adjust=adjust))
+
+
+@app.route("/api/pro/quote/<ticker>", methods=["GET"])
+def api_pro_quote(ticker: str):
+    return jsonify(pro_get_quote_detail(ticker))
+
+
+@app.route("/api/pro/intel/<ticker>", methods=["GET"])
+def api_pro_intel(ticker: str):
+    return jsonify(pro_get_ticker_intel(ticker))
+
+
+@app.route("/api/pro/drawings/<ticker>", methods=["GET"])
+def api_pro_drawings_list(ticker: str):
+    return jsonify({"ok": True, "items": pro_list_drawings(ticker)})
+
+
+@app.route("/api/pro/drawings/<ticker>", methods=["POST"])
+def api_pro_drawings_upsert(ticker: str):
+    body = request.get_json(silent=True) or {}
+    saved = pro_upsert_drawing(ticker, body)
+    return jsonify({"ok": True, "item": saved})
+
+
+@app.route("/api/pro/drawings/<ticker>", methods=["DELETE"])
+def api_pro_drawings_clear(ticker: str):
+    pro_clear_drawings(ticker)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/pro/drawings/<ticker>/<drawing_id>", methods=["DELETE"])
+def api_pro_drawings_del(ticker: str, drawing_id: str):
+    pro_delete_drawing(ticker, drawing_id)
+    return jsonify({"ok": True, "deleted": drawing_id})
 
 
 if __name__ == "__main__":

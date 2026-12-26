@@ -213,6 +213,29 @@ def init_db() -> None:
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_bt_hist_created ON backtest_history(created_at DESC);
+
+            CREATE TABLE IF NOT EXISTS kline_cache (
+                cache_key TEXT PRIMARY KEY,
+                ticker TEXT NOT NULL,
+                timeframe TEXT NOT NULL,
+                adjust TEXT NOT NULL,
+                source TEXT NOT NULL,
+                bars_json TEXT NOT NULL,
+                meta_json TEXT DEFAULT '{}',
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_kline_ticker ON kline_cache(ticker);
+
+            CREATE TABLE IF NOT EXISTS chart_drawings (
+                id TEXT PRIMARY KEY,
+                ticker TEXT NOT NULL,
+                timeframe TEXT NOT NULL DEFAULT 'ALL',
+                tool_type TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_drawings_ticker ON chart_drawings(ticker);
             """
         )
 

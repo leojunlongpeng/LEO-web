@@ -1,0 +1,313 @@
+/* ============================================================================
+   Apple Liquid Glass UI Design System (iOS 26 / macOS Tahoe Optical Tokens)
+   Shared across entire site:
+   - Homepage (/leo) uses full ambient canvas + optical glass panels
+   - Sub-pages inherit translucent specular glass on chrome/headers/controls ONLY
+   - 【书房】/【巴菲特全集】 paper reading backgrounds & pagination 100% preserved!
+   ============================================================================ */
+
+:root {
+  --lg-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang TC", "PingFang HK", "PingFang SC", "Inter", "Noto Sans HK", sans-serif;
+  --lg-font-mono: "SF Mono", "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lg-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-blur: blur(22px) saturate(180%) brightness(1.06);
+  --lg-blur-heavy: blur(30px) saturate(190%) brightness(1.08);
+  --lg-radius-sm: 8px;
+  --lg-radius-md: 14px;
+  --lg-radius-lg: 20px;
+  --lg-radius-pill: 999px;
+
+  /* Default: Dark Deep Obsidian-Navy Liquid Glass */
+  --lg-bg-base: #060911;
+  --lg-bg-ambient:
+    radial-gradient(ellipse 68% 52% at 14% 8%, rgba(46, 118, 224, 0.19) 0%, transparent 62%),
+    radial-gradient(ellipse 56% 48% at 88% 12%, rgba(30, 168, 150, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 64% 46% at 52% 96%, rgba(86, 112, 200, 0.13) 0%, transparent 65%),
+    linear-gradient(180deg, #070B14 0%, #050810 100%);
+  --lg-surface: rgba(20, 26, 40, 0.56);
+  --lg-surface-elev: rgba(28, 36, 54, 0.68);
+  --lg-surface-pill: rgba(255, 255, 255, 0.08);
+  --lg-surface-hover: rgba(255, 255, 255, 0.14);
+  --lg-surface-active: rgba(255, 255, 255, 0.18);
+  --lg-cavity-bg: #0A0D14;
+  --lg-cavity-grid: rgba(148, 163, 184, 0.09);
+
+  --lg-border: rgba(255, 255, 255, 0.16);
+  --lg-border-strong: rgba(255, 255, 255, 0.24);
+  --lg-rim-top: rgba(255, 255, 255, 0.30);
+  --lg-rim-bot: rgba(255, 255, 255, 0.06);
+  --lg-shadow: 0 14px 38px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --lg-shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.26);
+
+  --lg-ink: #F2F5FA;
+  --lg-ink-2: #B4C0D4;
+  --lg-muted: #7C889E;
+  --lg-accent: #4DA3FF;
+  --lg-accent-amber: #FF9F0A;
+  --lg-accent-soft: rgba(77, 163, 255, 0.18);
+  --lg-sheen-color: rgba(255, 255, 255, 0.14);
+
+  /* Semantic Trading Colors (US green-up / CN red-up overrides via .scheme-cn) */
+  --lg-up: #00C853;
+  --lg-up-soft: rgba(0, 200, 83, 0.16);
+  --lg-down: #FF453A;
+  --lg-down-soft: rgba(255, 69, 58, 0.16);
+  --lg-warn: #FF9F0A;
+}
+
+:root[data-lg-theme="light"],
+body[data-lg-theme="light"] {
+  --lg-bg-base: #EDF1F7;
+  --lg-bg-ambient:
+    radial-gradient(ellipse 68% 54% at 12% 10%, rgba(120, 178, 255, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 48% at 88% 12%, rgba(92, 208, 198, 0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 62% 48% at 50% 94%, rgba(176, 196, 238, 0.24) 0%, transparent 65%),
+    linear-gradient(180deg, #F5F7FB 0%, #E9EEF6 100%);
+  --lg-surface: rgba(255, 255, 255, 0.68);
+  --lg-surface-elev: rgba(255, 255, 255, 0.84);
+  --lg-surface-pill: rgba(15, 23, 42, 0.055);
+  --lg-surface-hover: rgba(15, 23, 42, 0.09);
+  --lg-surface-active: rgba(255, 255, 255, 0.92);
+  --lg-cavity-bg: #FFFFFF;
+  --lg-cavity-grid: rgba(15, 23, 42, 0.075);
+
+  --lg-border: rgba(15, 23, 42, 0.11);
+  --lg-border-strong: rgba(15, 23, 42, 0.18);
+  --lg-rim-top: rgba(255, 255, 255, 0.92);
+  --lg-rim-bot: rgba(15, 23, 42, 0.06);
+  --lg-shadow: 0 12px 32px rgba(24, 39, 75, 0.10), 0 2px 6px rgba(24, 39, 75, 0.05);
+  --lg-shadow-sm: 0 4px 14px rgba(24, 39, 75, 0.08);
+
+  --lg-ink: #0F172A;
+  --lg-ink-2: #334155;
+  --lg-muted: #64748B;
+  --lg-accent: #0071E3;
+  --lg-accent-amber: #D97706;
+  --lg-accent-soft: rgba(0, 113, 227, 0.12);
+  --lg-sheen-color: rgba(255, 255, 255, 0.55);
+
+  --lg-up: #0E9F4C;
+  --lg-up-soft: rgba(14, 159, 76, 0.12);
+  --lg-down: #DC2626;
+  --lg-down-soft: rgba(220, 38, 38, 0.11);
+}
+
+/* Red-up / Green-down (HK / A-share convention) */
+body.scheme-cn {
+  --lg-up: #FF453A;
+  --lg-up-soft: rgba(255, 69, 58, 0.16);
+  --lg-down: #00C853;
+  --lg-down-soft: rgba(0, 200, 83, 0.16);
+}
+:root[data-lg-theme="light"] body.scheme-cn,
+body[data-lg-theme="light"].scheme-cn {
+  --lg-up: #DC2626;
+  --lg-up-soft: rgba(220, 38, 38, 0.11);
+  --lg-down: #0E9F4C;
+  --lg-down-soft: rgba(14, 159, 76, 0.12);
+}
+
+/* Core Optical Liquid Glass Primitive */
+.lg-panel {
+  background: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bot),
+    var(--lg-shadow);
+}
+
+.lg-panel-elev {
+  background: var(--lg-surface-elev);
+  -webkit-backdrop-filter: var(--lg-blur-heavy);
+  backdrop-filter: var(--lg-blur-heavy);
+  border: 1px solid var(--lg-border-strong);
+  box-shadow:
+    inset 0 1px 0 var(--lg-rim-top),
+    inset 0 -1px 0 var(--lg-rim-bot),
+    var(--lg-shadow);
+}
+
+/* Subtle Optical Edge Specular Sheen (pointer reactive) */
+.lg-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.lg-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--lg-mx, 50%) var(--lg-my, 50%),
+    var(--lg-sheen-color),
+    transparent 65%
+  );
+  transition: opacity 260ms var(--lg-ease-spring);
+}
+.lg-sheen:hover::after {
+  opacity: 1;
+}
+
+/* Optional lightweight optical SVG edge refraction wrapper (top bars only) */
+@supports (backdrop-filter: blur(2px)) {
+  .lg-refract-bar {
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: url(#lg-refract) var(--lg-blur);
+  }
+}
+
+/* Springy Apple Glass Buttons & Pills */
+.lg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: var(--lg-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lg-ink);
+  background: var(--lg-surface-pill);
+  border: 1px solid var(--lg-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  border-radius: var(--lg-radius-pill);
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 220ms var(--lg-ease-spring), background 180ms ease, border-color 180ms ease;
+}
+.lg-btn:hover {
+  background: var(--lg-surface-hover);
+  border-color: var(--lg-border-strong);
+}
+.lg-btn:active {
+  transform: scale(0.96);
+}
+.lg-btn.active,
+.lg-btn-accent {
+  background: var(--lg-accent);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+/* Sliding Liquid Glass Indicator */
+.lg-pill-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-surface-pill);
+  border: 1px solid var(--lg-border);
+}
+.lg-sliding-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-surface-active);
+  border: 1px solid var(--lg-border-strong);
+  box-shadow: inset 0 1px 0 var(--lg-rim-top), var(--lg-shadow-sm);
+  pointer-events: none;
+  transition: transform 280ms var(--lg-ease-spring), width 280ms var(--lg-ease-spring);
+  z-index: 0;
+}
+
+/* ============================================================================
+   NON-DESTRUCTIVE SUB-PAGE LIQUID GLASS CHROME (Zero layout changes!)
+   ============================================================================ */
+
+/* 1. J.P. Morgan Research Sub-Pages (/leo/portfolio, /insights, /lab, /news, /orders, etc.) */
+.jpm-theme .jpm-header {
+  background: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(175%) brightness(1.04) !important;
+  backdrop-filter: blur(22px) saturate(175%) brightness(1.04) !important;
+  border-bottom: 1px solid rgba(27, 25, 24, 0.10) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 24px rgba(27, 25, 24, 0.05) !important;
+}
+.jpm-theme .jpm-equity-chip,
+.jpm-theme .jpm-back-home,
+.jpm-theme .jpm-menu-btn {
+  background: rgba(255, 255, 255, 0.58) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  backdrop-filter: blur(14px) saturate(160%) !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(27, 25, 24, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  transition: transform 220ms var(--lg-ease-spring), background 180ms ease !important;
+}
+.jpm-theme .jpm-equity-chip:hover,
+.jpm-theme .jpm-back-home:hover {
+  background: rgba(255, 255, 255, 0.88) !important;
+  transform: translateY(-1px);
+}
+.jpm-theme .jpm-mobile-nav.open {
+  background: rgba(255, 255, 255, 0.84) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  box-shadow: 0 18px 40px rgba(27, 25, 24, 0.14) !important;
+}
+
+/* 2. 【书房】 (/study) — ONLY glass-skin the top control bar, popovers & modal chrome!
+      STRICTLY preserve paper reading backgrounds & Apple Books 2-page spread! */
+.study-room-page .sr-topbar {
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+.study-room-page[data-paper="dark"] .sr-topbar {
+  background: rgba(20, 22, 27, 0.72) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 20px rgba(0, 0, 0, 0.32);
+}
+.study-room-page:not([data-paper="dark"]) .sr-topbar {
+  background: rgba(251, 248, 241, 0.74) !important;
+}
+.study-room-page .sr-type-popover,
+.study-room-page .sr-modal {
+  -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+  backdrop-filter: blur(26px) saturate(185%) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 22px 54px rgba(0, 0, 0, 0.18) !important;
+}
+.study-room-page:not([data-paper="dark"]) .sr-type-popover {
+  background: rgba(255, 255, 255, 0.84) !important;
+}
+.study-room-page[data-paper="dark"] .sr-type-popover {
+  background: rgba(24, 27, 33, 0.82) !important;
+}
+
+/* 3. 【巴菲特全集】 (/buffett) — ONLY glass-skin the top control bar & popovers! */
+.buffett-library-page .bl-topbar {
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 18px rgba(0, 0, 0, 0.05);
+}
+.buffett-library-page:not([data-paper="dark"]) .bl-topbar {
+  background: rgba(250, 248, 245, 0.76) !important;
+}
+.buffett-library-page[data-paper="dark"] .bl-topbar {
+  background: rgba(17, 19, 23, 0.74) !important;
+}
+.buffett-library-page .bl-type-popover {
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  border-radius: 14px !important;
+}
+
+/* 4. 【放屁漂流大作戰】 (/fart-raft) — Glass HUD bar only, Canvas untouched */
+.fr-body .fr-topbar {
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  background: rgba(20, 28, 44, 0.62) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-btn, .lg-sliding-pill, .lg-sheen::after {
+    transition: none !important;
+  }
+}
