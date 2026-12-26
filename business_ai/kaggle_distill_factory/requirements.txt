@@ -1,0 +1,9 @@
+# Standalone dependencies for business_ai/kaggle_distill_factory/
+# Do NOT merge heavy/ML deps into root requirements.txt (Render 512MB container).
+httpx>=0.27.0
+beautifulsoup4>=4.12.0
+trafilatura>=1.12.0
+ddgs>=6.0.0
+datasketch>=1.6.5
+datasets>=3.0.0
+modelscope>=1.18.0

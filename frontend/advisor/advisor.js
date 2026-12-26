@@ -107,6 +107,8 @@
       token = "";
       sessionStorage.removeItem(TOKEN_KEY);
       gate.hidden = false;
+      const lockBtn = $("advLockBtn");
+      if (lockBtn) lockBtn.hidden = false;
       throw new Error("unauthorized");
     }
     return res;
@@ -505,17 +507,17 @@
     }
   });
 
-  // Boot
+  // Boot: direct entry by default; only show passcode gate when backend returns 401
   (async () => {
-    if (!token) {
-      gate.hidden = false;
-      return;
-    }
     try {
       await Promise.all([loadStatus(), loadSessions()]);
       gate.hidden = true;
-    } catch {
-      gate.hidden = false;
+    } catch (e) {
+      if (e && e.message === "unauthorized") {
+        gate.hidden = false;
+        const lockBtn = $("advLockBtn");
+        if (lockBtn) lockBtn.hidden = false;
+      }
     }
   })();
 })();

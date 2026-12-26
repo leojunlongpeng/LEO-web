@@ -58,12 +58,45 @@ def _strip_teacher_skill_injection(teacher_prompt: str) -> str:
 
 
 def _load_demo_chunks() -> List[Dict[str, Any]]:
+    """Load real diverse chunks from all 42 ingested P0 books (fallback to demo_chunks.json)."""
     cfg = get_settings()
+    chunks: List[Dict[str, Any]] = []
+    full_jsonl = cfg.data_dir / "harvested" / "contextual_chunks.jsonl"
+    if full_jsonl.is_file():
+        by_book: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        try:
+            for ln in full_jsonl.read_text(encoding="utf-8").splitlines():
+                if not ln.strip():
+                    continue
+                try:
+                    obj = json.loads(ln)
+                except Exception:
+                    continue
+                bt = str(obj.get("book_title") or "")
+                txt = str(obj.get("text") or "").strip()
+                if bt and len(txt) >= 120:
+                    if len(by_book[bt]) < 24:
+                        by_book[bt].append(obj)
+            # Round-robin across all books so RAFT covers the entire 42-book library
+            max_len = max((len(v) for v in by_book.values()), default=0)
+            titles = sorted(by_book.keys())
+            for idx in range(max_len):
+                for bt in titles:
+                    if idx < len(by_book[bt]):
+                        chunks.append(by_book[bt][idx])
+        except Exception:
+            chunks = []
+
     p = cfg.data_dir / "demo_chunks.json"
     if p.is_file():
-        data = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(data, list) and data:
-            return data
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(data, list) and data:
+                chunks = data + chunks
+        except Exception:
+            pass
+    if chunks:
+        return chunks
     return [
         {
             "chunk_id": "chk_fallback_1",
@@ -73,6 +106,123 @@ def _load_demo_chunks() -> List[Dict[str, Any]]:
             "text": "安全边际使精确预测未来变得不必要，商业谈判与投资决策必须为不利偏差留足缓冲。",
         }
     ]
+
+
+def _load_all_teacher_skills(cfg) -> List[Dict[str, Any]]:
+    skills = list(load_all_skills(cfg))
+    beh_jsonl = cfg.data_dir / "harvested" / "metacognitive_behaviors.jsonl"
+    if beh_jsonl.is_file():
+        for ln in beh_jsonl.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            try:
+                b = json.loads(ln)
+                if b.get("behavior_id") and b.get("name"):
+                    skills.append(
+                        {
+                            "behavior_id": b["behavior_id"],
+                            "title": b["name"],
+                            "source": b.get("source_book", "book"),
+                        }
+                    )
+            except Exception:
+                continue
+    return skills
+
+
+def _load_harvested_simpo_pairs(cfg, limit: int) -> List[Dict[str, Any]]:
+    """Load real preference pairs from harvested ultrafeedback if present."""
+    out: List[Dict[str, Any]] = []
+    uf_file = cfg.data_dir / "harvested" / "argilla__ultrafeedback-binarized-preferences-cleaned.jsonl"
+    if not uf_file.is_file():
+        return out
+    for i, ln in enumerate(uf_file.read_text(encoding="utf-8").splitlines()):
+        if len(out) >= limit:
+            break
+        if not ln.strip():
+            continue
+        try:
+            obj = json.loads(ln)
+        except Exception:
+            continue
+        if obj.get("synthetic"):
+            continue
+        prompt = str(obj.get("prompt") or "").strip()
+        chosen = obj.get("chosen")
+        rejected = obj.get("rejected")
+        if isinstance(chosen, list):
+            chosen = next((m.get("content", "") for m in chosen if m.get("role") == "assistant"), "")
+        if isinstance(rejected, list):
+            rejected = next((m.get("content", "") for m in rejected if m.get("role") == "assistant"), "")
+        c_txt = str(chosen or "").strip()
+        r_txt = str(rejected or "").strip()
+        if prompt and len(c_txt) >= 12 and len(r_txt) >= 12:
+            out.append(
+                {
+                    "pair_id": f"uf_simpo_{i + 1:04d}",
+                    "prompt": prompt[:1000],
+                    "chosen": c_txt[:1500],
+                    "rejected": r_txt[:1500],
+                }
+            )
+    return out
+
+
+def _load_harvested_casual_rows(cfg, limit: int) -> List[Dict[str, Any]]:
+    """Load real natural Chinese/English chat turns from harvested open datasets."""
+    out: List[Dict[str, Any]] = []
+    sources = [
+        "m-a-p__COIG-CQIA.jsonl",
+        "BelleGroup__train_0.5M_CN.jsonl",
+        "HuggingFaceH4__ultrachat_200k.jsonl",
+    ]
+    h_dir = cfg.data_dir / "harvested"
+    for fn in sources:
+        fp = h_dir / fn
+        if not fp.is_file():
+            continue
+        for ln in fp.read_text(encoding="utf-8").splitlines():
+            if len(out) >= limit:
+                return out
+            if not ln.strip():
+                continue
+            try:
+                obj = json.loads(ln)
+            except Exception:
+                continue
+            if obj.get("synthetic"):
+                continue
+            u, a = "", ""
+            if isinstance(obj.get("messages"), list):
+                for m in obj["messages"]:
+                    if m.get("role") == "user" and not u:
+                        u = str(m.get("content") or "").strip()
+                    elif m.get("role") == "assistant" and u and not a:
+                        a = str(m.get("content") or "").strip()
+                        break
+            elif obj.get("instruction") and obj.get("output"):
+                u = str(obj["instruction"]).strip()
+                if obj.get("input"):
+                    u = f"{u}\n{str(obj['input']).strip()}"
+                a = str(obj["output"]).strip()
+            if len(u) >= 4 and 10 <= len(a) <= 1200:
+                out.append(
+                    {
+                        "messages": [
+                            {"role": "system", "content": CASUAL_SYSTEM},
+                            {"role": "user", "content": u[:600]},
+                            {"role": "assistant", "content": a[:1000]},
+                        ],
+                        "meta": {
+                            "category": "natural_casual",
+                            "source": fn.replace(".jsonl", ""),
+                            "has_think": False,
+                            "bc_sft_stripped": True,
+                            "teacher_skill_ids": [],
+                        },
+                    }
+                )
+    return out
 
 
 def _pick_teacher_skills(skills: List[Dict[str, Any]], rng: random.Random, k: int = 2) -> List[Dict[str, Any]]:
@@ -527,15 +677,20 @@ def build_distill_dataset(
     out_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
 
-    skills = load_all_skills(cfg)
+    skills = _load_all_teacher_skills(cfg)
     chunks = _load_demo_chunks()
     counts = _compute_category_counts(total)
+
+    # Fuse real harvested open-source natural chats (up to half of casual bucket) + grounded templates
+    real_casual = _load_harvested_casual_rows(cfg, limit=counts["natural_casual"] // 2)
+    rem_casual = max(0, counts["natural_casual"] - len(real_casual))
 
     raw_records: List[Dict[str, Any]] = []
     raw_records.extend(_make_raft_samples(counts["raft_grounded"], chunks, skills, rng))
     raw_records.extend(_make_anti_sycophancy_4turn_samples(counts["anti_sycophancy_4turn"], skills, rng))
     raw_records.extend(_make_financial_quant_samples(counts["financial_quant_multihop"], skills, rng))
-    raw_records.extend(_make_natural_casual_samples(counts["natural_casual"]))
+    raw_records.extend(real_casual)
+    raw_records.extend(_make_natural_casual_samples(rem_casual))
     raw_records.extend(_make_high_eq_3tier_samples(counts["high_eq_3tier"], skills, rng))
     raw_records.extend(_make_knownpatch_anchor_samples(counts["knownpatch_anchor"]))
 
@@ -544,7 +699,8 @@ def build_distill_dataset(
     main_90, kp_10 = _split_knownpatch_curriculum(train, seed=seed)
 
     n_simpo = simpo_count if simpo_count is not None else max(20, int(round(total * 0.25)))
-    simpo_pairs = _make_simpo_pairs(n_simpo)
+    real_simpo = _load_harvested_simpo_pairs(cfg, limit=n_simpo // 2)
+    simpo_pairs = _make_simpo_pairs(max(0, n_simpo - len(real_simpo))) + real_simpo
 
     _write_jsonl(out_dir / "train.jsonl", train)
     _write_jsonl(out_dir / "val.jsonl", val)
@@ -581,6 +737,10 @@ def build_distill_dataset(
             "train_knownpatch_10": len(kp_10),
         },
         "simpo_pairs": len(simpo_pairs),
+        "real_chunks_pool_size": len(chunks),
+        "teacher_skills_pool_size": len(skills),
+        "real_casual_rows_fused": len(real_casual),
+        "real_simpo_rows_fused": len(real_simpo),
         "hard_think_ratio": round(hard_with_think / max(1, hard_total), 3),
         "bc_sft_all_stripped": all((r.get("meta") or {}).get("bc_sft_stripped") for r in cleaned),
     }
@@ -604,20 +764,79 @@ def build_distill_dataset(
     return stats
 
 
+def package_kaggle_dataset_zip(distill_dir: Path, zip_path: Path) -> Dict[str, Any]:
+    """Package clean distillation files into a Kaggle Private Dataset zip with privacy scan."""
+    import re
+    import zipfile
+
+    meta = {
+        "title": "LeoBiz v3.5 Private Distillation Dataset",
+        "id": "your-kaggle-username/leobiz-distill",
+        "licenses": [{"name": "other"}],
+        "isPrivate": True,
+    }
+    meta_file = distill_dir / "dataset-metadata.json"
+    meta_file.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    allowed_files = [
+        "train.jsonl",
+        "train_main_90.jsonl",
+        "train_knownpatch_10.jsonl",
+        "val.jsonl",
+        "test.jsonl",
+        "simpo_pairs.jsonl",
+        "dataset_stats.json",
+        "dataset-metadata.json",
+    ]
+    secret_re = re.compile(r"(\bsk-[A-Za-z0-9]{20,}\b|\bhf_[A-Za-z0-9]{20,}\b|\bghp_[A-Za-z0-9]{20,}\b|\bgsk_[A-Za-z0-9]{20,}\b|\bAIza[0-9A-Za-z\-_]{25,}\b)")
+    forbidden_names = (".env", "my_business_constraints.md", "leo_quant_2.py")
+
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    packed: List[str] = []
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for fn in allowed_files:
+            fp = distill_dir / fn
+            if not fp.is_file():
+                continue
+            if any(bad in fn for bad in forbidden_names):
+                raise RuntimeError(f"Blocked forbidden file from Kaggle zip: {fn}")
+            content = fp.read_text(encoding="utf-8")
+            if secret_re.search(content):
+                raise RuntimeError(f"Secret pattern detected inside {fn} — aborting Kaggle zip!")
+            zf.writestr(fn, content)
+            packed.append(fn)
+
+    return {
+        "ok": True,
+        "zip_path": str(zip_path),
+        "size_mb": round(zip_path.stat().st_size / (1024 * 1024), 2),
+        "files_packed": packed,
+        "is_private_metadata": True,
+        "secret_scan": "0_leaks",
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="LeoBiz v3.5 BC-SFT + KnownPatch Dataset Factory")
     parser.add_argument("--total", type=int, default=120)
+    parser.add_argument("--simpo-count", type=int, default=None)
     parser.add_argument("--output-dir", default=None)
+    parser.add_argument("--package-zip", default=None)
     parser.add_argument("--offline", action="store_true", default=True)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
 
+    out_dir = Path(args.output_dir) if args.output_dir else None
     res = build_distill_dataset(
         total=args.total,
-        output_dir=Path(args.output_dir) if args.output_dir else None,
+        output_dir=out_dir,
         offline=args.offline,
         seed=args.seed,
+        simpo_count=args.simpo_count,
     )
+    if args.package_zip:
+        target_dir = out_dir or (get_settings().data_dir / "distill_out")
+        res["kaggle_zip"] = package_kaggle_dataset_zip(target_dir, Path(args.package_zip))
     print(json.dumps(res, ensure_ascii=False, indent=2))
 
 

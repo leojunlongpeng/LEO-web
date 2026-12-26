@@ -37,6 +37,8 @@ def _require_auth(request: Request) -> None:
     allowed, _ = check_rate_limit(_client_ip(request), settings=cfg)
     if not allowed:
         raise HTTPException(status_code=429, detail="请求过于频繁，请稍后再试。")
+    if not cfg.require_auth:
+        return
     tok = extract_bearer_token(
         request.headers.get("authorization"),
         request.query_params.get("token"),
@@ -48,7 +50,12 @@ def _require_auth(request: Request) -> None:
 @app.get("/api/advisor/health")
 def advisor_health():
     cfg = get_settings()
-    return {"ok": True, "version": "3.5.0", "deploy_mode": cfg.deploy_mode}
+    return {
+        "ok": True,
+        "version": "3.5.0",
+        "deploy_mode": cfg.deploy_mode,
+        "auth_required": cfg.require_auth,
+    }
 
 
 @app.post("/api/advisor/auth")
@@ -57,9 +64,9 @@ def advisor_auth(body: AuthRequest, request: Request):
     allowed, _ = check_rate_limit(_client_ip(request), settings=cfg)
     if not allowed:
         raise HTTPException(status_code=429, detail="请求过于频繁，请稍后再试。")
-    if not verify_passcode(body.passcode, settings=cfg):
+    if cfg.require_auth and not verify_passcode(body.passcode, settings=cfg):
         raise HTTPException(status_code=401, detail="访问口令错误，请重试。")
-    return {"ok": True, "token": issue_token(settings=cfg)}
+    return {"ok": True, "token": issue_token(settings=cfg), "auth_required": cfg.require_auth}
 
 
 @app.get("/api/advisor/status")

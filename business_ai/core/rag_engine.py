@@ -36,6 +36,13 @@ _ENTITY_SYNONYMS: Dict[str, List[str]] = {
     "止损": ["沉没成本", "逆向思维", "安全边际"],
     "红队": ["第三人称审计", "事前验尸", "极度求真"],
     "复盘": ["极度求真", "事前验尸", "周期位置"],
+    "巴菲特": ["护城河", "定价权", "复利", "能力圈", "安全边际"],
+    "黑石": ["私募", "非对称回报", "周期位置", "杠铃策略"],
+    "复利": ["复利", "护城河", "安全边际"],
+    "能力圈": ["能力圈", "安全边际", "护城河"],
+    "市场先生": ["市场先生", "周期位置", "安全边际"],
+    "存储": ["周期位置", "毛利率", "护城河"],
+    "半导体": ["周期位置", "毛利率", "定价权"],
 }
 
 
@@ -80,21 +87,29 @@ class DualModeRAGEngine:
             except Exception:
                 pass
 
-        # 2. Contextual chunks (demo/local corpus; production uses Qdrant Cloud + full corpus)
+        # 2. Contextual chunks (public demo chunks + optional local private 42-book lite index)
         chunks_path = self.cfg.data_dir / "demo_chunks.json"
         if not chunks_path.is_file():
             chunks_path = Path(__file__).resolve().parent.parent / "data" / "demo_chunks.json"
-        if chunks_path.is_file():
-            try:
-                loaded = json.loads(chunks_path.read_text(encoding="utf-8"))
-                if isinstance(loaded, list):
-                    self.chunks = loaded
-                    self.chunks_by_id = {c["chunk_id"]: c for c in loaded if c.get("chunk_id")}
-            except Exception:
-                pass
+        seen_cids = set()
+        for cp in (chunks_path, self.cfg.data_dir / "lite_chunks.json"):
+            if cp.is_file():
+                try:
+                    loaded = json.loads(cp.read_text(encoding="utf-8"))
+                    if isinstance(loaded, list):
+                        for ch in loaded:
+                            cid = ch.get("chunk_id")
+                            if cid and cid not in seen_cids:
+                                seen_cids.add(cid)
+                                self.chunks.append(ch)
+                                self.chunks_by_id[cid] = ch
+                except Exception:
+                    pass
 
-        # 3. Lightweight dual-node Knowledge Graph (HippoRAG 2 + CatRAG hub penalty)
-        kg_path = self.cfg.data_dir / "knowledge_graph.json"
+        # 3. Lightweight dual-node Knowledge Graph (prefer enriched local gitignored KG when present)
+        kg_path = self.cfg.data_dir / "knowledge_graph_local.json"
+        if not kg_path.is_file():
+            kg_path = self.cfg.data_dir / "knowledge_graph.json"
         if not kg_path.is_file():
             kg_path = Path(__file__).resolve().parent.parent / "data" / "knowledge_graph.json"
         if kg_path.is_file():

@@ -4,20 +4,20 @@
     "url": "https://huggingface.co/datasets/m-a-p/COIG-CQIA",
     "license": "Apache-2.0",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "中文高质量自然多轮对话（防机械客服）",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "BelleGroup/train_0.5M_CN": {
     "source_id": "BelleGroup/train_0.5M_CN",
     "url": "https://huggingface.co/datasets/BelleGroup/train_0.5M_CN",
     "license": "Apache-2.0",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "中文日常指令与自然交流手感",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "BAAI/Infinity-Instruct": {
     "source_id": "BAAI/Infinity-Instruct",
@@ -27,37 +27,37 @@
     "sampled_count": 5,
     "deduped_count": 5,
     "purpose": "中英文多轮指令精选子集",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "HuggingFaceH4/ultrachat_200k": {
     "source_id": "HuggingFaceH4/ultrachat_200k",
     "url": "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k",
     "license": "MIT",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "英文自然对话手感维持",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "argilla/ultrafeedback-binarized-preferences-cleaned": {
     "source_id": "argilla/ultrafeedback-binarized-preferences-cleaned",
     "url": "https://huggingface.co/datasets/argilla/ultrafeedback-binarized-preferences-cleaned",
     "license": "MIT",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "Stage 2 纯 SimPO 去 AI 腔偏好对齐",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "sujet-ai/Sujet-Finance-Instruct-177k": {
     "source_id": "sujet-ai/Sujet-Finance-Instruct-177k",
     "url": "https://huggingface.co/datasets/sujet-ai/Sujet-Finance-Instruct-177k",
     "license": "Apache-2.0",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "金融指令与财报推演",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "TheFinAI/en-finqa": {
     "source_id": "TheFinAI/en-finqa",
@@ -67,7 +67,7 @@
     "sampled_count": 5,
     "deduped_count": 5,
     "purpose": "财报数值多步计算 QA",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "TheFinAI/en-convfinqa": {
     "source_id": "TheFinAI/en-convfinqa",
@@ -77,57 +77,57 @@
     "sampled_count": 5,
     "deduped_count": 5,
     "purpose": "多轮财报问答推演",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "ChanceFocus/flare-finqa": {
     "source_id": "ChanceFocus/flare-finqa",
     "url": "https://huggingface.co/datasets/ChanceFocus/flare-finqa",
     "license": "MIT",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "金融推理与数值检验",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "FinGPT/fingpt-convfinqa": {
     "source_id": "FinGPT/fingpt-convfinqa",
     "url": "https://huggingface.co/datasets/FinGPT/fingpt-convfinqa",
     "license": "MIT",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "对话式财报分析",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "gbharti/finance-alpaca": {
     "source_id": "gbharti/finance-alpaca",
     "url": "https://huggingface.co/datasets/gbharti/finance-alpaca",
     "license": "MIT",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "通用金融商业问答",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "openai/gsm8k": {
     "source_id": "openai/gsm8k",
     "url": "https://huggingface.co/datasets/openai/gsm8k",
     "license": "MIT",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "严谨数学逻辑与数值校验",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "open-thoughts/OpenThoughts-114k": {
     "source_id": "open-thoughts/OpenThoughts-114k",
     "url": "https://huggingface.co/datasets/open-thoughts/OpenThoughts-114k",
     "license": "Apache-2.0",
     "fetch_method": "level1_hf_datasets_server_stream",
-    "sampled_count": 20,
-    "deduped_count": 20,
+    "sampled_count": 100,
+    "deduped_count": 100,
     "purpose": "高质量 <think> 推理链抽样",
-    "updated_at": "2026-12-26 11:23 UTC"
+    "updated_at": "2026-12-26 11:52 UTC"
   },
   "leobiz/skills_library_mit_and_local": {
     "source_id": "leobiz/skills_library_mit_and_local",
@@ -174,9 +174,9 @@
     "url": "https://arxiv.org/abs/2509.13237",
     "license": "local-bespoke",
     "fetch_method": "offline_grounded_synthesis",
-    "sampled_count": 120,
-    "deduped_count": 85,
+    "sampled_count": 2000,
+    "deduped_count": 1132,
     "purpose": "BC-SFT 行为内化 + RAFT 拒答 + 4 轮抗顺从 + KnownPatch 10% 退火样板集",
-    "updated_at": "2026-12-26 11:30 UTC"
+    "updated_at": "2026-12-26 11:53 UTC"
   }
 }

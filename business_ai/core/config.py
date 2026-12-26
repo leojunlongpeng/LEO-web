@@ -51,6 +51,10 @@ class AdvisorSettings:
     deploy_mode: str = field(
         default_factory=lambda: os.environ.get("DEPLOY_MODE", "local").strip().lower() or "local"
     )
+    require_auth: bool = field(
+        default_factory=lambda: os.environ.get("ADVISOR_REQUIRE_AUTH", "0").strip().lower()
+        in {"1", "true", "yes", "on"}
+    )
     passcode: str = field(
         default_factory=lambda: os.environ.get("ADVISOR_PASSCODE", "leobiz2026").strip() or "leobiz2026"
     )

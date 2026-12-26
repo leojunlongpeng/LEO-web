@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="/advisor/advisor.css" />
 </head>
 <body class="advisor-page">
-  <!-- Passcode Gate Overlay -->
-  <div class="adv-gate" id="advGate" aria-modal="true" role="dialog">
+  <!-- Passcode Gate Overlay (only shown when ADVISOR_REQUIRE_AUTH=1) -->
+  <div class="adv-gate" id="advGate" hidden aria-modal="true" role="dialog">
     <div class="adv-gate-card">
       <div class="adv-badge">LEOBIZ v3.5 · PRIVATE ADVISOR</div>
       <h1 class="adv-gate-title">商业与投研参谋</h1>
@@ -111,7 +111,7 @@
       <div class="adv-sb-foot">
         <a href="/leo" class="adv-nav-link">← 主站 /leo</a>
         <a href="/study" class="adv-nav-link">书房</a>
-        <button type="button" class="adv-nav-link adv-nav-btn" id="advLockBtn">锁定</button>
+        <button type="button" class="adv-nav-link adv-nav-btn" id="advLockBtn" hidden>锁定</button>
       </div>
     </aside>
 

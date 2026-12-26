@@ -489,17 +489,221 @@ def run_stage2_batched_sync(
     }
 
 
+_NON_BUSINESS_NOISE_KEYWORDS = (
+    "练习卷",
+    "练习试卷",
+    "練習試卷",
+    "代词练习",
+    "朝代沿革",
+    "宋元时期",
+    "高等数学",
+    "futu-api-doc",
+)
+
+
+def _is_non_business_noise(filename: str) -> bool:
+    low = filename.lower()
+    return any(k in low for k in _NON_BUSINESS_NOISE_KEYWORDS)
+
+
+def run_stage1_local_treasury_dry_run(
+    study_catalog_path: Path | None = None,
+    buffett_manifest_path: Path | None = None,
+    buffett_dir: Path | None = None,
+    downloads_dir: Path | None = None,
+    catalog_csv: Path | None = None,
+) -> Dict[str, object]:
+    """Read-only Stage 1 dry-run scanning the 3 local book sources into books_catalog.csv."""
+    cfg = get_settings()
+    s_cat = study_catalog_path or cfg.study_catalog_path
+    b_manifest = buffett_manifest_path or (cfg.study_catalog_path.parent.parent / "buffett" / "manifest.json")
+    b_dir = buffett_dir or Path("/Users/leo/Desktop/巴菲特全集_十卷本")
+    d_dir = downloads_dir or Path("/Users/leo/Downloads")
+    out_csv = catalog_csv or (cfg.data_dir / "books_catalog.csv")
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+
+    study_titles, study_md5s = load_study_room_dedup_index(s_cat)
+    seen_md5: set[str] = set()
+    rows: List[Dict[str, object]] = []
+
+    # 1. Study Room 30 classic books (clean pre-parsed JSON, P0)
+    if s_cat.is_file():
+        s_data = json.loads(s_cat.read_text(encoding="utf-8"))
+        for b in s_data.get("books") or []:
+            title = str(b.get("title") or b.get("id") or "")
+            bid = str(b.get("id") or "")
+            rows.append(
+                {
+                    "source_group": "study_room_30",
+                    "remote_path": str(s_cat.parent / "books" / bid),
+                    "filename": title,
+                    "normalized_title": normalize_book_title(title),
+                    "format": "study_json",
+                    "size_bytes": int(b.get("total_chars") or 0),
+                    "md5": "",
+                    "duplicate_in_study": "false",
+                    "duplicate_internal": "false",
+                    "priority": "P0",
+                    "recommended_action": "INCLUDE_P0_STUDY_JSON",
+                }
+            )
+
+    # 2. Buffett 10 Volumes (prefer pre-parsed JSON in frontend/data/buffett/ if present)
+    buffett_has_json = b_manifest.is_file()
+    if buffett_has_json:
+        b_data = json.loads(b_manifest.read_text(encoding="utf-8"))
+        for v in b_data.get("volumes") or []:
+            vt = str(v.get("title") or v.get("id") or "")
+            vid = str(v.get("id") or "")
+            rows.append(
+                {
+                    "source_group": "buffett_10v_json",
+                    "remote_path": str(b_manifest.parent / "chapters"),
+                    "filename": f"巴菲特全集_{vid}_{vt}",
+                    "normalized_title": normalize_book_title(vt),
+                    "format": "buffett_json",
+                    "size_bytes": int(v.get("char_count") or v.get("total_chars") or 0),
+                    "md5": "",
+                    "duplicate_in_study": "false",
+                    "duplicate_internal": "false",
+                    "priority": "P0",
+                    "recommended_action": "INCLUDE_P0_BUFFETT_JSON",
+                }
+            )
+
+    if b_dir.is_dir():
+        for p in sorted(b_dir.iterdir()):
+            if not p.is_file() or p.suffix.lower() not in BOOK_EXTENSIONS:
+                continue
+            sz = p.stat().st_size
+            md5 = compute_file_md5(p) if sz <= 200 * 1024 * 1024 else ""
+            if md5:
+                seen_md5.add(md5.lower())
+            is_omnibus = sz > 80 * 1024 * 1024
+            if is_omnibus:
+                prio, action = "P2", "SKIP_OMNIBUS_DUPLICATE"
+            elif buffett_has_json:
+                prio, action = "P1", "SKIP_COVERED_BY_BUFFETT_JSON"
+            else:
+                prio, action = "P1", "INCLUDE_P1_PDF"
+            rows.append(
+                {
+                    "source_group": "buffett_10v_pdf",
+                    "remote_path": str(p),
+                    "filename": p.name,
+                    "normalized_title": normalize_book_title(p.name),
+                    "format": p.suffix.lower().lstrip("."),
+                    "size_bytes": sz,
+                    "md5": md5,
+                    "duplicate_in_study": "false",
+                    "duplicate_internal": "true" if (is_omnibus or buffett_has_json) else "false",
+                    "priority": prio,
+                    "recommended_action": action,
+                }
+            )
+
+    # 3. Downloads top-level books & research reports (strictly maxdepth=1, read-only)
+    if d_dir.is_dir():
+        for p in sorted(d_dir.iterdir()):
+            if not p.is_file():
+                continue
+            ext = p.suffix.lower()
+            if ext not in BOOK_EXTENSIONS:
+                continue
+            sz = p.stat().st_size
+            md5 = compute_file_md5(p) if sz <= 200 * 1024 * 1024 else ""
+            norm_t = normalize_book_title(p.name)
+            dup_study = (bool(md5) and md5.lower() in study_md5s) or (
+                bool(norm_t)
+                and any(norm_t == st or (len(norm_t) >= 3 and (norm_t in st or st in norm_t)) for st in study_titles)
+            )
+            dup_internal = bool(md5 and md5.lower() in seen_md5)
+            if md5:
+                seen_md5.add(md5.lower())
+            prio = classify_priority(str(p), ext, sz)
+            if dup_study or dup_internal:
+                action = "SKIP_DUPLICATE"
+            elif _is_non_business_noise(p.name):
+                action = "SKIP_NON_BUSINESS_NOISE"
+            elif prio == "P0":
+                action = "INCLUDE_P0"
+            elif prio == "P1":
+                action = "INCLUDE_P1_PDF"
+            else:
+                action = "DEFER_P2_OCR"
+            rows.append(
+                {
+                    "source_group": "downloads_top",
+                    "remote_path": str(p),
+                    "filename": p.name,
+                    "normalized_title": norm_t,
+                    "format": ext.lstrip("."),
+                    "size_bytes": sz,
+                    "md5": md5,
+                    "duplicate_in_study": "true" if dup_study else "false",
+                    "duplicate_internal": "true" if dup_internal else "false",
+                    "priority": prio,
+                    "recommended_action": action,
+                }
+            )
+
+    fieldnames = [
+        "source_group",
+        "remote_path",
+        "filename",
+        "normalized_title",
+        "format",
+        "size_bytes",
+        "md5",
+        "duplicate_in_study",
+        "duplicate_internal",
+        "priority",
+        "recommended_action",
+    ]
+    with out_csv.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    by_group: Dict[str, int] = {}
+    by_prio: Dict[str, int] = {}
+    by_action: Dict[str, int] = {}
+    for r in rows:
+        by_group[str(r["source_group"])] = by_group.get(str(r["source_group"]), 0) + 1
+        by_prio[str(r["priority"])] = by_prio.get(str(r["priority"]), 0) + 1
+        by_action[str(r["recommended_action"])] = by_action.get(str(r["recommended_action"]), 0) + 1
+
+    return {
+        "ok": True,
+        "catalog_csv": str(out_csv),
+        "total_rows": len(rows),
+        "buffett_json_available": buffett_has_json,
+        "by_source_group": by_group,
+        "by_priority": by_prio,
+        "by_recommended_action": by_action,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="LeoBiz v3.5 Two-Stage Baidu Pan Book Scanner")
     parser.add_argument("--mode", default=None, help="local_sync | webdav | baidupcs | oauth2")
     parser.add_argument("--source-dir", default=None, help="Local directory when mode=local_sync")
     parser.add_argument("--dry-run", action="store_true", help="Stage 1: metadata catalog only")
+    parser.add_argument(
+        "--local-treasury-dry-run",
+        action="store_true",
+        help="Stage B: read-only scan of Study Room 30 + Buffett 10v + Downloads top-level",
+    )
     parser.add_argument("--sync", action="store_true", help="Stage 2: rate-limited batched sync")
     parser.add_argument("--priority", default="P0", choices=["P0", "P1", "P2"])
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--delay-min", type=float, default=0.5)
     parser.add_argument("--delay-max", type=float, default=1.5)
     args = parser.parse_args(argv)
+
+    if args.local_treasury_dry_run:
+        print(json.dumps(run_stage1_local_treasury_dry_run(), ensure_ascii=False, indent=2))
+        return
 
     adapter = build_adapter(args.mode, Path(args.source_dir) if args.source_dir else None)
     if args.sync:

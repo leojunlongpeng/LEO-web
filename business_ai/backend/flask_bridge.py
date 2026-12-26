@@ -35,6 +35,8 @@ def _auth_error():
     allowed, _ = check_rate_limit(_client_ip(), settings=cfg)
     if not allowed:
         return jsonify({"ok": False, "error": "请求过于频繁，请稍后再试。"}), 429
+    if not cfg.require_auth:
+        return None
     tok = extract_bearer_token(request.headers.get("Authorization"), request.args.get("token"))
     if not verify_token(tok, settings=cfg):
         return jsonify({"ok": False, "error": "请先输入访问口令解锁 LeoBiz 商业参谋。"}), 401
@@ -55,7 +57,14 @@ def advisor_static(filename: str):
 @advisor_bp.route("/api/advisor/health", methods=["GET"])
 def api_advisor_health():
     cfg = get_settings()
-    return jsonify({"ok": True, "version": "3.5.0", "deploy_mode": cfg.deploy_mode})
+    return jsonify(
+        {
+            "ok": True,
+            "version": "3.5.0",
+            "deploy_mode": cfg.deploy_mode,
+            "auth_required": cfg.require_auth,
+        }
+    )
 
 
 @advisor_bp.route("/api/advisor/auth", methods=["POST"])
@@ -65,9 +74,9 @@ def api_advisor_auth():
     if not allowed:
         return jsonify({"ok": False, "error": "请求过于频繁，请稍后再试。"}), 429
     body = request.get_json(silent=True) or {}
-    if not verify_passcode(str(body.get("passcode") or ""), settings=cfg):
+    if cfg.require_auth and not verify_passcode(str(body.get("passcode") or ""), settings=cfg):
         return jsonify({"ok": False, "error": "访问口令错误，请重试。"}), 401
-    return jsonify({"ok": True, "token": issue_token(settings=cfg)})
+    return jsonify({"ok": True, "token": issue_token(settings=cfg), "auth_required": cfg.require_auth})
 
 
 @advisor_bp.route("/api/advisor/status", methods=["GET"])

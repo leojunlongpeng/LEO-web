@@ -34,8 +34,13 @@ def verify_citations(
         t = str(ch.get("book_title") or "")
         if t:
             allowed_books_raw.append(t)
-        evidence_corpus_parts.append(str(ch.get("text") or ""))
-        evidence_corpus_parts.append(str(ch.get("context_header") or ""))
+        ch_txt = str(ch.get("text") or "")
+        ch_hdr = str(ch.get("context_header") or "")
+        evidence_corpus_parts.append(ch_txt)
+        evidence_corpus_parts.append(ch_hdr)
+        # Allow book titles literally referenced inside a retrieved passage
+        for bm in _BOOK_RE.finditer(f"{ch_hdr} {ch_txt}"):
+            allowed_books_raw.append(bm.group(1).strip())
 
     for p in ppr_paths or []:
         for key in ("from_book", "to_book", "book_title"):

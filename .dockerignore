@@ -33,3 +33,6 @@ business_ai/data/harvested
 business_ai/data/book_cards
 business_ai/data/*.jsonl
 business_ai/data/distill_out
+business_ai/data/lite_chunks.json
+business_ai/data/knowledge_graph_local.json
+business_ai/kaggle_distill_factory/data

@@ -104,8 +104,15 @@ def sha256_dedup(records: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], i
 def _deterministic_minhash_sig(shingles: Set[str], num_perm: int = 128) -> List[int]:
     if not shingles:
         return [0] * num_perm
+    # Cap shingles cleanly on very long docs for fast O(N) MinHash while preserving high Jaccard sensitivity
+    if len(shingles) > 350:
+        ordered = sorted(shingles)
+        step = max(1, len(ordered) // 350)
+        sh_sample = ordered[::step][:350]
+    else:
+        sh_sample = list(shingles)
     # Fast deterministic linear hashing mod 2^61-1
-    hashed = [int(hashlib.blake2b(s.encode("utf-8"), digest_size=8).hexdigest(), 16) for s in shingles]
+    hashed = [int(hashlib.blake2b(s.encode("utf-8"), digest_size=8).hexdigest(), 16) for s in sh_sample]
     sig: List[int] = []
     for i in range(num_perm):
         a = (i * 2654435761 + 17) % _MERSENNE_PRIME

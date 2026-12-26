@@ -129,6 +129,16 @@ def test_fastapi_auth_rate_limit_and_sse_flows(monkeypatch):
 
     client = TestClient(fastapi_app)
     assert client.get("/advisor").status_code == 200
+    # Default mode: direct entry without passcode
+    monkeypatch.setenv("ADVISOR_REQUIRE_AUTH", "0")
+    assert client.get("/api/advisor/health").json()["auth_required"] is False
+    st_open = client.get("/api/advisor/status")
+    assert st_open.status_code == 200
+    assert st_open.json()["knowledge"]["books_count"] == 30
+    assert st_open.json()["knowledge"]["skills_count"] >= 14
+
+    # Opt-in lock mode: returns 401 until unlocked via passcode
+    monkeypatch.setenv("ADVISOR_REQUIRE_AUTH", "1")
     assert client.get("/api/advisor/status").status_code == 401
 
     auth_resp = client.post("/api/advisor/auth", json={"passcode": "leobiz2026"})
@@ -221,6 +231,15 @@ def test_flask_existing_site_and_advisor_bridge(monkeypatch):
     for route in ("/healthz", "/leo", "/study", "/hk-harbour", "/fart-raft", "/advisor"):
         res = fc.get(route)
         assert res.status_code == 200, f"{route} returned {res.status_code}"
+    # Default mode: direct entry without passcode
+    monkeypatch.setenv("ADVISOR_REQUIRE_AUTH", "0")
+    assert fc.get("/api/advisor/health").get_json()["auth_required"] is False
+    st_open = fc.get("/api/advisor/status")
+    assert st_open.status_code == 200
+    assert st_open.get_json()["knowledge"]["books_count"] == 30
+
+    # Opt-in lock mode: requires passcode token
+    monkeypatch.setenv("ADVISOR_REQUIRE_AUTH", "1")
     assert fc.get("/api/advisor/status").status_code == 401
     tok = fc.post("/api/advisor/auth", json={"passcode": "leobiz2026"}).get_json()["token"]
     st = fc.get("/api/advisor/status", headers={"Authorization": f"Bearer {tok}"})
