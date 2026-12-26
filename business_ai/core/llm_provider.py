@@ -193,7 +193,7 @@ def _stream_ollama(
     enable_thinking: bool,
 ) -> Generator[str, None, None]:
     if scenario == "casual":
-        options = {"temperature": 0.8, "top_p": 0.9, "top_k": 20, "repeat_penalty": 1.08}
+        options = {"temperature": 0.65, "top_p": 0.9, "top_k": 20, "repeat_penalty": 1.06}
     else:
         options = {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "repeat_penalty": 1.05}
 
@@ -205,7 +205,7 @@ def _stream_ollama(
         "options": options,
     }
     in_thinking = False
-    with httpx.Client(timeout=120.0) as client:
+    with httpx.Client(timeout=180.0) as client:
         with client.stream("POST", f"{cfg.ollama_base_url}/api/chat", json=payload) as resp:
             resp.raise_for_status()
             for line in resp.iter_lines():

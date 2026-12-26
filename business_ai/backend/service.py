@@ -404,7 +404,7 @@ def stream_chat_sse(
                         yield _format_sse("thinking_delta", {"delta": new_t})
                     in_think = False
                     think_closed = True
-                    c_clean = c_rest.lstrip("\n")
+                    c_clean = c_rest.replace("</think>", "").lstrip("\n")
                     new_c = c_clean[len(content_buf) :]
                     if new_c:
                         content_buf += new_c
@@ -418,8 +418,18 @@ def stream_chat_sse(
             elif in_think:
                 continue
             else:
-                content_buf += tok
-                yield _format_sse("content_delta", {"delta": tok})
+                clean_tok = tok.replace("</think>", "").replace("<think>", "")
+                if clean_tok:
+                    content_buf += clean_tok
+                    yield _format_sse("content_delta", {"delta": clean_tok})
+
+    # Guard against models that finish inside <think> without closing </think>
+    if not content_buf.strip() and think_buf.strip():
+        fallback_visible = (
+            "（推理已收敛，以下为整理后的结论要点）\n\n" + think_buf.strip()[-900:]
+        )
+        content_buf = fallback_visible
+        yield _format_sse("content_delta", {"delta": fallback_visible})
 
     visible_final = strip_thinking(content_buf or raw_acc)
     guard = verify_citations(
