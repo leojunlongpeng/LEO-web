@@ -102,7 +102,8 @@ def _unzip_essence() -> Dict[str, Any]:
 
 def _phase_a_vllm_synth_worker(cfg: Dict[str, Any], meta: Dict[str, Any]) -> None:
     """Runs inside a clean subprocess so vLLM frees 100% VRAM upon exit."""
-    passages = [json.loads(l) for l in (ESSENCE_DIR / "essence_passages.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    with (ESSENCE_DIR / "essence_passages.jsonl").open("r", encoding="utf-8") as _ef:
+        passages = [json.loads(l) for l in _ef if l.strip()]
     skills = json.loads((ESSENCE_DIR / "skills_cards.json").read_text(encoding="utf-8"))
     weak_dims = meta.get("weakest_2_dimensions") or ["finance_math", "sycophancy_abstention"]
     seed_map = meta.get("seed_topics_for_weakest") or {}
@@ -631,7 +632,7 @@ def main() -> None:
     print(f"=== LeoBiz v5.0 CLOUD PIPELINE START | GPU={cfg['gpu_name']} ({cfg['vram_gb']} GB) profile={cfg['profile']} ===", flush=True)
 
     # Install vLLM first for Phase A isolated subprocess
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "vllm", "datasets", "transformers", "huggingface_hub"], check=False)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "vllm", "datasets>=3.4.1,<5.0.0", "transformers", "huggingface_hub"], check=False)
     subprocess.run([sys.executable, "-u", __file__, "--worker-phase-a"], check=True)
     gc.collect()
 
@@ -639,7 +640,7 @@ def main() -> None:
     phase_b_harvest_filter_mix(cfg, meta)
 
     # Install aligned unsloth + unsloth-zoo for Phase C
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", "unsloth", "unsloth-zoo", "trl>=0.15.0", "peft", "bitsandbytes", "accelerate"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", "unsloth", "unsloth-zoo", "datasets>=3.4.1,<5.0.0", "trl>=0.15.0", "peft", "bitsandbytes", "accelerate"], check=True)
     phase_c_smoke_and_train(cfg)
 
 
