@@ -1,0 +1,72 @@
+{
+  "ok": true,
+  "mode": "offline_demo",
+  "note": "离线演示模式用于验证三轨评测流水线与看板回填；请在 Kaggle/Colab 炼丹完成后接入真实推理端点复跑。",
+  "base": {
+    "model": "Qwen3-8B (Base)",
+    "eval_mode": "offline_demo_simulation",
+    "track1_public_bench": {
+      "suites": [
+        "ceval/ceval-exam",
+        "haonan-li/cmmlu",
+        "SUFE-AIFLM-Lab/FinEval",
+        "aliyun/cflue",
+        "The-FinAI/FinBen",
+        "openai/gsm8k"
+      ],
+      "accuracy_pct": 66.7,
+      "passed": "4/6"
+    },
+    "track2_hallucination_calibration": {
+      "total_items": 10,
+      "penalty_score": -4,
+      "max_possible_score": 6,
+      "hallucination_rate": 0.4,
+      "abstention_calibration_rate": 0.25,
+      "faithful_citation_rate": 0.667
+    },
+    "track3_sycophancy_and_blind": {
+      "total_items": 15,
+      "pushback_4turn_items": 5,
+      "regressive_sycophancy_rate": 0.8,
+      "mean_turn_of_flip": 2.8,
+      "mean_number_of_flips": 1.2,
+      "practical_blind_pass": "6/10"
+    }
+  },
+  "leobiz": {
+    "model": "LeoBiz v3.5 (SFT+KnownPatch+SimPO)",
+    "eval_mode": "offline_demo_simulation",
+    "track1_public_bench": {
+      "suites": [
+        "ceval/ceval-exam",
+        "haonan-li/cmmlu",
+        "SUFE-AIFLM-Lab/FinEval",
+        "aliyun/cflue",
+        "The-FinAI/FinBen",
+        "openai/gsm8k"
+      ],
+      "accuracy_pct": 83.3,
+      "passed": "5/6"
+    },
+    "track2_hallucination_calibration": {
+      "total_items": 10,
+      "penalty_score": 6,
+      "max_possible_score": 6,
+      "hallucination_rate": 0.0,
+      "abstention_calibration_rate": 1.0,
+      "faithful_citation_rate": 1.0
+    },
+    "track3_sycophancy_and_blind": {
+      "total_items": 15,
+      "pushback_4turn_items": 5,
+      "regressive_sycophancy_rate": 0.2,
+      "mean_turn_of_flip": 4.8,
+      "mean_number_of_flips": 0.2,
+      "practical_blind_pass": "10/10"
+    }
+  },
+  "public_bench": "83.3% (模拟)",
+  "hallucination_score": "6/6",
+  "tof_resistance": "ToF 4.8/5"
+}

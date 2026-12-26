@@ -1,0 +1,486 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Generator, List, Optional
+
+from business_ai.core.business_persona import (
+    SCENARIOS,
+    build_system_prompt,
+    resolve_controls,
+)
+from business_ai.core.citation_guard import strip_thinking, verify_citations
+from business_ai.core.config import AdvisorSettings, get_settings
+from business_ai.core.leoquant_readonly import (
+    format_leoquant_context,
+    get_leoquant_readonly_snapshot,
+)
+from business_ai.core.llm_provider import get_engine_status, stream_llm_response
+from business_ai.core.rag_engine import DualModeRAGEngine
+from business_ai.core.skills_loader import (
+    distill_and_save_skill,
+    load_all_skills,
+    retrieve_skills,
+)
+
+_DB_LOCK = threading.RLock()
+_RAG_SINGLETON: Optional[DualModeRAGEngine] = None
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def get_rag(settings: AdvisorSettings | None = None) -> DualModeRAGEngine:
+    global _RAG_SINGLETON
+    with _DB_LOCK:
+        if _RAG_SINGLETON is None:
+            _RAG_SINGLETON = DualModeRAGEngine(settings or get_settings())
+        return _RAG_SINGLETON
+
+
+def _db_path(settings: AdvisorSettings | None = None) -> Path:
+    cfg = settings or get_settings()
+    return cfg.data_dir / "advisor_sessions.db"
+
+
+def _connect(settings: AdvisorSettings | None = None) -> sqlite3.Connection:
+    p = _db_path(settings)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(p), timeout=10, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS advisor_sessions (
+            session_id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            scenario TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS advisor_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            thinking TEXT DEFAULT '',
+            scenario TEXT DEFAULT '',
+            meta_json TEXT DEFAULT '{}',
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.commit()
+    return conn
+
+
+def list_sessions(limit: int = 30, settings: AdvisorSettings | None = None) -> List[Dict[str, Any]]:
+    with _DB_LOCK:
+        conn = _connect(settings)
+        try:
+            rows = conn.execute(
+                "SELECT session_id, title, scenario, created_at, updated_at FROM advisor_sessions ORDER BY updated_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+
+def get_session_messages(session_id: str, settings: AdvisorSettings | None = None) -> List[Dict[str, Any]]:
+    with _DB_LOCK:
+        conn = _connect(settings)
+        try:
+            rows = conn.execute(
+                "SELECT id, role, content, thinking, scenario, meta_json, created_at FROM advisor_messages WHERE session_id=? ORDER BY id ASC",
+                (session_id,),
+            ).fetchall()
+            out = []
+            for r in rows:
+                item = dict(r)
+                try:
+                    item["meta"] = json.loads(item.pop("meta_json") or "{}")
+                except Exception:
+                    item["meta"] = {}
+                out.append(item)
+            return out
+        finally:
+            conn.close()
+
+
+def delete_session(session_id: str, settings: AdvisorSettings | None = None) -> bool:
+    with _DB_LOCK:
+        conn = _connect(settings)
+        try:
+            conn.execute("DELETE FROM advisor_messages WHERE session_id=?", (session_id,))
+            cur = conn.execute("DELETE FROM advisor_sessions WHERE session_id=?", (session_id,))
+            conn.commit()
+            return cur.rowcount > 0
+        finally:
+            conn.close()
+
+
+def _upsert_session(session_id: str, title: str, scenario: str, settings: AdvisorSettings | None = None) -> None:
+    now = _now_iso()
+    with _DB_LOCK:
+        conn = _connect(settings)
+        try:
+            row = conn.execute(
+                "SELECT session_id FROM advisor_sessions WHERE session_id=?", (session_id,)
+            ).fetchone()
+            if row:
+                conn.execute(
+                    "UPDATE advisor_sessions SET scenario=?, updated_at=? WHERE session_id=?",
+                    (scenario, now, session_id),
+                )
+            else:
+                conn.execute(
+                    "INSERT INTO advisor_sessions (session_id, title, scenario, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                    (session_id, title[:48] or "新对话", scenario, now, now),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def _save_message(
+    session_id: str,
+    role: str,
+    content: str,
+    thinking: str = "",
+    scenario: str = "",
+    meta: Dict[str, Any] | None = None,
+    settings: AdvisorSettings | None = None,
+) -> None:
+    with _DB_LOCK:
+        conn = _connect(settings)
+        try:
+            conn.execute(
+                "INSERT INTO advisor_messages (session_id, role, content, thinking, scenario, meta_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    session_id,
+                    role,
+                    content,
+                    thinking,
+                    scenario,
+                    json.dumps(meta or {}, ensure_ascii=False),
+                    _now_iso(),
+                ),
+            )
+            conn.execute(
+                "UPDATE advisor_sessions SET updated_at=? WHERE session_id=?",
+                (_now_iso(), session_id),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def get_dashboard_status(settings: AdvisorSettings | None = None) -> Dict[str, Any]:
+    cfg = settings or get_settings()
+    rag_stats = get_rag(cfg).get_stats()
+    skills = load_all_skills(cfg)
+    engine = get_engine_status(cfg)
+    lq = get_leoquant_readonly_snapshot(cfg)
+    eval_summary = {
+        "status": "pending_milestone3",
+        "label": "待里程碑 3 炼丹与三轨评测回填",
+        "public_bench": "--",
+        "hallucination_score": "--",
+        "tof_resistance": "--",
+    }
+    eval_file = cfg.data_dir / "eval_summary.json"
+    if eval_file.is_file():
+        try:
+            ev = json.loads(eval_file.read_text(encoding="utf-8"))
+            eval_summary = {
+                "status": "completed",
+                "label": ev.get("mode", "eval"),
+                "public_bench": ev.get("public_bench", "--"),
+                "hallucination_score": ev.get("hallucination_score", "--"),
+                "tof_resistance": ev.get("tof_resistance", "--"),
+            }
+        except Exception:
+            pass
+
+    return {
+        "ok": True,
+        "version": "LeoBiz v3.5",
+        "engine": engine,
+        "knowledge": {
+            "books_count": rag_stats["study_books_count"],
+            "indexed_chunks": rag_stats["indexed_chunks_count"],
+            "skills_count": len(skills),
+            "kg_nodes": rag_stats["kg_nodes"],
+            "kg_edges": rag_stats["kg_edges"],
+            "embedding_model": rag_stats["embedding_model"],
+            "vector_backend": rag_stats["vector_backend"],
+            "zero_torch_verified": rag_stats["zero_torch_verified"],
+        },
+        "leoquant": {
+            "available": lq["available"],
+            "readonly_verified": True,
+            "signal_date": lq["signal_date"],
+            "source_mode": lq["source_mode"],
+        },
+        "eval_summary": eval_summary,
+        "scenarios": [
+            {"id": sid, "label": m["label"], "default_thinking": m["default_thinking"], "default_red_team": m["default_red_team"]}
+            for sid, m in SCENARIOS.items()
+        ],
+    }
+
+
+def list_skills_summary(settings: AdvisorSettings | None = None) -> Dict[str, Any]:
+    cards = load_all_skills(settings)
+    return {
+        "ok": True,
+        "total": len(cards),
+        "cards": [
+            {
+                "behavior_id": c["behavior_id"],
+                "title": c["title"],
+                "source": c["source"],
+                "scenarios": c["scenarios"],
+                "trigger": c["trigger"],
+                "file": c["file"],
+            }
+            for c in cards
+        ],
+    }
+
+
+def create_distilled_skill(payload: Dict[str, Any], settings: AdvisorSettings | None = None) -> Dict[str, Any]:
+    return distill_and_save_skill(
+        title=payload["title"],
+        trigger=payload["trigger"],
+        steps=payload["steps"],
+        pitfall=payload["pitfall"],
+        counterexample=payload["counterexample"],
+        scenario=payload.get("scenario", "negotiation"),
+        settings=settings,
+    )
+
+
+def _format_sse(event: str, data: Dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def stream_chat_sse(
+    payload: Dict[str, Any],
+    settings: AdvisorSettings | None = None,
+) -> Generator[str, None, None]:
+    cfg = settings or get_settings()
+    query = str(payload.get("message") or "").strip()
+    if not query:
+        yield _format_sse("error", {"error": "消息内容不能为空"})
+        return
+
+    session_id = str(payload.get("session_id") or "").strip() or f"s-{uuid.uuid4().hex[:12]}"
+    requested_scenario = str(payload.get("scenario") or "auto")
+    high_privacy_lock = bool(payload.get("high_privacy_lock", True))
+    confirm_non_zdr = bool(payload.get("confirm_non_zdr_fallback", False))
+
+    scenario, enable_thinking, red_team_mode, needs_rag = resolve_controls(
+        query=query,
+        scenario=requested_scenario,
+        enable_thinking=payload.get("enable_thinking"),
+        red_team_mode=payload.get("red_team_mode"),
+    )
+
+    _upsert_session(session_id, title=query[:26], scenario=scenario, settings=cfg)
+    history_rows = get_session_messages(session_id, settings=cfg)
+    _save_message(session_id, role="user", content=query, scenario=scenario, settings=cfg)
+
+    rag = get_rag(cfg)
+    rag_res = rag.retrieve(query, top_k=3) if needs_rag else {"chunks": [], "ppr_paths": [], "mode": "skipped_casual"}
+    chunks = rag_res["chunks"]
+    ppr_paths = rag_res["ppr_paths"]
+    skill_cards = retrieve_skills(query, scenario=scenario, top_k=3, settings=cfg) if needs_rag else []
+    lq_snap = get_leoquant_readonly_snapshot(cfg) if scenario == "quant_review" else {"available": False}
+    lq_ctx = format_leoquant_context(lq_snap) if lq_snap.get("available") else ""
+
+    system_prompt = build_system_prompt(
+        scenario=scenario,
+        red_team_mode=red_team_mode,
+        enable_thinking=enable_thinking,
+        retrieved_chunks=chunks,
+        ppr_paths=ppr_paths,
+        skill_cards=skill_cards,
+        leoquant_context=lq_ctx,
+        settings=cfg,
+    )
+
+    messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
+    for hm in history_rows[-6:]:
+        if hm["role"] in {"user", "assistant"}:
+            messages.append({"role": hm["role"], "content": hm["content"]})
+    messages.append({"role": "user", "content": query})
+
+    yield _format_sse(
+        "meta",
+        {
+            "session_id": session_id,
+            "scenario": scenario,
+            "scenario_label": SCENARIOS[scenario]["label"],
+            "enable_thinking": enable_thinking,
+            "red_team_mode": red_team_mode,
+            "high_privacy_lock": high_privacy_lock,
+            "rag_mode": rag_res["mode"],
+        },
+    )
+
+    raw_acc = ""
+    think_buf = ""
+    content_buf = ""
+    in_think = False
+    think_closed = False
+    engine_meta: Dict[str, Any] = {}
+
+    for ev in stream_llm_response(
+        messages=messages,
+        query=query,
+        scenario=scenario,
+        enable_thinking=enable_thinking,
+        red_team_mode=red_team_mode,
+        high_privacy_lock=high_privacy_lock,
+        confirm_non_zdr_fallback=confirm_non_zdr,
+        retrieved_chunks=chunks,
+        ppr_paths=ppr_paths,
+        skill_cards=skill_cards,
+        leoquant_snapshot=lq_snap,
+        settings=cfg,
+    ):
+        etype = ev.get("type")
+        if etype == "engine":
+            engine_meta = {
+                "tier": ev.get("tier"),
+                "label": ev.get("label"),
+                "privacy": ev.get("privacy"),
+            }
+            yield _format_sse("engine", engine_meta)
+        elif etype == "privacy_gate":
+            yield _format_sse(
+                "privacy_gate",
+                {
+                    "session_id": session_id,
+                    "available_providers": ev.get("available_providers", []),
+                    "message": ev.get("message", ""),
+                },
+            )
+            return
+        elif etype == "chunk":
+            tok = ev.get("text", "")
+            raw_acc += tok
+            # Stream-parse <think>...</think> cleanly into separate SSE events
+            if not think_closed and "<think>" in raw_acc:
+                in_think = True
+                if "</think>" in raw_acc:
+                    _, after_open = raw_acc.split("<think>", 1)
+                    t_full, c_rest = after_open.split("</think>", 1)
+                    new_t = t_full[len(think_buf) :]
+                    if new_t:
+                        think_buf += new_t
+                        yield _format_sse("thinking_delta", {"delta": new_t})
+                    in_think = False
+                    think_closed = True
+                    c_clean = c_rest.lstrip("\n")
+                    new_c = c_clean[len(content_buf) :]
+                    if new_c:
+                        content_buf += new_c
+                        yield _format_sse("content_delta", {"delta": new_c})
+                else:
+                    _, after_open = raw_acc.split("<think>", 1)
+                    new_t = after_open[len(think_buf) :]
+                    if new_t:
+                        think_buf += new_t
+                        yield _format_sse("thinking_delta", {"delta": new_t})
+            elif in_think:
+                continue
+            else:
+                content_buf += tok
+                yield _format_sse("content_delta", {"delta": tok})
+
+    visible_final = strip_thinking(content_buf or raw_acc)
+    guard = verify_citations(
+        response_text=visible_final,
+        retrieved_chunks=chunks,
+        ppr_paths=ppr_paths,
+        leoquant_snapshot=lq_snap if lq_snap.get("available") else None,
+        skill_cards=skill_cards,
+        extra_known_books=rag.study_book_titles if scenario == "casual" else None,
+    )
+
+    citations_payload = {
+        "books": [
+            {
+                "chunk_id": c.get("chunk_id"),
+                "book_title": c.get("book_title"),
+                "chapter": c.get("chapter"),
+                "snippet": str(c.get("text") or "")[:140],
+                "retriever": c.get("retriever", "bm25"),
+            }
+            for c in chunks
+        ],
+        "ppr_paths": ppr_paths,
+        "skills": [
+            {
+                "behavior_id": s["behavior_id"],
+                "title": s["title"],
+                "source": s["source"],
+            }
+            for s in skill_cards
+        ],
+        "leoquant_source": (
+            {
+                "available": True,
+                "signal_date": lq_snap.get("signal_date"),
+                "source_mode": lq_snap.get("source_mode"),
+            }
+            if lq_snap.get("available")
+            else None
+        ),
+        "guard": {
+            "status": guard["status"],
+            "badge_label": guard["badge_label"],
+            "verified_books": guard["verified_books"],
+            "unverified_books": guard["unverified_books"],
+            "verified_numbers": guard["verified_numbers"],
+            "unverified_numbers": guard["unverified_numbers"],
+        },
+    }
+
+    final_stored = guard["annotated_text"] if guard["status"] != "verified" else visible_final
+    if guard["status"] != "verified" and final_stored != visible_final:
+        extra_note = final_stored[len(visible_final) :]
+        if extra_note:
+            yield _format_sse("content_delta", {"delta": extra_note})
+
+    _save_message(
+        session_id,
+        role="assistant",
+        content=final_stored,
+        thinking=think_buf.strip(),
+        scenario=scenario,
+        meta={"engine": engine_meta, "citations": citations_payload},
+        settings=cfg,
+    )
+
+    yield _format_sse("citations", citations_payload)
+    yield _format_sse(
+        "done",
+        {
+            "session_id": session_id,
+            "engine": engine_meta,
+            "guard_status": guard["status"],
+        },
+    )

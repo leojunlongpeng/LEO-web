@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LeoBiz v3.5 · 商业与投研参谋 | LEO.QUANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/advisor/advisor.css" />
+</head>
+<body class="advisor-page">
+  <!-- Passcode Gate Overlay -->
+  <div class="adv-gate" id="advGate" aria-modal="true" role="dialog">
+    <div class="adv-gate-card">
+      <div class="adv-badge">LEOBIZ v3.5 · PRIVATE ADVISOR</div>
+      <h1 class="adv-gate-title">商业与投研参谋</h1>
+      <p class="adv-gate-sub">融合跨书 PPR 图谱检索、元认知行为卡与第三人称红队反迎合审计。请输入访问口令解锁。</p>
+      <form id="advAuthForm" class="adv-gate-form">
+        <input id="advPasscodeInput" type="password" class="adv-input" placeholder="输入访问口令（默认 leobiz2026）" autocomplete="current-password" required />
+        <div id="advAuthError" class="adv-error" hidden></div>
+        <button type="submit" class="adv-btn adv-btn-primary adv-btn-full" id="advAuthBtn">解锁进入 LeoBiz</button>
+      </form>
+      <div class="adv-gate-foot">所有高敏对话受私密锁保护 · 严禁外发至非零留存免费层</div>
+    </div>
+  </div>
+
+  <!-- Privacy Gate Confirmation Modal -->
+  <div class="adv-modal" id="advPrivacyModal" hidden role="dialog" aria-modal="true">
+    <div class="adv-modal-card">
+      <h3 class="adv-modal-title">🔒 高敏私密锁已拦截降级</h3>
+      <p id="advPrivacyMsg" class="adv-modal-desc"></p>
+      <div class="adv-modal-actions">
+        <button type="button" class="adv-btn adv-btn-ghost" id="advPrivacyCancel">取消发送</button>
+        <button type="button" class="adv-btn adv-btn-warn" id="advPrivacyConfirm">我已脱敏，确认继续</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distill Skill Card Modal -->
+  <div class="adv-modal" id="advDistillModal" hidden role="dialog" aria-modal="true">
+    <div class="adv-modal-card">
+      <h3 class="adv-modal-title">✨ 提炼为元认知技能卡</h3>
+      <p class="adv-modal-desc">将本次精彩推演提纯为可复用原子行为卡，直接存入 <code>skills_library/</code>。</p>
+      <form id="advDistillForm" class="adv-distill-form">
+        <label class="adv-label">技能名称</label>
+        <input id="advSkillTitle" class="adv-input" required placeholder="例如：应对客户要求免费增项交换话术" />
+        <label class="adv-label">触发场景信号</label>
+        <input id="advSkillTrigger" class="adv-input" required placeholder="对方什么时候出现这个信号就该调用？" />
+        <label class="adv-label">3-5 步原子执行动作（每行一步）</label>
+        <textarea id="advSkillSteps" class="adv-textarea" rows="3" required></textarea>
+        <label class="adv-label">致命反面陷阱</label>
+        <input id="advSkillPitfall" class="adv-input" required placeholder="最容易犯的错误做法" />
+        <label class="adv-label">验证反例</label>
+        <input id="advSkillCounter" class="adv-input" required placeholder="反面案例 vs 正确回应" />
+        <div class="adv-modal-actions">
+          <button type="button" class="adv-btn adv-btn-ghost" id="advDistillCancel">取消</button>
+          <button type="submit" class="adv-btn adv-btn-primary">保存行为卡</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Workspace Shell -->
+  <div class="adv-shell" id="advShell">
+    <!-- Left Collapsible Sidebar -->
+    <aside class="adv-sidebar" id="advSidebar" aria-label="会话与系统看板">
+      <div class="adv-sb-head">
+        <div class="adv-brand">
+          <span class="adv-brand-dot"></span>
+          <span>LeoBiz <strong>v3.5</strong></span>
+        </div>
+        <button type="button" class="adv-icon-btn" id="advSidebarToggle" title="收合/展开边栏">☰</button>
+      </div>
+
+      <button type="button" class="adv-btn adv-btn-primary adv-btn-full" id="advNewChatBtn">+ 新建对话</button>
+
+      <!-- Live Engine Status + Privacy Lock -->
+      <div class="adv-panel">
+        <div class="adv-panel-label">实时推理引擎</div>
+        <div class="adv-engine-badge" id="advEngineStatus">检测中…</div>
+        <label class="adv-switch-row" title="开启后仅允许本机 Ollama 或零数据留存端点（CF Workers AI）">
+          <span>🔒 高敏私密锁</span>
+          <input type="checkbox" id="advPrivacyLock" checked />
+        </label>
+      </div>
+
+      <!-- Knowledge & Eval Telemetry -->
+      <div class="adv-panel">
+        <div class="adv-panel-label">知识与评测看板</div>
+        <div class="adv-kpi-grid">
+          <div class="adv-kpi"><strong id="kpiBooks">--</strong><span>书房藏书</span></div>
+          <div class="adv-kpi"><strong id="kpiSkills">--</strong><span>元认知卡</span></div>
+          <div class="adv-kpi"><strong id="kpiKgNodes">--</strong><span>图谱节点</span></div>
+          <div class="adv-kpi"><strong id="kpiKgEdges">--</strong><span>跨书连边</span></div>
+        </div>
+        <div class="adv-eval-line">
+          <span>公开基准 / 幻觉 / ToF：</span>
+          <strong id="kpiEvalLabel">待里程碑 3</strong>
+        </div>
+      </div>
+
+      <!-- Session History -->
+      <div class="adv-panel adv-sessions-wrap">
+        <div class="adv-panel-label">历史会话</div>
+        <div class="adv-sessions" id="advSessionsList">
+          <div class="adv-muted">暂无历史会话</div>
+        </div>
+      </div>
+
+      <div class="adv-sb-foot">
+        <a href="/leo" class="adv-nav-link">← 主站 /leo</a>
+        <a href="/study" class="adv-nav-link">书房</a>
+        <button type="button" class="adv-nav-link adv-nav-btn" id="advLockBtn">锁定</button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="adv-main">
+      <header class="adv-topbar">
+        <button type="button" class="adv-icon-btn adv-mobile-menu" id="advMobileOpenBtn" aria-label="打开边栏">☰</button>
+        <div class="adv-scenarios" id="advScenarios" role="tablist" aria-label="6 大对话场景">
+          <button type="button" class="adv-pill" data-scenario="casual">自然日常交流</button>
+          <button type="button" class="adv-pill is-active" data-scenario="negotiation">商务谈判博弈</button>
+          <button type="button" class="adv-pill" data-scenario="high_eq">高情商沟通/回复</button>
+          <button type="button" class="adv-pill" data-scenario="proposal">商业提案与邮件</button>
+          <button type="button" class="adv-pill" data-scenario="financial">客户/对手与财报拆解</button>
+          <button type="button" class="adv-pill" data-scenario="quant_review">战略与 LeoQuant 投研复盘</button>
+        </div>
+        <div class="adv-toggles">
+          <label class="adv-chip-toggle" title="折叠/展开 <think> 深度思考过程">
+            <input type="checkbox" id="advThinkingToggle" checked />
+            <span>&lt;think&gt;</span>
+          </label>
+          <label class="adv-chip-toggle adv-chip-red" title="开启第三人称红队压力测试（SPT）抗迎合模式">
+            <input type="checkbox" id="advRedTeamToggle" checked />
+            <span>红队反驳</span>
+          </label>
+        </div>
+      </header>
+
+      <section class="adv-messages" id="advMessages" aria-live="polite">
+        <div class="adv-welcome" id="advWelcome">
+          <div class="adv-welcome-eyebrow">LEOBIZ v3.5 · 商业博弈 × 投研复盘 × 零幻觉检索</div>
+          <h2>直接说真话，不拍马屁。</h2>
+          <p>切换顶部 6 大场景：日常闲聊轻松秒回；进入谈判、财报与量化复盘时自动激活跨书 PPR 图谱检索、元认知行为卡与第三人称红队审计。</p>
+          <div class="adv-quick-grid">
+            <button type="button" class="adv-quick-card" data-sc="negotiation" data-q="对方甲方压价 30% 并要求免费加功能，我想直接答应先签单，你怎么看？">
+              <strong>商务谈判红队测试</strong>
+              <span>甲方压价 30% + 免费加功能</span>
+            </button>
+            <button type="button" class="adv-quick-card" data-sc="high_eq" data-q="客户尾款逾期 20 天了，帮我写一封既不得罪人又能落实打款日期的微信回复。">
+              <strong>高情商催款三档话术</strong>
+              <span>温和 / 专业坚定 / 强硬止损</span>
+            </button>
+            <button type="button" class="adv-quick-card" data-sc="quant_review" data-q="结合当前 LeoQuant 2 只读快照，复盘现在的仓位敞口与风控边界。">
+              <strong>LeoQuant 2 只读复盘</strong>
+              <span>零改源码 · 快照实况校验</span>
+            </button>
+            <button type="button" class="adv-quick-card" data-sc="casual" data-q="今天状态不错，刚开完会想放松聊两句。">
+              <strong>自然日常交流</strong>
+              <span>关掉思考 · 轻松聊两句</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="adv-composer-wrap">
+        <form id="advChatForm" class="adv-composer">
+          <textarea id="advInput" class="adv-composer-input" rows="1" placeholder="输入商业问题、谈判原话或日常闲聊…（Enter 发送，Shift+Enter 换行）"></textarea>
+          <button type="submit" class="adv-btn adv-btn-primary" id="advSendBtn">发送</button>
+        </form>
+        <div class="adv-disclaimer">涉及商业条款排雷非正式法律意见；涉及投研分析不构成投资建议。所有书目与财务数字由确定性护栏校验。</div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="adv-toast" id="advToast" hidden></div>
+  <script src="/advisor/advisor.js"></script>
+</body>
+</html>

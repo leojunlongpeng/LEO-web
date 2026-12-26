@@ -1061,6 +1061,17 @@ def api_pro_drawings_del(ticker: str, drawing_id: str):
     return jsonify({"ok": True, "deleted": drawing_id})
 
 
+# ---------------------------------------------------------------------------
+# LeoBiz v3.5 商业参谋 /advisor 无损容错挂载（失败绝不影响主站）
+# ---------------------------------------------------------------------------
+try:
+    from business_ai.backend.flask_bridge import advisor_bp
+
+    app.register_blueprint(advisor_bp)
+except Exception as _adv_exc:  # pragma: no cover
+    print(f"[LeoBiz] advisor_bp mount skipped: {_adv_exc}")
+
+
 if __name__ == "__main__":
     print(f"\n🚀 LEO PULSE · 每日財經量化工作台已啟動！")
     print(f"   專屬網址：http://{HOST}:{PORT}/leo")

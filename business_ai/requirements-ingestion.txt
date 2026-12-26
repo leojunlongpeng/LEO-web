@@ -1,0 +1,7 @@
+# Local-only optional heavy ingestion & market dependencies.
+# NEVER add these to root requirements.txt (Render 512MB container must stay lean).
+ebooklib>=0.18
+python-docx>=1.1.0
+pymupdf>=1.24.0
+akshare>=1.14.0
+baostock>=0.8.9

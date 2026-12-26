@@ -15,9 +15,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code & sanitized cloud snapshot (no secrets, no raw strategy code)
 COPY backend ./backend
 COPY frontend ./frontend
+COPY business_ai ./business_ai
+COPY config/my_business_constraints.example.md ./config/my_business_constraints.example.md
 
 # Create writable runtime data directory
-RUN mkdir -p /app/data/logs
+RUN mkdir -p /app/data/logs /app/business_ai/data /app/config
 
 EXPOSE 8880
 

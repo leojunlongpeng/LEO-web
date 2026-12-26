@@ -16,3 +16,5 @@ services:
         value: "08:00"
       - key: NEWS_REFRESH_MINUTES
         value: "30"
+      - key: DEPLOY_MODE
+        value: render_lite

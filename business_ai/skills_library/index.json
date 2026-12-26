@@ -1,0 +1,211 @@
+{
+  "schema_version": "leobiz-v3.5-metacognitive-skill-v1",
+  "total_cards": 17,
+  "third_party_provenance": [
+    {
+      "repo": "https://github.com/louisblythe/Sales-Skills",
+      "license": "MIT",
+      "usage": "提纯 5 张定价/竞品/提问/诊断/销售心理中文行为卡"
+    },
+    {
+      "repo": "https://github.com/OneWave-AI/claude-skills",
+      "license": "MIT",
+      "usage": "提纯 7 张交易复盘/财报/现金流/专家辩论/提案/竞品定价/通用合同排雷中文行为卡"
+    },
+    {
+      "repo": "https://github.com/lawve-ai/awesome-legal-skills",
+      "license": "CC BY-NC-ND 4.0",
+      "usage": "仅作个人商业合规结构核对参考，未复制或衍生再分发其受限文本；合同卡基于 MIT 协议结构编写并剔除欧美法域条文"
+    }
+  ],
+  "cards": [
+    {
+      "behavior_id": "local-batna-game-theory",
+      "title": "底线与利益博弈拆解（BATNA & 筹码交换）",
+      "source": "local-bespoke",
+      "scenarios": [
+        "negotiation",
+        "proposal",
+        "high_eq"
+      ],
+      "file": "batna-game-theory.md"
+    },
+    {
+      "behavior_id": "local-book-to-behavior-extractor",
+      "title": "商业经典提纯为原子元认知行为卡",
+      "source": "local-bespoke",
+      "scenarios": [
+        "quant_review",
+        "proposal",
+        "financial",
+        "negotiation"
+      ],
+      "file": "book-to-behavior-extractor.md"
+    },
+    {
+      "behavior_id": "commercial-contract-redflags",
+      "title": "通用商务合同风险排雷（付款/IP/排他/终止）",
+      "source": "OneWave-AI/claude-skills (MIT) -> contract-analyzer/SKILL.md & contract-redliner/SKILL.md`（仅提纯通用商务结构；已剔除欧美州法及特定司法辖区条文）",
+      "scenarios": [
+        "negotiation",
+        "financial",
+        "proposal"
+      ],
+      "file": "commercial-contract-redflags.md"
+    },
+    {
+      "behavior_id": "local-deal-red-flag-auditor",
+      "title": "合作、合同与财报红线排雷器",
+      "source": "local-bespoke",
+      "scenarios": [
+        "financial",
+        "negotiation",
+        "quant_review"
+      ],
+      "file": "deal-red-flag-auditor.md"
+    },
+    {
+      "behavior_id": "local-devils-advocate-redteam",
+      "title": "第三人称红队压力测试（抗迎合与盲区审计）",
+      "source": "local-bespoke",
+      "scenarios": [
+        "negotiation",
+        "financial",
+        "quant_review",
+        "proposal"
+      ],
+      "file": "devils-advocate-redteam.md"
+    },
+    {
+      "behavior_id": "local-high-eq-reply-rewriter",
+      "title": "高情商商务回复三档软硬度改写",
+      "source": "local-bespoke",
+      "scenarios": [
+        "high_eq",
+        "negotiation",
+        "proposal"
+      ],
+      "file": "high-eq-reply-rewriter.md"
+    },
+    {
+      "behavior_id": "onewave-cash-flow-forecaster",
+      "title": "现金流与安全边际压力预测",
+      "source": "OneWave-AI/claude-skills (MIT) -> cash-flow-forecaster/SKILL.md",
+      "scenarios": [
+        "financial",
+        "proposal",
+        "quant_review"
+      ],
+      "file": "onewave-cash-flow-forecaster.md"
+    },
+    {
+      "behavior_id": "onewave-competitor-price-tracker",
+      "title": "竞品定价结构与商业模式拆解",
+      "source": "OneWave-AI/claude-skills (MIT) -> competitor-price-tracker/SKILL.md",
+      "scenarios": [
+        "financial",
+        "negotiation",
+        "proposal"
+      ],
+      "file": "onewave-competitor-price-tracker.md"
+    },
+    {
+      "behavior_id": "onewave-deal-review-framework",
+      "title": "交易全局复盘与胜率审计（Deal Review）",
+      "source": "OneWave-AI/claude-skills (MIT) -> deal-review-framework/SKILL.md",
+      "scenarios": [
+        "negotiation",
+        "quant_review",
+        "proposal"
+      ],
+      "file": "onewave-deal-review-framework.md"
+    },
+    {
+      "behavior_id": "onewave-expert-panel-debate",
+      "title": "多专家视角与正反对抗辩论",
+      "source": "OneWave-AI/claude-skills (MIT) -> expert-panel/SKILL.md & debate-simulator/SKILL.md",
+      "scenarios": [
+        "quant_review",
+        "financial",
+        "negotiation",
+        "proposal"
+      ],
+      "file": "onewave-expert-panel-debate.md"
+    },
+    {
+      "behavior_id": "onewave-financial-parser",
+      "title": "财务报表与商业文档结构化拆解",
+      "source": "OneWave-AI/claude-skills (MIT) -> financial-parser/SKILL.md",
+      "scenarios": [
+        "financial",
+        "quant_review"
+      ],
+      "file": "onewave-financial-parser.md"
+    },
+    {
+      "behavior_id": "onewave-proposal-email",
+      "title": "决策级商业提案与高转化邮件结构",
+      "source": "OneWave-AI/claude-skills (MIT) -> client-proposal-generator/SKILL.md & email-template-generator/SKILL.md",
+      "scenarios": [
+        "proposal",
+        "high_eq"
+      ],
+      "file": "onewave-proposal-email.md"
+    },
+    {
+      "behavior_id": "sales-asking-effective-questions",
+      "title": "高杠杆开放式提问（SPIN 逻辑）",
+      "source": "louisblythe/Sales-Skills (MIT) -> skills/asking-effective-questions/SKILL.md",
+      "scenarios": [
+        "discovery",
+        "negotiation",
+        "high_eq",
+        "proposal"
+      ],
+      "file": "sales-asking-effective-questions.md"
+    },
+    {
+      "behavior_id": "sales-competitor-alternatives",
+      "title": "竞品对比与替代方案应对",
+      "source": "louisblythe/Sales-Skills (MIT) -> skills/competitor-alternatives/SKILL.md",
+      "scenarios": [
+        "negotiation",
+        "proposal"
+      ],
+      "file": "sales-competitor-alternatives.md"
+    },
+    {
+      "behavior_id": "sales-discovery-meddic",
+      "title": "先诊断后开药（BANT / MEDDIC 需求排雷）",
+      "source": "louisblythe/Sales-Skills (MIT) -> skills/discovery/SKILL.md",
+      "scenarios": [
+        "negotiation",
+        "proposal",
+        "financial"
+      ],
+      "file": "sales-discovery-meddic.md"
+    },
+    {
+      "behavior_id": "sales-pricing-negotiation",
+      "title": "定价谈判与价值防守（Value Before Price）",
+      "source": "louisblythe/Sales-Skills (MIT) -> skills/pricing-negotiation/SKILL.md",
+      "scenarios": [
+        "negotiation",
+        "proposal",
+        "high_eq"
+      ],
+      "file": "sales-pricing-negotiation.md"
+    },
+    {
+      "behavior_id": "sales-psychology",
+      "title": "买家心理偏差校准（现状偏见与损失厌恶）",
+      "source": "louisblythe/Sales-Skills (MIT) -> skills/sales-psychology/SKILL.md",
+      "scenarios": [
+        "negotiation",
+        "high_eq",
+        "proposal"
+      ],
+      "file": "sales-psychology.md"
+    }
+  ]
+}

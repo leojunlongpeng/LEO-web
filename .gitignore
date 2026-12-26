@@ -37,3 +37,19 @@ data/logs/
 frontend/assets/outfits/qa_contact_sheet.jpg
 scripts/export_cloud_snapshot.py
 tmp_books_import/
+
+# LeoBiz v3.5 private constraints, books, databases & models
+config/my_business_constraints.md
+business_ai/data/raw_books/
+business_ai/data/private/
+business_ai/data/*.db
+business_ai/data/*.sqlite*
+business_ai/models/
+*.gguf
+
+# LeoBiz v3.5 Milestone 2 local book catalogs, harvested data & caches
+business_ai/data/books_catalog.csv
+business_ai/data/harvested/
+business_ai/data/book_cards/
+business_ai/data/*.jsonl
+business_ai/data/distill_out/
