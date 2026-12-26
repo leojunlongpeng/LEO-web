@@ -62,6 +62,11 @@ class AdvisorSettings:
         default_factory=lambda: os.environ.get("ADVISOR_TOKEN_SECRET", "").strip()
         or "leobiz-v35-local-hmac-secret-change-in-prod"
     )
+    tunnel_register_secret: str = field(
+        default_factory=lambda: os.environ.get("ADVISOR_TUNNEL_SECRET", "").strip()
+        or os.environ.get("ADVISOR_TOKEN_SECRET", "").strip()
+        or "leobiz-v35-local-hmac-secret-change-in-prod"
+    )
     rate_limit_rpm: int = field(
         default_factory=lambda: max(5, int(os.environ.get("ADVISOR_RATE_LIMIT_RPM", "30") or "30"))
     )

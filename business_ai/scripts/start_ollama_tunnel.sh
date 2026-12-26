@@ -11,6 +11,13 @@ if [[ ! -x "$CF_BIN" ]]; then
   exit 1
 fi
 
+if [[ -f "$ROOT_DIR/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/.env"
+  set +a
+fi
+
 if ! curl -sf http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   if command -v ollama >/dev/null 2>&1; then
     echo "🚀 正在启动本机 Ollama 服务..."
@@ -30,6 +37,29 @@ if ! curl -sf http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   done
 fi
 
-echo "🟢 LeoBiz 本地专属模型已就绪，正在开启 Cloudflare 加密隧道..."
-echo "提示：把下方输出的 https://xxxx.trycloudflare.com 填入 Render 环境变量 OLLAMA_BASE_URL 即可远程直连！"
-exec "$CF_BIN" tunnel --url http://127.0.0.1:11434
+TUNNEL_LOG="/tmp/leobiz_cloudflared.log"
+rm -f "$TUNNEL_LOG"
+echo "🟢 LeoBiz 本地专属模型已就绪，正在开启 Cloudflare QUIC 加密隧道并自动热注册至 Render..."
+
+# Background watcher automatically registers the new trycloudflare.com URL to Render
+REGISTER_SECRET="${ADVISOR_TUNNEL_SECRET:-${ADVISOR_TOKEN_SECRET:-}}"
+RENDER_URL="${RENDER_ADVISOR_URL:-https://leo-peng.onrender.com}"
+if [[ -n "$REGISTER_SECRET" ]]; then
+  (
+    for _ in $(seq 1 40); do
+      URL="$(grep -oE 'https://[a-zA-Z0-9.-]+\.trycloudflare\.com' "$TUNNEL_LOG" 2>/dev/null | head -n 1 || true)"
+      if [[ -n "$URL" ]] && grep -q "Registered tunnel connection" "$TUNNEL_LOG" 2>/dev/null; then
+        echo "🔗 检测到活跃隧道: $URL -> 正在热注册至 $RENDER_URL ..."
+        curl -sS --max-time 15 -X POST "$RENDER_URL/api/advisor/register-tunnel" \
+          -H "Content-Type: application/json" \
+          -H "X-Tunnel-Secret: $REGISTER_SECRET" \
+          -d "{\"ollama_base_url\":\"$URL\"}" || true
+        echo ""
+        break
+      fi
+      sleep 1
+    done
+  ) &
+fi
+
+exec "$CF_BIN" tunnel --protocol quic --url http://127.0.0.1:11434 2>&1 | tee "$TUNNEL_LOG"

@@ -72,6 +72,9 @@ class DualModeRAGEngine:
         self.kg_nodes: Dict[str, Dict[str, Any]] = {}
         self.kg_adj: Dict[str, List[Tuple[str, str, float]]] = defaultdict(list)
         self.study_books_count = 0
+        self.total_chunks_parsed = 0
+        self.manifest_kg_nodes = 0
+        self.manifest_kg_edges = 0
         self.study_book_titles: List[str] = []
         self._bm25 = None
         self._load_all()
@@ -127,7 +130,19 @@ class DualModeRAGEngine:
             except Exception:
                 pass
 
-        # 4. BM25 index (lightweight, zero PyTorch)
+        # 4. Optional public-safe aggregate manifest (reflects full 42-book parsed treasury on Render)
+        manifest_path = Path(__file__).resolve().parent.parent / "data" / "treasury_manifest.json"
+        if manifest_path.is_file():
+            try:
+                mf = json.loads(manifest_path.read_text(encoding="utf-8"))
+                self.study_books_count = max(self.study_books_count, int(mf.get("indexed_books_count") or 0))
+                self.total_chunks_parsed = int(mf.get("total_chunks_parsed") or 0)
+                self.manifest_kg_nodes = int(mf.get("kg_nodes") or 0)
+                self.manifest_kg_edges = int(mf.get("kg_edges") or 0)
+            except Exception:
+                pass
+
+        # 5. BM25 index (lightweight, zero PyTorch)
         if self.chunks and BM25Okapi is not None:
             corpus = [
                 _tokenize_light(f"{c.get('context_header', '')} {c.get('text', '')} {' '.join(c.get('entities', []))}")
@@ -141,8 +156,9 @@ class DualModeRAGEngine:
             "deploy_mode": self.cfg.deploy_mode,
             "study_books_count": self.study_books_count,
             "indexed_chunks_count": len(self.chunks),
-            "kg_nodes": len(self.kg_nodes),
-            "kg_edges": edge_count,
+            "total_chunks_parsed": max(len(self.chunks), self.total_chunks_parsed),
+            "kg_nodes": max(len(self.kg_nodes), self.manifest_kg_nodes),
+            "kg_edges": max(edge_count, self.manifest_kg_edges),
             "embedding_model": self.cfg.cf_embedding_model,
             "vector_backend": (
                 "qdrant_cloud"

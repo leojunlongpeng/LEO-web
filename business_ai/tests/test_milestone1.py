@@ -139,7 +139,7 @@ def test_fastapi_auth_rate_limit_and_sse_flows(monkeypatch):
     assert client.get("/api/advisor/health").json()["auth_required"] is False
     st_open = client.get("/api/advisor/status")
     assert st_open.status_code == 200
-    assert st_open.json()["knowledge"]["books_count"] == 30
+    assert st_open.json()["knowledge"]["books_count"] >= 30
     assert st_open.json()["knowledge"]["skills_count"] >= 14
 
     # Opt-in lock mode: returns 401 until unlocked via passcode
@@ -153,7 +153,7 @@ def test_fastapi_auth_rate_limit_and_sse_flows(monkeypatch):
 
     st = client.get("/api/advisor/status", headers=headers)
     assert st.status_code == 200
-    assert st.json()["knowledge"]["books_count"] == 30
+    assert st.json()["knowledge"]["books_count"] >= 30
     assert st.json()["knowledge"]["skills_count"] >= 14
 
     # 0. When NO engine is online -> honest SSE error (NEVER fake parrot replies!)
@@ -270,7 +270,7 @@ def test_flask_existing_site_and_advisor_bridge(monkeypatch):
     assert fc.get("/api/advisor/health").get_json()["auth_required"] is False
     st_open = fc.get("/api/advisor/status")
     assert st_open.status_code == 200
-    assert st_open.get_json()["knowledge"]["books_count"] == 30
+    assert st_open.get_json()["knowledge"]["books_count"] >= 30
 
     # Opt-in lock mode: requires passcode token
     monkeypatch.setenv("ADVISOR_REQUIRE_AUTH", "1")
@@ -278,5 +278,20 @@ def test_flask_existing_site_and_advisor_bridge(monkeypatch):
     tok = fc.post("/api/advisor/auth", json={"passcode": "leobiz2026"}).get_json()["token"]
     st = fc.get("/api/advisor/status", headers={"Authorization": f"Bearer {tok}"})
     assert st.status_code == 200
-    assert st.get_json()["knowledge"]["books_count"] == 30
+    assert st.get_json()["knowledge"]["books_count"] >= 30
+
+    # Tunnel hot-registration endpoint security & persistence
+    monkeypatch.setenv("ADVISOR_TUNNEL_SECRET", "unit-test-secret-123")
+    bad_reg = fc.post("/api/advisor/register-tunnel", headers={"X-Tunnel-Secret": "wrong"}, json={"ollama_base_url": "https://example.trycloudflare.com"})
+    assert bad_reg.status_code == 401
+    ok_reg = fc.post("/api/advisor/register-tunnel", headers={"X-Tunnel-Secret": "unit-test-secret-123"}, json={"ollama_base_url": "http://127.0.0.1:19998"})
+    assert ok_reg.status_code == 200
+    assert ok_reg.get_json()["ollama_base_url"] == "http://127.0.0.1:19998"
+    # Reset runtime tunnel file so local daemon isn't polluted
+    from business_ai.core.config import get_settings
+    import business_ai.core.llm_provider as lp
+    lp._RUNTIME_OLLAMA_URL = ""
+    lp.clear_ollama_health_cache()
+    rt_file = get_settings().data_dir / "runtime_tunnel.json"
+    rt_file.unlink(missing_ok=True)
     reset_rate_limits()

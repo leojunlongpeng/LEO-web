@@ -100,7 +100,7 @@ def test_full_site_and_advisor_e2e_matrix(monkeypatch):
 
     st = client.get("/api/advisor/status", headers=headers).get_json()
     assert st["ok"] is True
-    assert st["knowledge"]["books_count"] == 30
+    assert st["knowledge"]["books_count"] >= 30
     assert st["knowledge"]["skills_count"] >= 17
     assert st["leoquant"]["readonly_verified"] is True
     assert st["eval_summary"]["status"] == "completed"

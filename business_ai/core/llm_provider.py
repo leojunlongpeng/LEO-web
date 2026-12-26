@@ -1,12 +1,76 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from typing import Any, Dict, Generator, List, Tuple
+from urllib.parse import urlparse
 
 import httpx
 
 from business_ai.core.config import AdvisorSettings, get_settings
+
+_RUNTIME_LOCK = threading.RLock()
+_RUNTIME_OLLAMA_URL: str = ""
+_OLLAMA_HEALTH_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_OLLAMA_CACHE_TTL_SEC = 30.0
+_OLLAMA_DEFAULT_TIMEOUT = 8.0
+
+
+def _is_valid_ollama_url(url: str) -> bool:
+    try:
+        p = urlparse((url or "").strip())
+        if p.scheme == "https" and p.netloc:
+            return True
+        if p.scheme == "http" and p.hostname in {"127.0.0.1", "localhost", "::1"}:
+            return True
+        return False
+    except Exception:
+        return False
+
+
+def get_effective_ollama_url(settings: AdvisorSettings | None = None) -> str:
+    cfg = settings or get_settings()
+    with _RUNTIME_LOCK:
+        if _RUNTIME_OLLAMA_URL:
+            return _RUNTIME_OLLAMA_URL.rstrip("/")
+        # Check persisted hot-registered tunnel URL (survives minor worker reloads)
+        rt_file = cfg.data_dir / "runtime_tunnel.json"
+        if rt_file.is_file():
+            try:
+                saved = str(json.loads(rt_file.read_text(encoding="utf-8")).get("ollama_base_url") or "").strip().rstrip("/")
+                if _is_valid_ollama_url(saved):
+                    return saved
+            except Exception:
+                pass
+    return cfg.ollama_base_url.rstrip("/")
+
+
+def set_runtime_ollama_url(url: str, settings: AdvisorSettings | None = None) -> str:
+    """Hot-update active Ollama/MLX tunnel URL safely and invalidate health cache."""
+    global _RUNTIME_OLLAMA_URL
+    clean = (url or "").strip().rstrip("/")
+    if not _is_valid_ollama_url(clean):
+        raise ValueError("仅允许 https:// 公网隧道或 http://127.0.0.1 本地地址。")
+    cfg = settings or get_settings()
+    with _RUNTIME_LOCK:
+        _RUNTIME_OLLAMA_URL = clean
+        _OLLAMA_HEALTH_CACHE.clear()
+        try:
+            rt_file = cfg.data_dir / "runtime_tunnel.json"
+            rt_file.parent.mkdir(parents=True, exist_ok=True)
+            rt_file.write_text(
+                json.dumps({"ollama_base_url": clean, "updated_at": time.time()}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
+    return clean
+
+
+def clear_ollama_health_cache() -> None:
+    with _RUNTIME_LOCK:
+        _OLLAMA_HEALTH_CACHE.clear()
 
 MISSING_ENV_HINTS = [
     "OLLAMA_BASE_URL",
@@ -32,24 +96,46 @@ def _pick_ollama_model(models: List[str], preferred: str) -> Tuple[str, bool]:
     return models[0], False
 
 
-def check_ollama_health(settings: AdvisorSettings | None = None, timeout: float = 2.5) -> Dict[str, Any]:
+def check_ollama_health(
+    settings: AdvisorSettings | None = None,
+    timeout: float = _OLLAMA_DEFAULT_TIMEOUT,
+    force_refresh: bool = False,
+) -> Dict[str, Any]:
     cfg = settings or get_settings()
+    base_url = get_effective_ollama_url(cfg)
+    now = time.monotonic()
+    if not force_refresh:
+        with _RUNTIME_LOCK:
+            cached = _OLLAMA_HEALTH_CACHE.get(base_url)
+            if cached and (now - cached[0]) < _OLLAMA_CACHE_TTL_SEC:
+                return dict(cached[1])
+    result: Dict[str, Any] = {
+        "online": False,
+        "reachable": False,
+        "has_target_model": False,
+        "model": cfg.ollama_model,
+        "models": [],
+        "base_url": base_url,
+    }
     try:
         with httpx.Client(timeout=timeout) as client:
-            resp = client.get(f"{cfg.ollama_base_url}/api/tags")
+            resp = client.get(f"{base_url}/api/tags")
             if resp.status_code == 200:
                 models = [str(m.get("name", "")) for m in (resp.json().get("models") or []) if m.get("name")]
                 chosen, has_target = _pick_ollama_model(models, cfg.ollama_model)
-                return {
+                result = {
                     "online": bool(models),
                     "reachable": True,
                     "has_target_model": has_target,
                     "model": chosen,
                     "models": models[:8],
+                    "base_url": base_url,
                 }
     except Exception:
         pass
-    return {"online": False, "reachable": False, "has_target_model": False, "model": cfg.ollama_model, "models": []}
+    with _RUNTIME_LOCK:
+        _OLLAMA_HEALTH_CACHE[base_url] = (now, dict(result))
+    return result
 
 
 def _list_standard_providers(cfg: AdvisorSettings) -> List[Tuple[str, str, str, str]]:
@@ -82,7 +168,7 @@ def _list_standard_providers(cfg: AdvisorSettings) -> List[Tuple[str, str, str, 
 
 def get_engine_status(settings: AdvisorSettings | None = None) -> Dict[str, Any]:
     cfg = settings or get_settings()
-    ollama = check_ollama_health(cfg, timeout=1.5)
+    ollama = check_ollama_health(cfg, timeout=_OLLAMA_DEFAULT_TIMEOUT)
     std_providers = _list_standard_providers(cfg)
 
     if ollama["online"]:
@@ -206,7 +292,7 @@ def _stream_ollama(
     }
     in_thinking = False
     with httpx.Client(timeout=180.0) as client:
-        with client.stream("POST", f"{cfg.ollama_base_url}/api/chat", json=payload) as resp:
+        with client.stream("POST", f"{get_effective_ollama_url(cfg)}/api/chat", json=payload) as resp:
             resp.raise_for_status()
             for line in resp.iter_lines():
                 if not line:
@@ -274,8 +360,8 @@ def stream_llm_response(
     cfg = settings or get_settings()
     provider_errors: List[str] = []
 
-    # 1. Track A: Local Ollama (or remote tunnel via OLLAMA_BASE_URL)
-    ollama = check_ollama_health(cfg, timeout=3.0)
+    # 1. Track A: Local Ollama (or remote tunnel via hot-registered OLLAMA_BASE_URL)
+    ollama = check_ollama_health(cfg, timeout=_OLLAMA_DEFAULT_TIMEOUT)
     if ollama["online"]:
         chosen_model = ollama["model"]
         label = (

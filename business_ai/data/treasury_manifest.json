@@ -1,0 +1,10 @@
+{
+  "schema_version": "leobiz_v5.0",
+  "indexed_books_count": 42,
+  "total_chunks_parsed": 17563,
+  "lite_chunks_count": 176,
+  "skills_count": 17,
+  "kg_nodes": 179,
+  "kg_edges": 291,
+  "note": "Aggregate metadata counts only. Zero private book titles or excerpts."
+}

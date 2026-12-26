@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import hmac
+
 from flask import Blueprint, Response, jsonify, request, send_from_directory
+
+from business_ai.core.llm_provider import check_ollama_health, set_runtime_ollama_url
 
 from business_ai.backend.security import (
     check_rate_limit,
@@ -60,11 +64,30 @@ def api_advisor_health():
     return jsonify(
         {
             "ok": True,
-            "version": "3.5.0",
+            "version": "5.0.0",
             "deploy_mode": cfg.deploy_mode,
             "auth_required": cfg.require_auth,
         }
     )
+
+
+@advisor_bp.route("/api/advisor/register-tunnel", methods=["POST"])
+def api_advisor_register_tunnel():
+    cfg = get_settings()
+    provided = (
+        request.headers.get("X-Tunnel-Secret", "").strip()
+        or extract_bearer_token(request.headers.get("Authorization"), None)
+    )
+    if not provided or not hmac.compare_digest(provided, cfg.tunnel_register_secret):
+        return jsonify({"ok": False, "error": "Invalid tunnel secret."}), 401
+    body = request.get_json(silent=True) or {}
+    new_url = str(body.get("ollama_base_url") or body.get("url") or "").strip()
+    try:
+        saved = set_runtime_ollama_url(new_url, settings=cfg)
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    probe = check_ollama_health(cfg, timeout=8.0, force_refresh=True)
+    return jsonify({"ok": True, "ollama_base_url": saved, "probe": probe})
 
 
 @advisor_bp.route("/api/advisor/auth", methods=["POST"])

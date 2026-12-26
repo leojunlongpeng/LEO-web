@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import hmac
+
 from fastapi import Depends, FastAPI, HTTPException, Request
+
+from business_ai.core.llm_provider import check_ollama_health, set_runtime_ollama_url
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from business_ai.backend.schemas import AuthRequest, ChatRequest, DistillSkillRequest
@@ -52,10 +56,28 @@ def advisor_health():
     cfg = get_settings()
     return {
         "ok": True,
-        "version": "3.5.0",
+        "version": "5.0.0",
         "deploy_mode": cfg.deploy_mode,
         "auth_required": cfg.require_auth,
     }
+
+
+@app.post("/api/advisor/register-tunnel")
+def advisor_register_tunnel(request: Request, body: dict):
+    cfg = get_settings()
+    provided = (
+        request.headers.get("x-tunnel-secret", "").strip()
+        or extract_bearer_token(request.headers.get("authorization"), None)
+    )
+    if not provided or not hmac.compare_digest(provided, cfg.tunnel_register_secret):
+        raise HTTPException(status_code=401, detail="Invalid tunnel secret.")
+    new_url = str((body or {}).get("ollama_base_url") or (body or {}).get("url") or "").strip()
+    try:
+        saved = set_runtime_ollama_url(new_url, settings=cfg)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    probe = check_ollama_health(cfg, timeout=8.0, force_refresh=True)
+    return {"ok": True, "ollama_base_url": saved, "probe": probe}
 
 
 @app.post("/api/advisor/auth")
