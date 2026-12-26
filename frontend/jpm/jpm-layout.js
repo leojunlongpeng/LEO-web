@@ -5,11 +5,12 @@
 
 window.JPM_SHELL = (() => {
   const NAV_ITEMS = [
+    { id: 'chart',     label: '看圖面板',       href: '/chart' },
     { id: 'study',     label: '书房',           href: '/study' },
     { id: 'insights',  label: '深度洞見',       href: '/leo/insights' },
     { id: 'portfolio', label: '實盤盈虧',       href: '/leo/portfolio' },
     { id: 'lab',       label: '回測壓測實驗室', href: '/leo/lab' },
-    { id: 'news',      label: '富途資訊中心',   href: '/leo/news' },
+    { id: 'news',      label: '資訊中心',       href: '/leo/news' },
   ];
 
   function esc(str) {
@@ -107,7 +108,7 @@ window.JPM_SHELL = (() => {
         (it) => `<a href="${it.href}" class="jpm-nav-link${it.id === activePage ? ' active' : ''}">${it.label}</a>`
       ).join('');
       const mobHtml = [
-        `<a href="/leo">← 返回 3D 試衣主頁</a>`,
+        `<a href="/">← 返回主頁（試衣間＋行情）</a>`,
         ...NAV_ITEMS.map((it) => `<a href="${it.href}" class="${it.id === activePage ? 'active' : ''}">${it.label}</a>`),
         `<a href="/leo/orders" class="${activePage === 'orders' ? 'active' : ''}">我的購衣與帳戶帳單</a>`,
         `<a href="/fart-raft" class="jpm-menu-game-link"><span>💨 放屁漂流大作戰（多人開黑）</span><span class="jpm-new-badge">NEW · 多人</span></a>`,
@@ -120,7 +121,7 @@ window.JPM_SHELL = (() => {
               <span class="jpm-wordmark-main">LEO.QUANT</span>
               <span class="jpm-wordmark-sub">Research Desk</span>
             </a>
-            <a href="/leo" class="jpm-back-home">← 返回主頁</a>
+            <a href="/" class="jpm-back-home">← 返回主頁</a>
           </div>
           <nav class="jpm-nav" aria-label="機構子分頁導覽">${navHtml}</nav>
           <div class="jpm-header-right">
@@ -188,8 +189,8 @@ window.JPM_SHELL = (() => {
             <div>
               <h4>工作台與帳戶</h4>
               <a href="/leo/orders">我的購衣與帳戶帳單</a>
-              <a href="/leo">返回 3D 試衣主頁</a>
-              <a href="/leo#sec-quant">即時策略執行台</a>
+              <a href="/">返回主頁（試衣間＋行情）</a>
+              <a href="/chart">看圖面板（Superchart）</a>
               <a href="/fart-raft">💨 放屁漂流大作戰（多人開黑）</a>
             </div>
             <div>

@@ -1,0 +1,436 @@
+/* ============================================================================
+   Restrained Institutional TradingView Dark Homepage Market Modules
+   100% scoped under #tvMarketHome — ZERO leakage into #heroStage!
+   Palette: #000000 canvas, #111317 cards, #22262E hairlines, #FFFFFF active pill
+   ============================================================================ */
+
+#tvMarketHome {
+  background: #000000;
+  color: #F1F5F9;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "PingFang TC", "Noto Sans HK", sans-serif;
+  padding: 64px 0 88px;
+  border-top: 1px solid #1E222B;
+  position: relative;
+  z-index: 2;
+}
+
+#tvMarketHome *, #tvMarketHome *::before, #tvMarketHome *::after {
+  box-sizing: border-box;
+}
+
+#tvMarketHome .tv-wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+#tvMarketHome .tv-num {
+  font-family: "SF Mono", "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+#tvMarketHome .tv-up { color: #089981; }
+#tvMarketHome .tv-down { color: #F23645; }
+#tvMarketHome .tv-flat { color: #8B94A5; }
+
+#tvMarketHome .tv-mod {
+  margin-bottom: 72px;
+}
+
+#tvMarketHome .tv-mod-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+#tvMarketHome .tv-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+  line-height: 1.18;
+}
+
+#tvMarketHome .tv-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #787E8C;
+}
+
+/* Pure White Active Pills (TradingView Signature) */
+#tvMarketHome .tv-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#tvMarketHome .tv-pill {
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid #2A2E39;
+  background: transparent;
+  color: #B2B5BE;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+#tvMarketHome .tv-pill:hover {
+  border-color: #4B5263;
+  color: #FFFFFF;
+}
+#tvMarketHome .tv-pill.active {
+  background: #FFFFFF;
+  border-color: #FFFFFF;
+  color: #000000;
+  font-weight: 600;
+}
+
+/* Module 1: 市場焦點 Index Cards + Clean Area Chart */
+#tvMarketHome .tv-idx-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+#tvMarketHome .tv-idx-card {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  color: #F1F5F9;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+#tvMarketHome .tv-idx-card:hover {
+  background: #111317;
+}
+#tvMarketHome .tv-idx-card.active {
+  background: #161A20;
+  border-color: #2A2E39;
+}
+#tvMarketHome .tv-circle-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #1E222B;
+  border: 1px solid #2A2E39;
+  color: #FFFFFF;
+  font-family: "SF Mono", "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+#tvMarketHome .tv-circle-logo.sm { width: 28px; height: 28px; font-size: 10.5px; }
+#tvMarketHome .tv-idx-name { font-size: 13px; color: #B2B5BE; display: block; margin-bottom: 2px; }
+#tvMarketHome .tv-idx-px { font-size: 16px; font-weight: 600; color: #FFFFFF; }
+#tvMarketHome .tv-idx-chg { font-size: 12.5px; font-weight: 600; margin-left: 6px; }
+
+#tvMarketHome .tv-area-shell {
+  border: 1px solid #22262E;
+  background: #050608;
+  border-radius: 16px;
+  padding: 14px 14px 10px;
+}
+#tvMarketHome .tv-area-canvas {
+  width: 100%;
+  height: 320px;
+}
+#tvMarketHome .tv-area-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #191D24;
+  margin-top: 6px;
+}
+#tvMarketHome .tv-rng-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+#tvMarketHome .tv-rng-btn {
+  border: 0;
+  background: transparent;
+  color: #787E8C;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#tvMarketHome .tv-rng-btn:hover { color: #FFFFFF; background: #161A20; }
+#tvMarketHome .tv-rng-btn.active { color: #FFFFFF; background: #22262E; font-weight: 600; }
+
+#tvMarketHome .tv-open-chart-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid #2A2E39;
+  background: #111317;
+  color: #F1F5F9;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+#tvMarketHome .tv-open-chart-btn:hover {
+  background: #FFFFFF;
+  color: #000000;
+  border-color: #FFFFFF;
+}
+
+/* Module 2: Trending Cards Carousel + Twin Dot-Matrix Breadth Gauges */
+#tvMarketHome .tv-center-pills {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+#tvMarketHome .tv-carousel-wrap {
+  position: relative;
+  margin-bottom: 36px;
+}
+#tvMarketHome .tv-card-track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 4px 2px 8px;
+}
+#tvMarketHome .tv-card-track::-webkit-scrollbar { display: none; }
+#tvMarketHome .tv-sec-card {
+  flex: 0 0 218px;
+  border: 1px solid #22262E;
+  background: #000000;
+  border-radius: 14px;
+  padding: 16px;
+  text-decoration: none;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  transition: background 160ms ease, border-color 160ms ease, transform 180ms ease;
+}
+#tvMarketHome .tv-sec-card:hover {
+  background: #111317;
+  border-color: #3A404E;
+  transform: translateY(-2px);
+}
+#tvMarketHome .tv-sc-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#tvMarketHome .tv-sc-sym { font-family: "SF Mono", monospace; font-size: 14px; font-weight: 700; display: block; }
+#tvMarketHome .tv-sc-nm { font-size: 11.5px; color: #787E8C; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 132px; }
+#tvMarketHome .tv-sc-px { font-size: 20px; font-weight: 600; display: block; margin-bottom: 3px; }
+#tvMarketHome .tv-sc-chg { font-size: 12.5px; font-weight: 600; }
+
+#tvMarketHome .tv-scroll-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #2A2E39;
+  background: rgba(17, 19, 23, 0.92);
+  color: #FFFFFF;
+  cursor: pointer;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+}
+#tvMarketHome .tv-scroll-arrow:hover { background: #FFFFFF; color: #000000; }
+#tvMarketHome .tv-scroll-arrow.prev { left: -12px; }
+#tvMarketHome .tv-scroll-arrow.next { right: -12px; }
+
+/* Twin Semicircle Concentric Dot-Matrix Gauges */
+#tvMarketHome .tv-breadth-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+#tvMarketHome .tv-gauge-card {
+  border: 1px solid #22262E;
+  background: #0B0E11;
+  border-radius: 16px;
+  padding: 20px 22px 18px;
+}
+#tvMarketHome .tv-gauge-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+#tvMarketHome .tv-gauge-head h3 { margin: 0; font-size: 16px; font-weight: 600; color: #FFFFFF; }
+#tvMarketHome .tv-gauge-svg-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#tvMarketHome .tv-gauge-svg { width: 100%; max-width: 320px; height: auto; }
+#tvMarketHome .tv-gauge-center {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+#tvMarketHome .tv-gauge-pct {
+  display: block;
+  font-family: "SF Mono", monospace;
+  font-size: 38px;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1;
+}
+#tvMarketHome .tv-gauge-lbl { font-size: 12px; color: #8B94A5; margin-top: 4px; display: block; }
+#tvMarketHome .tv-gauge-legend {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #B2B5BE;
+}
+#tvMarketHome .tv-gauge-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* Modules 3 & 4: Borderless Institutional Hairline Tables */
+#tvMarketHome .tv-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#tvMarketHome .tv-search-box {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #2A2E39;
+  background: #111317;
+  color: #FFFFFF;
+  font-size: 13px;
+  outline: none;
+  min-width: 220px;
+}
+#tvMarketHome .tv-search-box:focus { border-color: #FFFFFF; }
+
+#tvMarketHome .tv-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+#tvMarketHome .tv-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+#tvMarketHome .tv-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: #787E8C;
+  padding: 12px 12px;
+  border-bottom: 1px solid #22262E;
+  white-space: nowrap;
+}
+#tvMarketHome .tv-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #181C24;
+  color: #F1F5F9;
+  white-space: nowrap;
+}
+#tvMarketHome .tv-table th.num,
+#tvMarketHome .tv-table td.num {
+  text-align: right;
+  font-family: "SF Mono", "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+#tvMarketHome .tv-table tbody tr {
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+#tvMarketHome .tv-table tbody tr:hover {
+  background: #13171F;
+}
+#tvMarketHome .tv-sym-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#tvMarketHome .tv-code-pill {
+  font-family: "SF Mono", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #1E222B;
+  color: #E2E8F0;
+  transition: background 140ms ease, color 140ms ease;
+}
+#tvMarketHome .tv-table tbody tr:hover .tv-code-pill {
+  background: #2962FF;
+  color: #FFFFFF;
+}
+#tvMarketHome .tv-row-nm { color: #8B94A5; font-size: 12.5px; }
+#tvMarketHome .tv-rating {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#tvMarketHome .tv-rating.strong_buy, #tvMarketHome .tv-rating.buy { color: #089981; }
+#tvMarketHome .tv-rating.sell { color: #F23645; }
+#tvMarketHome .tv-rating.neutral { color: #8B94A5; }
+
+#tvMarketHome .tv-footer {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid #1E222B;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12.5px;
+  color: #6E7482;
+}
+#tvMarketHome .tv-footer a { color: #B2B5BE; text-decoration: none; margin-right: 14px; }
+#tvMarketHome .tv-footer a:hover { color: #FFFFFF; }
+
+@media (max-width: 980px) {
+  #tvMarketHome .tv-idx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tvMarketHome .tv-breadth-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  #tvMarketHome { padding: 40px 0 64px; }
+  #tvMarketHome .tv-wrap { padding: 0 16px; }
+  #tvMarketHome .tv-idx-grid { grid-template-columns: 1fr; }
+  #tvMarketHome .tv-scroll-arrow { display: none; }
+}

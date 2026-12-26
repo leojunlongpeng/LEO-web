@@ -7,7 +7,7 @@ import secrets
 from datetime import datetime
 from typing import Any, Dict, List
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
 
 from backend.config import (
     DEFAULT_QUANT_PARAMS,
@@ -80,6 +80,7 @@ from backend.futu_quote_service import (
     get_pro_kline as pro_get_kline,
     get_pro_quote_detail as pro_get_quote_detail,
     get_ticker_intel as pro_get_ticker_intel,
+    get_tv_home_bundle as pro_get_tv_home_bundle,
     list_drawings as pro_list_drawings,
     search_symbols as pro_search_symbols,
     upsert_drawing as pro_upsert_drawing,
@@ -207,11 +208,23 @@ def study_room_page():
     return send_from_directory(str(FRONTEND_DIR / "study"), "index.html")
 
 
-# 3D 空間感虛擬試衣間（保留原有 VirtualFit 全部功能）
+# 獨立 TradingView 風格看圖面板（Superchart）
+@app.route("/chart")
+@app.route("/chart/<path:symbol>")
+def tv_chart_page(symbol: str = ""):
+    # Serve static chart assets cleanly without colliding with tickers like 0700.HK / 600519.SS
+    if symbol and symbol.lower().endswith((".css", ".js", ".map", ".svg", ".png", ".jpg", ".webp")):
+        cand = FRONTEND_DIR / "chart" / symbol
+        if cand.is_file():
+            return send_from_directory(str(FRONTEND_DIR / "chart"), symbol)
+    return send_from_directory(str(FRONTEND_DIR / "chart"), "index.html")
+
+
+# 舊試衣間路徑統一導回主頁（頂部即試衣間＋下方 TradingView 行情）
 @app.route("/leo/wardrobe")
 @app.route("/wardrobe")
 def wardrobe_page():
-    return send_from_directory(str(FRONTEND_DIR), "wardrobe.html")
+    return redirect("/", code=302)
 
 
 @app.route("/leo/<path:unknown>")
@@ -945,6 +958,12 @@ def api_study_search():
 def api_pro_indices():
     force = request.args.get("force", "0") in {"1", "true", "yes"}
     return jsonify(pro_get_indices_strip(force=force))
+
+
+@app.route("/api/tv/home", methods=["GET"])
+def api_tv_home():
+    force = request.args.get("force", "0") in {"1", "true", "yes"}
+    return jsonify(pro_get_tv_home_bundle(force=force))
 
 
 @app.route("/api/pro/search", methods=["GET"])

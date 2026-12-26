@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>看圖面板 · Superchart | LEO.QUANT</title>
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="/chart/chart.css" />
+</head>
+<body class="tv-chart-body scheme-us">
+  <!-- 1. Ultra-Slim Single-Row Top Toolbar (42px) -->
+  <header class="tvc-topbar">
+    <div class="tvc-tb-left">
+      <a href="/" class="tvc-btn tvc-back" title="返回主頁（試衣間＋市場概覽）">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 18-6-6 6-6"/></svg>
+        <span class="tvc-hide-xs">主頁</span>
+      </a>
+
+      <button type="button" class="tvc-sym-pill" id="tvcSymBtn" title="搜尋或切換證券 (快捷鍵 /)">
+        <span class="tvc-mono-dot" id="tvcSymDot">N</span>
+        <strong id="tvcSymLabel">NVDA</strong>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
+
+      <span class="tvc-sep"></span>
+
+      <nav class="tvc-tf-group" aria-label="時間週期">
+        <button type="button" class="tvc-tf" data-tf="1m">1分</button>
+        <button type="button" class="tvc-tf" data-tf="5m">5分</button>
+        <button type="button" class="tvc-tf" data-tf="15m">15分</button>
+        <button type="button" class="tvc-tf" data-tf="60m">1小時</button>
+        <button type="button" class="tvc-tf active" data-tf="1d">日線</button>
+        <button type="button" class="tvc-tf" data-tf="1wk">週線</button>
+        <button type="button" class="tvc-tf" data-tf="1mo">月線</button>
+      </nav>
+
+      <span class="tvc-sep"></span>
+
+      <div class="tvc-style-group">
+        <button type="button" class="tvc-icon-btn active" data-style="candles" title="蠟燭圖">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4v16M9 8h0M15 6v12"/><rect x="7" y="8" width="4" height="8" rx="0.5"/><rect x="13" y="10" width="4" height="5" rx="0.5"/></svg>
+        </button>
+        <button type="button" class="tvc-icon-btn" data-style="area" title="面積線">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l5-6 4 3 5-7 4 4v6H3z"/></svg>
+        </button>
+      </div>
+
+      <span class="tvc-sep"></span>
+
+      <div class="tvc-pop-wrap">
+        <button type="button" class="tvc-btn" id="tvcIndBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+          <span class="tvc-hide-xs">技術指標</span>
+        </button>
+        <div class="tvc-popover" id="tvcIndPop" hidden>
+          <div class="tvc-pop-sec">主圖疊加</div>
+          <label class="tvc-check"><input type="checkbox" data-ov="MA" checked /> <span>移動平均線 MA (5/10/20/60)</span></label>
+          <label class="tvc-check"><input type="checkbox" data-ov="EMA" /> <span>指數均線 EMA (12/26)</span></label>
+          <label class="tvc-check"><input type="checkbox" data-ov="BOLL" /> <span>布林通道 BOLL (20,2)</span></label>
+          <div class="tvc-pop-sec" style="margin-top:8px">副圖指標</div>
+          <label class="tvc-check"><input type="radio" name="tvcSub" value="NONE" checked /> <span>隱藏副圖（最大化畫布）</span></label>
+          <label class="tvc-check"><input type="radio" name="tvcSub" value="VOL" /> <span>成交量 VOL</span></label>
+          <label class="tvc-check"><input type="radio" name="tvcSub" value="MACD" /> <span>MACD (12,26,9)</span></label>
+          <label class="tvc-check"><input type="radio" name="tvcSub" value="RSI" /> <span>RSI (6/12/24)</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="tvc-tb-right">
+      <button type="button" class="tvc-icon-btn tvc-show-mob" id="tvcToggleRail" title="收合/展開繪圖列">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+      </button>
+      <button type="button" class="tvc-btn tvc-hide-sm" id="tvcSchemeBtn" title="切換漲跌配色">綠升紅跌</button>
+      <button type="button" class="tvc-icon-btn" id="tvcShotBtn" title="截圖下載 PNG">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+      </button>
+      <button type="button" class="tvc-icon-btn" id="tvcFsBtn" title="全螢幕切換 (F)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+      <div class="tvc-pop-wrap">
+        <button type="button" class="tvc-icon-btn" id="tvcMenuBtn" aria-label="功能選單">
+          <svg width="16" height="12" viewBox="0 0 18 14" fill="none"><path d="M0 1h18M0 7h18M0 13h18" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+        <div class="tvc-popover tvc-menu-pop" id="tvcMenuPop" hidden>
+          <a href="/">← 主頁（試衣間＋行情）</a>
+          <a href="/study">书房（30 本經典）</a>
+          <a href="/leo/portfolio">實盤盈虧（OpenD）</a>
+          <a href="/leo/insights">深度洞見</a>
+          <a href="/leo/lab">回測壓測實驗室</a>
+          <a href="/buffett">巴菲特全集·十卷本</a>
+          <a href="/fart-raft">放屁漂流大作戰</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. Main Superchart Workspace (fills remaining 100vh) -->
+  <div class="tvc-shell" id="tvcShell">
+    <!-- Left Ultra-Slim Line-Art Drawing Rail (44px, 8 essential tools) -->
+    <aside class="tvc-draw-rail" id="tvcDrawRail" aria-label="繪圖工具列">
+      <button type="button" class="tvc-tool active" data-tool="cursor" title="十字游標 (Esc)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v20M2 12h20"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" data-tool="trendline" title="趨勢線 (2點)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" data-tool="hline" title="水平支撐阻力線 (1點)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h18"/><circle cx="12" cy="12" r="2"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" data-tool="fib_retrace" title="斐波那契回撤 (2點)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h16M4 10h16M4 14h16M4 19h16"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" data-tool="text" title="文字標註">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 6h14M12 6v13M9 19h6"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" data-tool="ruler" title="測距尺 (漲跌% / K線數)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16L16 4l4 4L8 20l-4-4z"/><path d="M9 11l2 2M12 8l2 2"/></svg>
+      </button>
+      <span class="tvc-rail-sep"></span>
+      <button type="button" class="tvc-tool active" id="tvcMagnetBtn" title="OHLC 磁鐵吸附">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" id="tvcClearBtn" title="清除所有繪圖">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </button>
+    </aside>
+
+    <!-- Center Core Chart Canvas (>= 85% viewport) -->
+    <main class="tvc-center">
+      <div class="tvc-main-wrap">
+        <!-- Floating Top-Left OHLCV & Active Indicator Readout -->
+        <div class="tvc-legend">
+          <div class="tvc-leg-row">
+            <span class="tvc-leg-badge" id="tvcLegBadge">N</span>
+            <strong id="tvcLegName">NVDA · 英偉達</strong>
+            <span class="tvc-leg-status" id="tvcLegStatus">● LIVE</span>
+            <span class="tvc-ohlc" id="tvcOhlc"></span>
+          </div>
+          <div class="tvc-leg-ind" id="tvcIndLegend"></div>
+          <div class="tvc-draw-badge" id="tvcDrawBadge" hidden></div>
+        </div>
+        <div class="tvc-chart-el" id="tvcMainChart"></div>
+        <canvas class="tvc-canvas" id="tvcCanvas"></canvas>
+      </div>
+
+      <!-- Optional Sub-Pane (collapsed by default so main chart fills screen!) -->
+      <div class="tvc-sub-wrap" id="tvcSubWrap" hidden>
+        <div class="tvc-sub-legend" id="tvcSubLegend"></div>
+        <div class="tvc-chart-el" id="tvcSubChart"></div>
+      </div>
+
+      <!-- Bottom Slim Range Bar + Live UTC+8 Clock (32px) -->
+      <footer class="tvc-bottom-bar">
+        <div class="tvc-ranges" id="tvcRanges">
+          <button type="button" data-rng="1d">1天</button>
+          <button type="button" data-rng="5d">5天</button>
+          <button type="button" data-rng="1m">1月</button>
+          <button type="button" data-rng="3m">3月</button>
+          <button type="button" data-rng="6m">6月</button>
+          <button type="button" data-rng="ytd">YTD</button>
+          <button type="button" data-rng="1y" class="active">1年</button>
+          <button type="button" data-rng="5y">5年</button>
+          <button type="button" data-rng="all">全部</button>
+        </div>
+        <div class="tvc-clock tvc-num" id="tvcClock">--:--:-- (UTC+8)</div>
+      </footer>
+    </main>
+
+    <!-- Right Overlay Drawer (default collapsed — NEVER squeezes chart!) -->
+    <aside class="tvc-drawer" id="tvcDrawer" hidden>
+      <div class="tvc-drawer-head">
+        <strong id="tvcDrawerTitle">自選清單</strong>
+        <button type="button" class="tvc-icon-btn" id="tvcDrawerClose" aria-label="關閉">✕</button>
+      </div>
+      <div class="tvc-drawer-body" id="tvcDrawerBody"></div>
+    </aside>
+
+    <!-- Right Ultra-Slim Icon Rail (44px, 3 practical tools) -->
+    <aside class="tvc-right-rail" aria-label="快捷工具欄">
+      <button type="button" class="tvc-tool" data-panel="watch" title="自選清單">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" data-panel="news" title="即時快訊 / 新聞">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      </button>
+      <button type="button" class="tvc-tool" data-panel="info" title="標的簡況">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg>
+      </button>
+    </aside>
+  </div>
+
+  <!-- Symbol Search Modal -->
+  <div class="tvc-modal-bg" id="tvcSearchModal" hidden>
+    <div class="tvc-modal">
+      <div class="tvc-modal-head">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="tvcSearchInput" placeholder="輸入代碼或名稱 (AAPL / NVDA / NDX / SPX / DJI / 0700.HK)…" autocomplete="off" />
+        <button type="button" class="tvc-icon-btn" id="tvcSearchClose">✕</button>
+      </div>
+      <div class="tvc-modal-list" id="tvcSearchList"></div>
+    </div>
+  </div>
+
+  <div class="tvc-toast" id="tvcToast" hidden></div>
+
+  <script src="/chart/chart.js"></script>
+</body>
+</html>

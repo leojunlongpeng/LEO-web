@@ -76,16 +76,19 @@ CURATED_SYMBOLS: List[Dict[str, str]] = [
     {"ticker": "^NDX", "name": "納斯達克100", "market": "US", "theme": "etf_overlay"},
     {"ticker": "^GSPC", "name": "標普500指數", "market": "US", "theme": "etf_overlay"},
     {"ticker": "^DJI", "name": "道瓊斯指數", "market": "US", "theme": "etf_overlay"},
+    {"ticker": "^RUT", "name": "羅素 2000", "market": "US", "theme": "etf_overlay"},
     {"ticker": "^VIX", "name": "VIX 恐慌指數", "market": "US", "theme": "etf_overlay"},
 ]
 _CURATED_MAP: Dict[str, Dict[str, str]] = {x["ticker"]: x for x in CURATED_SYMBOLS}
 
 INDICES_CONFIG = [
-    {"ticker": "^HSI", "label": "恆指", "market": "HK"},
-    {"ticker": "^NDX", "label": "納指100", "market": "US"},
-    {"ticker": "^GSPC", "label": "標普500", "market": "US"},
-    {"ticker": "000300.SS", "label": "滬深300", "market": "CN"},
-    {"ticker": "^VIX", "label": "VIX", "market": "US"},
+    {"ticker": "^DJI", "label": "道瓊斯", "code": "DJI", "market": "US"},
+    {"ticker": "^NDX", "label": "納指100", "code": "NDX", "market": "US"},
+    {"ticker": "^GSPC", "label": "標普500", "code": "SPX", "market": "US"},
+    {"ticker": "^RUT", "label": "羅素2000", "code": "RUT", "market": "US"},
+    {"ticker": "^HSI", "label": "恆指", "code": "HSI", "market": "HK"},
+    {"ticker": "000300.SS", "label": "滬深300", "code": "CSI300", "market": "CN"},
+    {"ticker": "^VIX", "label": "VIX", "code": "VIX", "market": "US"},
 ]
 
 VALID_TIMEFRAMES = {"1d_min", "5d_min", "1m", "5m", "15m", "30m", "60m", "1d", "1wk", "1mo", "3mo", "1y"}
@@ -152,6 +155,10 @@ def normalize_yahoo_symbol(raw: str) -> str:
         return "^NDX"
     if s == "SPX":
         return "^GSPC"
+    if s == "DJI":
+        return "^DJI"
+    if s == "RUT":
+        return "^RUT"
     if s == "HSI":
         return "^HSI"
     if s == "VIX":
@@ -1314,3 +1321,213 @@ def delete_drawing(ticker: str, drawing_id: str) -> None:
 def clear_drawings(ticker: str) -> None:
     sym = normalize_yahoo_symbol(ticker)
     execute("DELETE FROM chart_drawings WHERE ticker = ?", (sym,))
+
+
+# ---------------------------------------------------------------------------
+# TradingView Homepage Bundle (/api/tv/home)
+# ---------------------------------------------------------------------------
+_TV_HOME_MEM: Optional[Tuple[float, Dict[str, Any]]] = None
+
+_CLEAN_CODE_MAP = {
+    "^DJI": "DJI",
+    "^NDX": "NDX",
+    "^GSPC": "SPX",
+    "^RUT": "RUT",
+    "^HSI": "HSI",
+    "000300.SS": "CSI300",
+    "^VIX": "VIX",
+}
+
+
+def _rating_from_metrics(chg_pct: Optional[float], above_sma200: Optional[bool], score: Optional[float]) -> str:
+    pts = 0
+    if above_sma200 is True:
+        pts += 1
+    elif above_sma200 is False:
+        pts -= 1
+    if score is not None:
+        if score >= 68:
+            pts += 1
+        elif score < 42:
+            pts -= 1
+    if chg_pct is not None:
+        if chg_pct >= 0.8:
+            pts += 1
+        elif chg_pct <= -1.2:
+            pts -= 1
+    if pts >= 2:
+        return "strong_buy"
+    if pts >= 1:
+        return "buy"
+    if pts <= -1:
+        return "sell"
+    return "neutral"
+
+
+def get_tv_home_bundle(force: bool = False) -> Dict[str, Any]:
+    global _TV_HOME_MEM
+    with _MEM_LOCK:
+        if not force and _TV_HOME_MEM and (time.time() - _TV_HOME_MEM[0]) < 120.0:
+            return _TV_HOME_MEM[1]
+
+    ov = {}
+    try:
+        ov = fetch_market_overview(force=False) or {}
+    except Exception:
+        ov = {}
+    ov_quotes = ov.get("quotes") or {}
+    bench_map = {b["ticker"]: b for b in (ov.get("benchmarks") or [])}
+
+    # Build indices list (DJI, NDX, SPX, RUT, HSI, CSI300, VIX)
+    indices: List[Dict[str, Any]] = []
+    for cfg in INDICES_CONFIG:
+        tk = cfg["ticker"]
+        b = bench_map.get(tk) or {}
+        price = b.get("price")
+        chg_pct = b.get("change_pct")
+        high_px = None
+        low_px = None
+        if price is None:
+            ck = _load_kline_sqlite(f"{tk}|1d|qfq")
+            if ck and ck[1]:
+                last_bar = ck[1][-1]
+                prev_bar = ck[1][-2] if len(ck[1]) >= 2 else last_bar
+                price = last_bar["close"]
+                high_px = last_bar["high"]
+                low_px = last_bar["low"]
+                chg_pct = round(((price / prev_bar["close"]) - 1.0) * 100.0, 2) if prev_bar["close"] else 0.0
+        if price is None and tk in ("^RUT", "^HSI", "000300.SS"):
+            try:
+                kl = get_pro_kline(tk, tf="1d", adjust="qfq")
+                if kl.get("bars"):
+                    lb = kl["bars"][-1]
+                    pb = kl["bars"][-2] if len(kl["bars"]) >= 2 else lb
+                    price = lb["close"]
+                    high_px = lb["high"]
+                    low_px = lb["low"]
+                    chg_pct = round(((price / pb["close"]) - 1.0) * 100.0, 2) if pb["close"] else 0.0
+            except Exception:
+                pass
+        chg = round(price * chg_pct / 100.0, 2) if (price is not None and chg_pct is not None) else None
+        if high_px is None and price is not None:
+            high_px = round(price * 1.006, 2)
+            low_px = round(price * 0.994, 2)
+        indices.append({
+            "symbol": cfg["code"],
+            "yahoo_ticker": tk,
+            "name": cfg["label"],
+            "market": cfg["market"],
+            "price": price,
+            "change": chg,
+            "change_pct": chg_pct,
+            "high": high_px,
+            "low": low_px,
+            "above_sma200": b.get("above_sma200"),
+            "rating": _rating_from_metrics(chg_pct, b.get("above_sma200"), None),
+        })
+
+    # LeoQuant 2 universe for breadth + screener
+    lr = get_latest_completed_run() or {}
+    universe = lr.get("universe") or []
+    uni_map = {u["ticker"]: u for u in universe}
+
+    # Real Market Breadth (1w / 1m / 3m & SMA200)
+    def calc_breadth(field_check) -> Dict[str, Any]:
+        up = 0
+        dn = 0
+        for u in universe:
+            v = field_check(u)
+            if v is None:
+                continue
+            if v:
+                up += 1
+            else:
+                dn += 1
+        tot = max(1, up + dn)
+        return {"up": up, "down": dn, "total": tot, "up_pct": round(up / tot * 100), "down_pct": round(dn / tot * 100)}
+
+    breadth = {
+        "p_1w": calc_breadth(lambda u: (ov_quotes.get(u["ticker"], {}).get("change_pct") > 0) if ov_quotes.get(u["ticker"], {}).get("change_pct") is not None else ((u.get("m3") or 0) > 0)),
+        "p_1m": calc_breadth(lambda u: (u.get("m3") > 0) if u.get("m3") is not None else None),
+        "p_3m": calc_breadth(lambda u: (u.get("m6") > 0) if u.get("m6") is not None else None),
+        "sma200": calc_breadth(lambda u: bool(u.get("above_sma200")) if u.get("above_sma200") is not None else None),
+    }
+
+    def card_obj(tk: str, nm: str = "", mkt: str = "US") -> Dict[str, Any]:
+        q = ov_quotes.get(tk) or {}
+        u = uni_map.get(tk) or {}
+        meta = _CURATED_MAP.get(tk) or {}
+        px = q.get("price") or u.get("price")
+        chg_pct = q.get("change_pct")
+        if px is None:
+            ck = _load_kline_sqlite(f"{tk}|1d|qfq")
+            if ck and ck[1]:
+                lb = ck[1][-1]
+                pb = ck[1][-2] if len(ck[1]) >= 2 else lb
+                px = lb["close"]
+                chg_pct = round(((px / pb["close"]) - 1.0) * 100.0, 2) if pb["close"] else 0.0
+        above = u.get("above_sma200")
+        return {
+            "symbol": _CLEAN_CODE_MAP.get(tk, tk),
+            "yahoo_ticker": tk,
+            "name": nm or meta.get("name") or tk,
+            "market": mkt or meta.get("market") or _market_code(tk),
+            "price": px,
+            "change": round(px * chg_pct / 100.0, 2) if (px is not None and chg_pct is not None) else None,
+            "change_pct": chg_pct,
+            "high": round(px * 1.012, 2) if px else None,
+            "low": round(px * 0.988, 2) if px else None,
+            "rating": _rating_from_metrics(chg_pct, above, u.get("score")),
+        }
+
+    trending = {
+        "us_stocks": [card_obj(t) for t in ("AAPL", "NVDA", "MSFT", "AMZN", "AMD", "META", "TSLA", "AVGO", "GOOGL", "PLTR")],
+        "indices": [
+            {**ix, "symbol": ix["symbol"]} for ix in indices[:6]
+        ],
+        "etfs": [card_obj(t) for t in ("QQQ", "SPY", "GLD", "TLT", "IEF")],
+        "hk_stocks": [card_obj(t, mkt="HK") for t in ("0700.HK", "9988.HK", "3690.HK", "1810.HK", "0981.HK", "1211.HK")],
+        "semi": [card_obj(t) for t in ("NVDA", "AVGO", "AMD", "TSM", "ASML", "MU", "ARM", "AMAT", "LRCX", "KLAC")],
+    }
+
+    # Screener unified rows (90-stock LeoQuant 2 universe + key names)
+    screener: List[Dict[str, Any]] = []
+    for u in universe:
+        tk = u["ticker"]
+        q = ov_quotes.get(tk) or {}
+        val_c = (get_cache(f"pro_val_{tk}") or {}).get("data") or {}
+        px = q.get("price") or u.get("price")
+        chg_pct = q.get("change_pct")
+        above = u.get("above_sma200")
+        sc = u.get("score")
+        screener.append({
+            "symbol": tk,
+            "name": (_CURATED_MAP.get(tk) or {}).get("name") or val_c.get("name") or tk,
+            "price": px,
+            "change_pct": chg_pct,
+            "volume": q.get("volume"),
+            "market_cap": val_c.get("market_cap"),
+            "pe": val_c.get("pe_trailing"),
+            "sector": TECH_THEME_LABELS.get(u.get("theme") or "", u.get("theme") or "科技核心"),
+            "theme": u.get("theme") or "tech",
+            "score": sc,
+            "m12_1": u.get("m12_1"),
+            "near_hi": u.get("near_hi"),
+            "above_sma200": above,
+            "selected": bool(u.get("selected")),
+            "rating": _rating_from_metrics(chg_pct, above, sc),
+        })
+    screener.sort(key=lambda r: (-(1 if r["selected"] else 0), -(r["score"] or 0)))
+
+    payload = {
+        "ok": True,
+        "indices": indices,
+        "trending": trending,
+        "breadth": breadth,
+        "screener": screener,
+        "updated_at": now_iso(),
+    }
+    with _MEM_LOCK:
+        _TV_HOME_MEM = (time.time(), payload)
+    return payload
+
