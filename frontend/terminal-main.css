@@ -1,0 +1,1242 @@
+/* ============================================================================
+   LEO PULSE — Bloomberg Business Trader Terminal Skin (Main Page ONLY)
+   Strictly scoped to .terminal-main-page & .terminal-drawer.
+   ZERO global overrides · ZERO impact on #heroStage or any other route.
+   Design System: Impeccable (Operate Mode) × Hallmark Quiet-Dark Obsidian
+   ============================================================================ */
+
+.terminal-main-page,
+.terminal-drawer {
+  --bt-bg: #0A0B0E;
+  --bt-surface: #101217;
+  --bt-surface-2: #151820;
+  --bt-surface-hover: #1B1F29;
+  --bt-console-bg: #07080B;
+  --bt-hairline: #232732;
+  --bt-hairline-strong: #343A49;
+  --bt-amber: #FF9900;
+  --bt-amber-hover: #FFA928;
+  --bt-amber-dim: rgba(255, 153, 0, 0.14);
+  --bt-blue: #58A6FF;
+  --bt-text: #F1F3F5;
+  --bt-text-2: #C2C9D6;
+  --bt-muted: #939DAC;
+  --bt-up: #16C784;
+  --bt-down: #F04438;
+  --bt-sans: "IBM Plex Sans", "Noto Sans HK", "Inter", system-ui, -apple-system, sans-serif;
+  --bt-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Remap workstation CSS custom properties strictly inside scope */
+  --bg: var(--bt-bg);
+  --bg-card: var(--bt-surface);
+  --bg-card-hover: var(--bt-surface-hover);
+  --border: var(--bt-hairline);
+  --border-strong: var(--bt-hairline-strong);
+  --text: var(--bt-text);
+  --muted: var(--bt-text-2);
+  --dim: var(--bt-muted);
+  --accent-orange: var(--bt-amber);
+  --accent-cyan: var(--bt-blue);
+  --up: #16C784;
+  --down: #F04438;
+}
+
+body.scheme-hk .terminal-main-page,
+body.scheme-hk .terminal-drawer {
+  --bt-up: #F04438;
+  --bt-down: #16C784;
+  --up: #F04438;
+  --down: #16C784;
+}
+
+/* ----------------------------------------------------------------------------
+   Base Surface (Quiet Obsidian — Zero AI Blue-Purple Radial Gradients)
+   ---------------------------------------------------------------------------- */
+.terminal-main-page {
+  background: var(--bt-bg);
+  color: var(--bt-text);
+  font-family: var(--bt-sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.terminal-main-page *,
+.terminal-main-page *::before,
+.terminal-main-page *::after,
+.terminal-drawer *,
+.terminal-drawer *::before,
+.terminal-drawer *::after {
+  box-shadow: none !important;
+}
+
+/* Mandatory Tabular Numerals for every price, PnL, weight, timestamp, ticker */
+.terminal-main-page .mono,
+.terminal-main-page .num,
+.terminal-main-page td.num,
+.terminal-main-page th.num,
+.terminal-main-page .ol-m strong,
+.terminal-main-page .wk-val,
+.terminal-main-page .wk-sub,
+.terminal-main-page .qkpi-val,
+.terminal-main-page .bc-px,
+.terminal-main-page .bc-chg,
+.terminal-main-page .st-chg,
+.terminal-main-page .ot-time,
+.terminal-main-page .qp-timer,
+.terminal-main-page .mcnt,
+.terminal-drawer .mono,
+.terminal-drawer .kline-px,
+.terminal-drawer .kline-chg {
+  font-family: var(--bt-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Crisp static live indicator square — zero neon halo, zero decorative pulse */
+.terminal-main-page .pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--bt-up);
+  animation: none !important;
+  flex-shrink: 0;
+}
+
+/* ----------------------------------------------------------------------------
+   Compact Bloomberg Command Bar (#stickyNav)
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .sticky-nav {
+  background: #0D0F14;
+  border-bottom: 1px solid var(--bt-hairline-strong);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.terminal-main-page .sticky-nav-inner {
+  max-width: 1440px;
+  min-height: 46px;
+  padding: 0 20px;
+  gap: 12px;
+}
+
+.terminal-main-page .snav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--bt-text);
+  padding-right: 14px;
+  border-right: 1px solid var(--bt-hairline);
+}
+
+.terminal-main-page .bt-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  background: var(--bt-amber);
+  color: #0A0B0E;
+  font-family: var(--bt-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border-radius: 2px;
+}
+
+.terminal-main-page .bt-brand-text {
+  font-family: var(--bt-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .bt-brand-sub {
+  font-style: normal;
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bt-muted);
+  margin-left: 5px;
+  letter-spacing: 0.1em;
+}
+
+.terminal-main-page .snav-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.terminal-main-page .snav-tab {
+  position: relative;
+  padding: 13px 14px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--bt-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.terminal-main-page .snav-tab:hover {
+  color: var(--bt-text);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: transparent;
+}
+
+.terminal-main-page .snav-tab.active {
+  color: var(--bt-amber);
+  background: transparent;
+  border-bottom-color: var(--bt-amber);
+}
+
+.terminal-main-page .snav-right {
+  gap: 6px;
+}
+
+.terminal-main-page .sched-pill {
+  padding: 4px 9px;
+  border-radius: 2px;
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bt-text-2);
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline);
+}
+
+/* ----------------------------------------------------------------------------
+   Container, Section Headers & Flat Hairline Panels
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .workspace-container {
+  max-width: 1440px;
+  padding: 14px 20px 38px;
+  gap: 20px;
+}
+
+.terminal-main-page .ws-section {
+  scroll-margin-top: 58px;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bt-hairline);
+}
+
+.terminal-main-page .section-head {
+  align-items: flex-end;
+  gap: 12px;
+  padding-bottom: 2px;
+}
+
+.terminal-main-page .section-eyebrow {
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--bt-amber);
+  margin-bottom: 3px;
+}
+
+.terminal-main-page .section-title {
+  font-family: var(--bt-sans);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--bt-text);
+  line-height: 1.25;
+}
+
+.terminal-main-page .section-sub {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--bt-muted);
+  max-width: 780px;
+  line-height: 1.45;
+}
+
+.terminal-main-page .meta-hint {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+/* Flatten every card to sharp Bloomberg hairline panel */
+.terminal-main-page .glass-card {
+  background: var(--bt-surface);
+  border: 1px solid var(--bt-hairline);
+  border-radius: 2px;
+  padding: 14px 16px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.terminal-main-page .card-head {
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--bt-hairline);
+}
+
+.terminal-main-page .card-head h3 {
+  font-family: var(--bt-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .mini-label {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+/* ----------------------------------------------------------------------------
+   Buttons, Controls & Badges (Sharp 2px · Zero Glow · WCAG AA+)
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .btn-glass,
+.terminal-main-page .btn-accent,
+.terminal-main-page .btn-primary-glow,
+.terminal-main-page .mini-pill-btn,
+.terminal-drawer .btn-glass,
+.terminal-drawer .btn-accent {
+  border-radius: 2px;
+  font-family: var(--bt-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  letter-spacing: 0.015em;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.terminal-main-page .btn-sm {
+  padding: 4px 9px;
+  font-size: 11.5px;
+}
+
+.terminal-main-page .btn-glass,
+.terminal-main-page .mini-pill-btn,
+.terminal-drawer .btn-glass {
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline-strong);
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .btn-glass:hover,
+.terminal-main-page .mini-pill-btn:hover,
+.terminal-drawer .btn-glass:hover {
+  background: var(--bt-surface-hover);
+  border-color: var(--bt-amber);
+  color: var(--bt-text);
+}
+
+.terminal-main-page .btn-accent,
+.terminal-drawer .btn-accent {
+  background: var(--bt-amber-dim);
+  border: 1px solid rgba(255, 153, 0, 0.55);
+  color: #FFCA7A;
+}
+
+.terminal-main-page .btn-accent:hover,
+.terminal-drawer .btn-accent:hover {
+  background: rgba(255, 153, 0, 0.24);
+  border-color: var(--bt-amber);
+  color: #FFFFFF;
+}
+
+/* Signature Bloomberg Solid Amber Execution Key — AAA Contrast (#0A0B0E on #FF9900) */
+.terminal-main-page .btn-primary-glow {
+  background: var(--bt-amber);
+  border: 1px solid var(--bt-amber);
+  color: #0A0B0E;
+  font-family: var(--bt-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 7px 14px;
+  text-transform: uppercase;
+}
+
+.terminal-main-page .btn-primary-glow:hover {
+  background: var(--bt-amber-hover);
+  border-color: var(--bt-amber-hover);
+  transform: none;
+}
+
+.terminal-main-page .btn-primary-glow:disabled {
+  background: #66420C;
+  border-color: #66420C;
+  color: #D4B483;
+}
+
+.terminal-main-page .ctrl-input {
+  background: var(--bt-console-bg);
+  border: 1px solid var(--bt-hairline-strong);
+  border-radius: 2px;
+  color: var(--bt-text);
+  font-size: 12px;
+  padding: 6px 9px;
+}
+
+.terminal-main-page .ctrl-input:focus {
+  outline: none;
+  border-color: var(--bt-amber);
+}
+
+.terminal-main-page .pill-blue,
+.terminal-main-page .pill-warm,
+.terminal-main-page .pill-warn,
+.terminal-main-page .badge-ok,
+.terminal-main-page .badge-selected,
+.terminal-main-page .badge-veto,
+.terminal-main-page .badge-below {
+  border-radius: 2px;
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  letter-spacing: 0.03em;
+}
+
+.terminal-main-page .pill-blue {
+  background: rgba(88, 166, 255, 0.12);
+  border: 1px solid rgba(88, 166, 255, 0.35);
+  color: #8FC4FF;
+}
+
+.terminal-main-page .pill-warm {
+  background: var(--bt-amber-dim);
+  border: 1px solid rgba(255, 153, 0, 0.42);
+  color: #FFCA7A;
+}
+
+.terminal-main-page .badge-ok {
+  background: rgba(22, 199, 132, 0.12);
+  border: 1px solid rgba(22, 199, 132, 0.4);
+  color: #5CE4AC;
+}
+
+.terminal-main-page .badge-selected {
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline-strong);
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .badge-veto {
+  background: rgba(240, 68, 56, 0.14);
+  border: 1px solid rgba(240, 68, 56, 0.45);
+  color: #FF8E85;
+}
+
+.terminal-main-page .badge-below {
+  background: rgba(147, 157, 172, 0.14);
+  border: 1px solid rgba(147, 157, 172, 0.35);
+  color: var(--bt-text-2);
+}
+
+/* ----------------------------------------------------------------------------
+   Top Strips: Buffett Desk & Futu OpenD Ticker Strip (Fix side-tab!)
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .buffett-strip {
+  border-radius: 2px;
+  border: 1px solid var(--bt-hairline);
+  border-left: 1px solid var(--bt-hairline); /* eliminate rounded side-tab */
+  background: #0E1015;
+  padding: 10px 14px;
+}
+
+.terminal-main-page .bs-badge {
+  background: var(--bt-amber);
+  color: #0A0B0E;
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 2px;
+  letter-spacing: 0.06em;
+}
+
+.terminal-main-page .bs-text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .bs-text span {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.terminal-main-page .opend-live-strip {
+  border-radius: 2px;
+  border: 1px solid var(--bt-hairline);
+  border-left: 1px solid var(--bt-hairline); /* eliminate rounded side-tab */
+  background: #0E1015;
+  padding: 10px 14px;
+  gap: 8px;
+}
+
+.terminal-main-page .ol-title-wrap strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .ol-sync {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.terminal-main-page .ol-metrics {
+  gap: 0;
+  border-top: 1px solid var(--bt-hairline);
+  padding-top: 9px;
+}
+
+.terminal-main-page .ol-m {
+  padding-right: 18px;
+  margin-right: 18px;
+  border-right: 1px solid var(--bt-hairline);
+}
+
+.terminal-main-page .ol-m span {
+  font-size: 11px;
+  color: var(--bt-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.terminal-main-page .ol-m strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .ol-chip {
+  border-radius: 2px;
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline);
+  font-family: var(--bt-mono);
+  font-size: 11.5px;
+  padding: 3px 8px;
+}
+
+.terminal-main-page .ol-chip:hover {
+  border-color: var(--bt-amber);
+}
+
+.terminal-main-page .ol-w {
+  font-size: 11px;
+  color: var(--bt-muted);
+}
+
+/* ----------------------------------------------------------------------------
+   Module 01: OpenD Multi-Market News (High-Density Scannable Terminal)
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .opend-filter-shell {
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+.terminal-main-page .opend-market-tabs {
+  gap: 4px;
+  border-bottom: 1px solid var(--bt-hairline);
+  padding-bottom: 8px;
+}
+
+.terminal-main-page .opend-mtab {
+  border-radius: 2px;
+  border: 1px solid var(--bt-hairline);
+  background: var(--bt-surface-2);
+  color: var(--bt-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  gap: 6px;
+}
+
+.terminal-main-page .opend-mtab .bt-code {
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bt-blue);
+}
+
+.terminal-main-page .opend-mtab.active {
+  background: var(--bt-amber-dim);
+  border-color: var(--bt-amber);
+  color: #FFFFFF;
+}
+
+.terminal-main-page .opend-mtab.active .bt-code {
+  color: var(--bt-amber);
+}
+
+.terminal-main-page .mcnt {
+  font-size: 11px;
+  color: var(--bt-muted);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0 5px;
+  border-radius: 2px;
+}
+
+.terminal-main-page .chip {
+  border-radius: 2px;
+  border: 1px solid var(--bt-hairline);
+  background: transparent;
+  color: var(--bt-text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 9px;
+}
+
+.terminal-main-page .chip:hover {
+  border-color: var(--bt-hairline-strong);
+  color: var(--bt-text);
+}
+
+.terminal-main-page .chip.active {
+  background: var(--bt-surface-hover);
+  border-color: var(--bt-amber);
+  color: #FFCA7A;
+}
+
+.terminal-main-page .opend-layout {
+  gap: 12px;
+}
+
+.terminal-main-page .opend-sidebar {
+  gap: 12px;
+}
+
+.terminal-main-page .opend-timeline {
+  gap: 0;
+}
+
+.terminal-main-page .ot-item,
+.terminal-main-page .opend-item,
+.terminal-main-page .news-row {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--bt-hairline);
+  background: transparent;
+  padding: 9px 6px;
+}
+
+.terminal-main-page .ot-item:hover,
+.terminal-main-page .opend-item:hover {
+  background: var(--bt-surface-hover);
+  transform: none;
+}
+
+.terminal-main-page .ot-time,
+.terminal-main-page .opend-time {
+  font-family: var(--bt-mono);
+  font-size: 11.5px;
+  color: var(--bt-amber);
+}
+
+.terminal-main-page .ot-title,
+.terminal-main-page .opend-title {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .ot-summary,
+.terminal-main-page .opend-summary,
+.terminal-main-page .ot-meta,
+.terminal-main-page .opend-meta,
+.terminal-main-page .opend-src,
+.terminal-main-page .mkt-badge {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.terminal-main-page .ot-item *,
+.terminal-main-page .opend-timeline *,
+.terminal-main-page .top5-list *,
+.terminal-main-page .mainline-card * {
+  border-radius: 2px;
+}
+
+.terminal-main-page .top5-list li {
+  border-bottom: 1px solid var(--bt-hairline);
+  padding: 8px 0;
+  font-size: 12.5px;
+}
+
+.terminal-main-page .tb-bar,
+.terminal-main-page .tb-fill {
+  border-radius: 0;
+}
+
+.terminal-main-page .tb-label,
+.terminal-main-page .tb-count,
+.terminal-main-page .tchip {
+  font-size: 11.5px;
+}
+
+.terminal-main-page .tchip {
+  border-radius: 2px;
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline);
+  font-family: var(--bt-mono);
+}
+
+/* ----------------------------------------------------------------------------
+   Module 02: Market Benchmarks, Sector Heatmap & Watchlist (Flat 1px Grid)
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .bench-grid {
+  gap: 0;
+  border: 1px solid var(--bt-hairline);
+  background: var(--bt-hairline);
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+}
+
+.terminal-main-page .bench-card {
+  border: 0;
+  border-radius: 0;
+  background: var(--bt-surface);
+  padding: 11px 12px;
+  gap: 3px;
+}
+
+.terminal-main-page .bench-card:hover {
+  transform: none;
+  background: var(--bt-surface-hover);
+}
+
+.terminal-main-page .bc-sym {
+  font-family: var(--bt-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bt-amber);
+}
+
+.terminal-main-page .bc-label,
+.terminal-main-page .bc-note {
+  font-size: 11px;
+  color: var(--bt-muted);
+}
+
+.terminal-main-page .bc-px {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .bc-chg {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.terminal-main-page .market-split-grid {
+  gap: 12px;
+}
+
+.terminal-main-page .sector-grid {
+  gap: 6px;
+}
+
+.terminal-main-page .sector-tile {
+  border-radius: 2px;
+  padding: 10px 12px;
+}
+
+.terminal-main-page .sector-tile:hover {
+  transform: none;
+  border-color: var(--bt-amber);
+}
+
+.terminal-main-page .st-name { font-size: 12px; color: #FFFFFF; font-weight: 700; }
+.terminal-main-page .st-chg { font-size: 16px; color: #FFFFFF; font-weight: 700; }
+.terminal-main-page .st-sub { font-size: 11px; color: rgba(255, 255, 255, 0.92); }
+
+.terminal-main-page .watch-row {
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--bt-hairline);
+  padding: 8px 6px;
+}
+
+.terminal-main-page .watch-row:hover {
+  background: var(--bt-surface-hover);
+  border-color: var(--bt-hairline);
+}
+
+.terminal-main-page .wr-tk {
+  font-family: var(--bt-mono);
+  font-size: 12.5px;
+}
+
+.terminal-main-page .wr-name {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+/* ----------------------------------------------------------------------------
+   Module 03: LeoQuant 2 — Upgraded Bloomberg Live Execution Console
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .quant-pipeline {
+  margin-bottom: 0;
+  padding: 12px 14px;
+  background: #0C0E13;
+  border: 1px solid var(--bt-hairline-strong);
+}
+
+.terminal-main-page .qp-head {
+  margin-bottom: 10px;
+}
+
+.terminal-main-page .qp-title {
+  font-family: var(--bt-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--bt-amber);
+}
+
+.terminal-main-page .qp-timer {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bt-text-2);
+  padding: 2px 8px;
+  border: 1px solid var(--bt-hairline);
+  background: var(--bt-console-bg);
+}
+
+.terminal-main-page .qp-steps {
+  gap: 0;
+  border: 1px solid var(--bt-hairline);
+  background: var(--bt-hairline);
+}
+
+.terminal-main-page .qp-step {
+  border: 0;
+  border-radius: 0;
+  border-top: 2px solid transparent;
+  background: #0E1117;
+  padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bt-muted);
+}
+
+.terminal-main-page .qp-dot {
+  width: 22px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline-strong);
+  color: var(--bt-text-2);
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.terminal-main-page .qp-step.active {
+  color: #FFFFFF;
+  background: rgba(255, 153, 0, 0.09);
+  border-top-color: var(--bt-amber);
+}
+
+.terminal-main-page .qp-step.active .qp-dot {
+  background: var(--bt-amber);
+  border-color: var(--bt-amber);
+  color: #0A0B0E;
+  animation: btStepBlink 0.9s steps(2) infinite;
+}
+
+.terminal-main-page .qp-step.done {
+  color: var(--bt-text);
+  background: rgba(22, 199, 132, 0.06);
+  border-top-color: var(--bt-up);
+}
+
+.terminal-main-page .qp-step.done .qp-dot {
+  background: var(--bt-up);
+  border-color: var(--bt-up);
+  color: #0A0B0E;
+}
+
+@keyframes btStepBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Wallet & Regime KPIs — Flat Hairline Grid Cells */
+.terminal-main-page .wallet-panel {
+  margin-bottom: 0;
+}
+
+.terminal-main-page .wallet-kpi-row {
+  gap: 0;
+  border: 1px solid var(--bt-hairline);
+  background: var(--bt-hairline);
+  margin-top: 10px;
+}
+
+.terminal-main-page .wk-box {
+  border: 0;
+  border-radius: 0;
+  background: var(--bt-surface-2);
+  padding: 11px 13px;
+}
+
+.terminal-main-page .wk-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .wk-sub {
+  font-size: 11.5px;
+}
+
+.terminal-main-page .wp-chip {
+  border-radius: 2px;
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline);
+  font-size: 11.5px;
+  padding: 4px 8px;
+}
+
+.terminal-main-page .wp-chip:hover {
+  border-color: var(--bt-amber);
+}
+
+.terminal-main-page .quant-kpi-grid {
+  gap: 0;
+  border: 1px solid var(--bt-hairline);
+  background: var(--bt-hairline);
+}
+
+.terminal-main-page .qkpi-card {
+  border: 0;
+  border-radius: 0;
+  background: var(--bt-surface);
+  padding: 12px 14px;
+}
+
+.terminal-main-page .qkpi-label {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.terminal-main-page .qkpi-val {
+  font-size: 21px;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .qkpi-val.val-accent {
+  color: var(--bt-amber);
+}
+
+.terminal-main-page .qkpi-sub {
+  font-size: 11.5px;
+}
+
+.terminal-main-page .gross-bar-track {
+  height: 5px;
+  border-radius: 0;
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline);
+}
+
+.terminal-main-page .gross-bar-fill {
+  border-radius: 0;
+  background: var(--bt-amber);
+}
+
+/* Params + Live Quant Execution Console */
+.terminal-main-page .quant-ctrl-grid {
+  gap: 12px;
+}
+
+.terminal-main-page .param-field {
+  font-size: 11.5px;
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .status-badge {
+  border-radius: 2px;
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  text-transform: uppercase;
+}
+
+.terminal-main-page .status-idle {
+  background: var(--bt-surface-2);
+  border: 1px solid var(--bt-hairline-strong);
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .status-running {
+  background: var(--bt-amber-dim);
+  border: 1px solid var(--bt-amber);
+  color: #FFCA7A;
+}
+
+.terminal-main-page .status-completed {
+  background: rgba(22, 199, 132, 0.14);
+  border: 1px solid var(--bt-up);
+  color: #5CE4AC;
+}
+
+.terminal-main-page .status-failed {
+  background: rgba(240, 68, 56, 0.16);
+  border: 1px solid var(--bt-down);
+  color: #FF8E85;
+}
+
+.terminal-main-page .progress-track {
+  height: 3px;
+  border-radius: 0;
+  background: var(--bt-surface-2);
+}
+
+.terminal-main-page .progress-bar-indeterminate {
+  background: var(--bt-amber);
+}
+
+.terminal-main-page .console-log {
+  background: var(--bt-console-bg);
+  border: 1px solid var(--bt-hairline-strong);
+  border-radius: 2px;
+  color: #CBD5E1;
+  font-family: var(--bt-mono);
+  font-size: 12px;
+  line-height: 1.62;
+  height: 168px;
+  max-height: 220px;
+  padding: 11px 13px;
+}
+
+.terminal-main-page .log-line { color: #B8C0CC; padding: 1px 0; }
+.terminal-main-page .log-sys  { color: #FFCA7A; }
+.terminal-main-page .log-code { color: #7CC4FA; }
+.terminal-main-page .log-info { color: #8FC4FF; }
+.terminal-main-page .log-ok   { color: #5CE4AC; font-weight: 600; }
+.terminal-main-page .log-gold { color: #FFD166; font-weight: 600; }
+.terminal-main-page .log-err  { color: #FF8E85; font-weight: 600; }
+
+.terminal-main-page .bt-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  vertical-align: -2px;
+  margin-left: 4px;
+  background: var(--bt-amber);
+  animation: btCursorBlink 0.9s steps(1) infinite;
+}
+
+@keyframes btCursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.terminal-main-page .subtab {
+  border-radius: 2px;
+  border: 1px solid var(--bt-hairline);
+  background: var(--bt-surface-2);
+  color: var(--bt-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+}
+
+.terminal-main-page .subtab.active {
+  background: var(--bt-amber-dim);
+  border-color: var(--bt-amber);
+  color: #FFCA7A;
+}
+
+/* ----------------------------------------------------------------------------
+   Module 04: Bloomberg Data Tables & Screener
+   ---------------------------------------------------------------------------- */
+.terminal-main-page .presets-bar {
+  padding: 9px 14px;
+}
+
+.terminal-main-page .screener-filters {
+  padding: 12px 14px;
+}
+
+.terminal-main-page .sf-item {
+  font-size: 11.5px;
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .sf-item input[type="range"] {
+  accent-color: var(--bt-amber);
+}
+
+.terminal-main-page .toggle-check {
+  font-size: 12px;
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .toggle-check input[type="checkbox"] {
+  accent-color: var(--bt-amber);
+}
+
+.terminal-main-page .table-card {
+  padding: 0;
+}
+
+.terminal-main-page .data-table th {
+  background: #0D0F14;
+  border-bottom: 1px solid var(--bt-hairline-strong);
+  color: var(--bt-muted);
+  font-family: var(--bt-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 8px 9px;
+}
+
+.terminal-main-page .data-table td {
+  border-bottom: 1px solid var(--bt-hairline);
+  font-size: 12px;
+  padding: 7px 9px;
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .data-table tbody tr:nth-child(even) {
+  background: #12151C;
+}
+
+.terminal-main-page .data-table tbody tr:hover {
+  background: var(--bt-surface-hover);
+}
+
+.terminal-main-page .tk-cell {
+  font-family: var(--bt-mono);
+  font-weight: 700;
+  color: var(--bt-amber);
+}
+
+.terminal-main-page .val-up { color: var(--bt-up); }
+.terminal-main-page .val-down { color: var(--bt-down); }
+
+.terminal-main-page .audit-details {
+  padding: 0;
+}
+
+.terminal-main-page .audit-summary {
+  padding: 12px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bt-text);
+}
+
+.terminal-main-page .ws-footer {
+  border-top: 1px solid var(--bt-hairline);
+  padding-top: 14px;
+  font-size: 12px;
+  color: var(--bt-muted);
+}
+
+.terminal-main-page .footer-jpm-links a {
+  color: var(--bt-text-2);
+}
+
+.terminal-main-page .footer-jpm-links a:hover {
+  color: var(--bt-amber);
+}
+
+/* ----------------------------------------------------------------------------
+   K-Line Drawer (.terminal-drawer)
+   ---------------------------------------------------------------------------- */
+.terminal-drawer {
+  background: #0D0F14;
+  border-left: 1px solid var(--bt-hairline-strong);
+  backdrop-filter: none;
+  font-family: var(--bt-sans);
+}
+
+.terminal-drawer .chip,
+.terminal-drawer .kline-chart-box,
+.terminal-drawer .kline-stat-card {
+  border-radius: 2px;
+  border-color: var(--bt-hairline);
+}
+
+.terminal-drawer .chip.active {
+  border-color: var(--bt-amber);
+  background: var(--bt-amber-dim);
+  color: #FFCA7A;
+}
+
+/* Ensure crisp mobile responsiveness without horizontal overflow */
+@media (max-width: 960px) {
+  .terminal-main-page .qp-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .terminal-main-page .wallet-kpi-row,
+  .terminal-main-page .quant-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .terminal-main-page .sticky-nav-inner {
+    padding: 6px 12px;
+    gap: 6px;
+  }
+  .terminal-main-page .snav-brand {
+    border-right: 0;
+    padding-right: 0;
+  }
+  .terminal-main-page .snav-tab {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .terminal-main-page .ol-m {
+    padding-right: 12px;
+    margin-right: 12px;
+    border-right: 0;
+  }
+  .terminal-main-page .workspace-container {
+    padding: 12px 12px 28px;
+    gap: 16px;
+  }
+  .terminal-main-page .qp-steps {
+    grid-template-columns: 1fr;
+  }
+  .terminal-main-page .wallet-kpi-row,
+  .terminal-main-page .quant-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .terminal-main-page .bench-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .terminal-main-page .buffett-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .terminal-main-page .bs-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+  .terminal-main-page .bs-text {
+    width: 100%;
+  }
+  .terminal-main-page .bs-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

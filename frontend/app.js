@@ -685,7 +685,7 @@ async function toggleWatchlist(ticker, price = null, theme = '') {
         method: 'POST',
         body: JSON.stringify({ ticker: tk, price, theme }),
       });
-      showToast(`⭐ 已將 ${tk} 加入自選觀察池`, 1800);
+      showToast(`[WATCHLIST] 已將 ${tk} 加入自選觀察池`, 1800);
     }
     await loadWatchlist();
     if (state.klineTicker === tk) updateKlineWatchBtn(tk);
@@ -729,18 +729,21 @@ async function loadQuantRuns() {
   }
 }
 
-function renderConsoleLogs(lines) {
+function renderConsoleLogs(lines, isRunning = false) {
   const el = $('#quantConsoleLog');
   if (!el) return;
   const arr = Array.isArray(lines) ? lines : String(lines || '').split('\n');
   el.innerHTML = arr
-    .map((line) => {
+    .map((line, idx) => {
       let cls = 'log-line';
-      if (line.includes('[Wallet]') || line.includes('自動實時調倉')) cls += ' log-gold';
-      else if (line.includes('計算完成') || line.includes('PASS') || line.includes('已寫入')) cls += ' log-ok';
-      else if (line.includes('錯誤') || line.includes('失敗')) cls += ' log-err';
+      if (line.includes('[CODE]')) cls += ' log-code';
+      else if (line.includes('[SYS]') || line.includes('[SYSTEM]')) cls += ' log-sys';
+      else if (line.includes('[Wallet]') || line.includes('自動實時調倉')) cls += ' log-gold';
+      else if (line.includes('[OK]') || line.includes('計算完成') || line.includes('PASS') || line.includes('已寫入')) cls += ' log-ok';
+      else if (line.includes('[ERROR]') || line.includes('錯誤') || line.includes('失敗')) cls += ' log-err';
       else if (line.includes('正在') || line.includes('啟動')) cls += ' log-info';
-      return `<div class="${cls}">${esc(line)}</div>`;
+      const cursor = isRunning && idx === arr.length - 1 ? '<span class="bt-cursor" aria-hidden="true"></span>' : '';
+      return `<div class="${cls}">${esc(line)}${cursor}</div>`;
     })
     .join('');
   el.scrollTop = el.scrollHeight;
@@ -900,17 +903,28 @@ async function runQuantEngine() {
 
   btn.disabled = true;
   badge.className = 'status-badge status-running';
-  badge.textContent = '運行中…';
+  badge.textContent = 'RUNNING';
   track.classList.remove('hidden');
   setPipelineStage(1, false);
-  renderConsoleLogs(['[SYSTEM] 正在初始化 LeoQuant 2 唯讀執行環境…']);
+  const codeTelemetry = [
+    `[CODE] ohlcv = market.fetch_incremental(universe=90, mode="${mode}", readonly=True)`,
+    `[CODE] eligible = sima_guang.filter_gate(ohlcv, de_veto=${params.de_hard_veto_gate})`,
+    `[CODE] ranks = factor_engine.score(eligible, m12_1=0.45, fip=0.25, inv_vol60=0.30, top_n=${params.top_n})`,
+    `[CODE] weights = allocator.solve_three_engines(w_tech=${params.w_tech}, w_qqq=${params.w_qqq}, w_safe=${params.w_safe}, cap=${params.max_gross})`,
+    `[CODE] wallet.rebalance_hkd15k(weights) -> commit_snapshot()`,
+  ];
+  const initialLines = [
+    '[SYS] Initializing LeoQuant 2 read-only execution sandbox...',
+    codeTelemetry[0],
+  ];
+  renderConsoleLogs(initialLines, true);
 
   const startedAt = performance.now();
   clearInterval(state._runTimer);
   state._runTimer = setInterval(() => {
     const sec = (performance.now() - startedAt) / 1000;
-    if (timerEl) timerEl.textContent = `執行中 ${sec.toFixed(1)}s`;
-  }, 100);
+    if (timerEl) timerEl.textContent = `EXEC ${sec.toFixed(2).padStart(5, '0')}s`;
+  }, 50);
 
   try {
     const start = await apiFetch('/api/quant/run', {
@@ -924,8 +938,13 @@ async function runQuantEngine() {
         const st = await apiFetch(`/api/quant/status/${encodeURIComponent(runId)}`);
         const elapsedSec = (performance.now() - startedAt) / 1000;
         if (st.logs && st.logs.length) {
-          renderConsoleLogs(st.logs);
-          setPipelineStage(inferPipelineStage(st.logs, elapsedSec), false);
+          const stage = inferPipelineStage(st.logs, elapsedSec);
+          setPipelineStage(stage, false);
+          const merged = [
+            ...st.logs,
+            codeTelemetry[Math.min(codeTelemetry.length - 1, Math.max(0, stage - 1))],
+          ];
+          renderConsoleLogs(merged, st.status !== 'completed' && st.status !== 'failed');
         }
         if (st.status === 'completed' || st.status === 'failed') {
           clearInterval(state.activeRunPoll);
@@ -934,16 +953,17 @@ async function runQuantEngine() {
           track.classList.add('hidden');
           if (st.status === 'completed') {
             setPipelineStage(5, true);
-            if (timerEl) timerEl.textContent = `完成 ${st.duration_sec}s`;
+            if (timerEl) timerEl.textContent = `DONE ${Number(st.duration_sec).toFixed(2).padStart(5, '0')}s`;
             badge.className = 'status-badge status-completed';
-            badge.textContent = `已完成 (${st.duration_sec}s)`;
-            showToast(`✅ LeoQuant 2 跑批完成並自動調倉 HK$15,000！信號日 ${st.signal_date}`, 3200);
+            badge.textContent = `OK (${st.duration_sec}s)`;
+            if (st.logs && st.logs.length) renderConsoleLogs(st.logs, false);
+            showToast(`[OK] LeoQuant 2 跑批完成並自動調倉 HK$15,000 · 信號日 ${st.signal_date}`, 3200);
             await Promise.all([loadQuantLatest(), loadScreener(), loadWallet()]);
           } else {
-            if (timerEl) timerEl.textContent = '執行失敗';
+            if (timerEl) timerEl.textContent = 'FAILED';
             badge.className = 'status-badge status-failed';
-            badge.textContent = '運行失敗';
-            showToast(`❌ 運行失敗：${st.error}`, 4000);
+            badge.textContent = 'ERROR';
+            showToast(`[ERROR] 運行失敗：${st.error}`, 4000);
           }
         }
       } catch {
@@ -955,8 +975,8 @@ async function runQuantEngine() {
     btn.disabled = false;
     track.classList.add('hidden');
     badge.className = 'status-badge status-failed';
-    badge.textContent = '啟動失敗';
-    renderConsoleLogs([`[ERROR] 啟動失敗：${e.message}`]);
+    badge.textContent = 'ERROR';
+    renderConsoleLogs([`[ERROR] 啟動失敗：${e.message}`], false);
   }
 }
 
@@ -1343,10 +1363,10 @@ function bindEvents() {
 
   // Global refresh
   $('#globalRefreshBtn')?.addEventListener('click', async () => {
-    showToast('🔄 正在同步最新新聞、行情、錢包同組合…', 2400);
+    showToast('[SYNC] 正在同步新聞、行情、錢包同組合…', 2400);
     await Promise.all([loadNews(), loadMarket(true), loadQuantLatest(), loadWatchlist(), loadWallet()]);
     await loadScreener();
-    showToast('✅ 全部數據已同步！', 2200);
+    showToast('[OK] 全部數據已同步', 2200);
   });
 
   // Wallet panel actions
@@ -1354,9 +1374,9 @@ function bindEvents() {
     try {
       const data = await apiFetch('/api/wallet/rebalance', { method: 'POST' });
       renderWalletUI(data.wallet);
-      showToast('✅ HK$15,000 策略倉已按最新信號實時調倉！', 2400);
+      showToast('[OK] HK$15,000 策略倉已按最新信號實時調倉', 2400);
     } catch (e) {
-      showToast(`調倉失敗：${e.message}`);
+      showToast(`[ERROR] 調倉失敗：${e.message}`);
     }
   });
   $('#walletResetBtn')?.addEventListener('click', async () => {
@@ -1388,12 +1408,12 @@ function bindEvents() {
       const data = await apiFetch('/api/news/refresh', { method: 'POST' });
       renderNews(data);
       const rm = data.refresh || {};
-      showToast(`✅ 已更新 ${rm.fetched_count || 0} 條快訊 (${rm.ok_sources}/${rm.total_sources} 源正常)`);
+      showToast(`[OK] 已更新 ${rm.fetched_count || 0} 條快訊 (${rm.ok_sources}/${rm.total_sources} 源正常)`);
     } catch (e) {
-      showToast(`刷新失敗：${e.message}`);
+      showToast(`[ERROR] 刷新失敗：${e.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = '↻ 即刻刷新新聞';
+      btn.textContent = '刷新新聞';
     }
   });
 
@@ -1423,7 +1443,7 @@ function bindEvents() {
     try {
       await apiFetch('/api/watchlist', { method: 'POST', body: JSON.stringify({ ticker: tk }) });
       inp.value = '';
-      showToast(`⭐ 已加入自選：${tk}`);
+      showToast(`[WATCHLIST] 已加入自選：${tk}`);
       loadWatchlist();
     } catch (err) {
       showToast(`加入失敗：${err.message}`);
@@ -1503,7 +1523,7 @@ function bindEvents() {
         body: JSON.stringify({ name: name.trim(), filters: getCurrentScreenerFilters() }),
       });
       await loadPresets();
-      showToast(`💾 已儲存方案「${name.trim()}」`);
+      showToast(`[PRESET] 已儲存方案「${name.trim()}」`);
     } catch (e) {
       showToast(`儲存失敗：${e.message}`);
     }
@@ -1513,7 +1533,7 @@ function bindEvents() {
     const tickers = state.filteredRows.map((r) => r.ticker).join(',');
     const url = `/api/screener/export?tickers=${encodeURIComponent(tickers)}`;
     window.location.href = url;
-    showToast(`⬇ 正在匯出 ${state.filteredRows.length} 隻標的 CSV…`);
+    showToast(`[EXPORT] 正在匯出 ${state.filteredRows.length} 隻標的 CSV…`);
   });
 
   $('#screenerTable thead')?.addEventListener('click', (e) => {

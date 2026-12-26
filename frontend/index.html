@@ -7,11 +7,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+HK:wght@400;500;700;900&family=Urbanist:wght@500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+HK:wght@400;500;700;900&family=Urbanist:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/terminal-main.css" />
 </head>
 <body class="scheme-us">
   <!-- visionOS 58px Glass Spatial Cursor (active over #heroStage on fine pointers) -->
@@ -198,19 +199,19 @@
   <!-- =================================================================== -->
   <!-- DEEP-SPACE QUANT WORKSTATION                                        -->
   <!-- =================================================================== -->
-  <main class="workspace" id="workspace">
-    <!-- Sticky Glass Sub-Navigation -->
+  <main class="workspace terminal-main-page" id="workspace">
+    <!-- Sticky Command Bar -->
     <nav class="sticky-nav" id="stickyNav" aria-label="投研工作台分區">
       <div class="sticky-nav-inner">
         <a href="#heroStage" class="snav-brand">
-          <span class="logo-disc-sm"></span>
-          <span>LEO PULSE</span>
+          <span class="bt-mark" aria-hidden="true">LP</span>
+          <span class="bt-brand-text">LEO PULSE <em class="bt-brand-sub">TERMINAL</em></span>
         </a>
         <div class="snav-tabs">
-          <a href="#sec-news" class="snav-tab active" data-sec="sec-news">📰 每日財經</a>
-          <a href="#sec-market" class="snav-tab" data-sec="sec-market">📊 大市與自選</a>
-          <a href="#sec-quant" class="snav-tab" data-sec="sec-quant">🚀 LeoQuant 2</a>
-          <a href="#sec-screener" class="snav-tab" data-sec="sec-screener">🔬 量化篩選器</a>
+          <a href="#sec-news" class="snav-tab active" data-sec="sec-news">每日財經</a>
+          <a href="#sec-market" class="snav-tab" data-sec="sec-market">大市與自選</a>
+          <a href="#sec-quant" class="snav-tab" data-sec="sec-quant">LeoQuant 2</a>
+          <a href="#sec-screener" class="snav-tab" data-sec="sec-screener">量化篩選器</a>
         </div>
         <div class="snav-right">
           <a href="/leo/portfolio" class="btn-glass btn-sm snav-jpm-link">實盤盈虧</a>
@@ -219,10 +220,10 @@
           <a href="/leo/news" class="btn-glass btn-sm snav-jpm-link">富途資訊</a>
           <span class="sched-pill" id="schedPill" title="後台定時排程狀態">
             <span class="pulse-dot"></span>
-            <span id="schedPillText">自動跑批：08:00</span>
+            <span id="schedPillText">自動跑批 08:00</span>
           </span>
           <button type="button" class="btn-glass btn-sm" id="schemeToggleBtn" title="切換美股／港A股漲跌顏色">綠升紅跌</button>
-          <button type="button" class="btn-glass btn-sm" id="globalRefreshBtn">↻ 同步數據</button>
+          <button type="button" class="btn-glass btn-sm" id="globalRefreshBtn">同步數據</button>
         </div>
       </div>
     </nav>
@@ -238,8 +239,8 @@
           </div>
         </div>
         <div class="bs-actions">
-          <button type="button" class="mini-pill-btn" id="bqNextBtn">↻ 換一句</button>
-          <a href="/leo/insights" class="btn-glass btn-sm">讀深度洞見 →</a>
+          <button type="button" class="mini-pill-btn" id="bqNextBtn">換一句</button>
+          <a href="/leo/insights" class="btn-glass btn-sm">深度洞見 →</a>
         </div>
       </aside>
 
@@ -252,8 +253,8 @@
             <span class="mono ol-sync" id="olSyncTs">同步中…</span>
           </div>
           <div class="ol-actions">
-            <button type="button" class="mini-pill-btn" id="olRefreshBtn">↻ 同步 OpenD</button>
-            <a href="/leo/portfolio" class="btn-glass btn-sm">完整實盤圖表 →</a>
+            <button type="button" class="mini-pill-btn" id="olRefreshBtn">同步 OpenD</button>
+            <a href="/leo/portfolio" class="btn-glass btn-sm">完整實盤 →</a>
           </div>
         </div>
         <div class="ol-metrics">
@@ -277,20 +278,20 @@
           </div>
           <div class="section-actions">
             <span class="meta-hint mono" id="newsRefreshInfo">上次更新：--</span>
-            <a href="/leo/news" class="btn-glass">富途零跳轉資訊頁 →</a>
-            <button type="button" class="btn-accent" id="refreshNewsBtn">↻ 即刻刷新新聞</button>
+            <a href="/leo/news" class="btn-glass">富途資訊中心 →</a>
+            <button type="button" class="btn-accent" id="refreshNewsBtn">刷新新聞</button>
           </div>
         </div>
 
         <!-- OpenD Region Market Tabs + Theme Filters -->
         <div class="opend-filter-shell glass-card">
           <div class="opend-market-tabs" id="newsMarketTabs">
-            <button type="button" class="opend-mtab active" data-market="all">全部市場 <span class="mono mcnt" id="mcnt_all">0</span></button>
-            <button type="button" class="opend-mtab" data-market="us_semi">🇺🇸 美股與半導體 <span class="mono mcnt" id="mcnt_us_semi">0</span></button>
-            <button type="button" class="opend-mtab" data-market="hk">🇭🇰 港股 <span class="mono mcnt" id="mcnt_hk">0</span></button>
-            <button type="button" class="opend-mtab" data-market="kr">🇰🇷 韓股 <span class="mono mcnt" id="mcnt_kr">0</span></button>
-            <button type="button" class="opend-mtab" data-market="global">🌍 全球宏觀 <span class="mono mcnt" id="mcnt_global">0</span></button>
-            <button type="button" class="opend-mtab" data-market="cn_a">🇨🇳 A股精選 <span class="mono mcnt" id="mcnt_cn_a">0</span></button>
+            <button type="button" class="opend-mtab active" data-market="all"><span class="bt-code">ALL</span> 全部市場 <span class="mono mcnt" id="mcnt_all">0</span></button>
+            <button type="button" class="opend-mtab" data-market="us_semi"><span class="bt-code">US/SEMI</span> 美股半導體 <span class="mono mcnt" id="mcnt_us_semi">0</span></button>
+            <button type="button" class="opend-mtab" data-market="hk"><span class="bt-code">HK</span> 港股 <span class="mono mcnt" id="mcnt_hk">0</span></button>
+            <button type="button" class="opend-mtab" data-market="kr"><span class="bt-code">KR</span> 韓股 <span class="mono mcnt" id="mcnt_kr">0</span></button>
+            <button type="button" class="opend-mtab" data-market="global"><span class="bt-code">GLOBAL</span> 全球宏觀 <span class="mono mcnt" id="mcnt_global">0</span></button>
+            <button type="button" class="opend-mtab" data-market="cn_a"><span class="bt-code">CN-A</span> A股精選 <span class="mono mcnt" id="mcnt_cn_a">0</span></button>
           </div>
           <div class="opend-sub-filters">
             <div class="chip-group" id="newsThemeTabs">
@@ -317,7 +318,7 @@
         <div class="opend-layout">
           <article class="glass-card opend-stream-card">
             <div class="card-head">
-              <h3>⚡ 7×24 實時快訊時間軸</h3>
+              <h3>7×24 實時快訊時間軸</h3>
               <span class="pill-blue" id="newsTotalBadge">0 條存檔</span>
             </div>
             <div class="opend-timeline" id="newsList">
@@ -328,7 +329,7 @@
           <aside class="opend-sidebar">
             <article class="glass-card top5-card">
               <div class="card-head">
-                <h3>🔥 今日核心要聞 Top 5</h3>
+                <h3>今日核心要聞 TOP 5</h3>
                 <span class="pill-warm">焦點精選</span>
               </div>
               <ol class="top5-list" id="top5List">
@@ -338,7 +339,7 @@
 
             <article class="glass-card mainline-card">
               <div class="card-head">
-                <h3>🧭 地區與主線熱度分佈</h3>
+                <h3>地區與主線熱度分佈</h3>
               </div>
               <div class="mini-label">市場板塊配比</div>
               <div class="theme-bars" id="marketDistBars" style="margin-bottom:14px"></div>
@@ -368,7 +369,7 @@
           <div class="section-actions">
             <span class="meta-hint mono" id="marketUpdatedInfo">更新時間：--</span>
             <span class="pill-warn hidden" id="marketDegradedBadge">降級緩存模式</span>
-            <button type="button" class="btn-glass" id="refreshMarketBtn">↻ 刷新報價</button>
+            <button type="button" class="btn-glass" id="refreshMarketBtn">刷新報價</button>
           </div>
         </div>
 
@@ -381,8 +382,8 @@
         <div class="market-split-grid">
           <article class="glass-card">
             <div class="card-head">
-              <h3>🌡️ 7 大科技主題板塊熱力</h3>
-              <span class="mini-label">撳板塊即聯動篩選器</span>
+              <h3>7 大科技主題板塊熱力</h3>
+              <span class="mini-label">點擊板塊聯動篩選器</span>
             </div>
             <div class="sector-grid" id="sectorHeatmap">
               <div class="skeleton-line">正在統計板塊表現…</div>
@@ -391,12 +392,12 @@
 
           <article class="glass-card">
             <div class="card-head">
-              <h3>⭐ 自選觀察池 (Watchlist)</h3>
+              <h3>自選觀察池 · WATCHLIST</h3>
               <span class="pill-blue" id="watchlistCount">0 隻</span>
             </div>
             <form class="watch-add-form" id="watchlistAddForm">
               <input type="text" id="watchTickerInput" class="ctrl-input mono" placeholder="輸入美股代碼 (例如 NVDA)" maxlength="10" />
-              <button type="submit" class="btn-accent btn-sm">＋ 加入自選</button>
+              <button type="submit" class="btn-accent btn-sm">+ 加入自選</button>
             </form>
             <div class="watchlist-list" id="watchlistBox">
               <div class="empty-state-sm">暫未有自選標的，可喺篩選器或上面一鍵加入。</div>
@@ -421,15 +422,15 @@
               <option value="cache_only">嚴格原版緩存校驗</option>
             </select>
             <a href="/leo/lab" class="btn-glass">回測壓測實驗室 →</a>
-            <button type="button" class="btn-primary-glow" id="runQuantBtn">🚀 一鍵即刻運行 LeoQuant 2</button>
+            <button type="button" class="btn-primary-glow" id="runQuantBtn">RUN LEOQUANT 2</button>
           </div>
         </div>
 
-        <!-- 5-Stage Cyber Execution Pipeline -->
+        <!-- 5-Stage Bloomberg Execution Pipeline -->
         <div class="glass-card quant-pipeline" id="quantPipeline">
           <div class="qp-head">
-            <span class="qp-title">⚡ LEOQUANT 2 實時執行管線</span>
-            <span class="mono qp-timer" id="runElapsedTimer">待命 0.0s</span>
+            <span class="qp-title">LEOQUANT 2 // LIVE EXECUTION PIPELINE</span>
+            <span class="mono qp-timer" id="runElapsedTimer">STANDBY 00.00s</span>
           </div>
           <div class="qp-steps">
             <div class="qp-step" data-pstage="1"><span class="qp-dot">01</span><span>增量拉取行情</span></div>
@@ -444,13 +445,13 @@
         <article class="glass-card wallet-panel" id="walletPanel">
           <div class="card-head wrap">
             <div>
-              <h3>💼 HK$50,000 模擬帳戶 · HK$15,000 自動跟隨 LeoQuant 2 調倉</h3>
+              <h3>HK$50,000 模擬帳戶 · HK$15,000 實時策略倉</h3>
               <span class="mini-label" id="walletSyncMeta">策略盈利會直接提升主頁衣櫥購衣購買力，虧損則自動鎖定超出額度之服裝。</span>
             </div>
             <div class="chip-group">
-              <button type="button" class="btn-accent btn-sm" id="walletRebalanceBtn">↻ 立即實時調倉</button>
+              <button type="button" class="btn-accent btn-sm" id="walletRebalanceBtn">立即實時調倉</button>
               <a href="/leo/orders" class="btn-glass btn-sm">訂單帳單 →</a>
-              <button type="button" class="mini-pill-btn" id="walletResetBtn">↺ 重置 HK$50,000</button>
+              <button type="button" class="mini-pill-btn" id="walletResetBtn">重置 HK$50,000</button>
             </div>
           </div>
           <div class="wallet-kpi-row">
@@ -490,8 +491,8 @@
         <div class="quant-ctrl-grid">
           <article class="glass-card">
             <div class="card-head">
-              <h3>🎛️ 關鍵參數微調（安全記憶體覆寫，唔改原碼）</h3>
-              <button type="button" class="mini-pill-btn" id="resetParamsBtn">還原原廠默認</button>
+              <h3>關鍵參數微調（唯讀記憶體覆寫）</h3>
+              <button type="button" class="mini-pill-btn" id="resetParamsBtn">還原默認</button>
             </div>
             <div class="params-grid" id="quantParamsForm">
               <label class="param-field">
@@ -523,13 +524,13 @@
 
           <article class="glass-card console-card">
             <div class="card-head">
-              <h3>💻 引擎實時運行狀態與日誌</h3>
-              <span class="status-badge status-idle" id="runStatusBadge">待命就緒</span>
+              <h3>LIVE EXECUTION CONSOLE · 實時運行日誌</h3>
+              <span class="status-badge status-idle" id="runStatusBadge">STANDBY</span>
             </div>
             <div class="progress-track hidden" id="runProgressTrack">
               <div class="progress-bar-indeterminate"></div>
             </div>
-            <div class="console-log mono" id="quantConsoleLog">等待啟動 LeoQuant 2…</div>
+            <div class="console-log mono" id="quantConsoleLog">Waiting to initialize LeoQuant 2 read-only engine...</div>
           </article>
         </div>
 
@@ -537,8 +538,8 @@
         <article class="glass-card">
           <div class="card-head wrap">
             <div class="subtab-group">
-              <button type="button" class="subtab active" data-qtab="current">🎯 最新目標持倉</button>
-              <button type="button" class="subtab" data-qtab="history">🗂️ 歷史存檔回溯</button>
+              <button type="button" class="subtab active" data-qtab="current">最新目標持倉</button>
+              <button type="button" class="subtab" data-qtab="history">歷史存檔回溯</button>
             </div>
             <div class="history-picker-wrap hidden" id="historyPickerWrap">
               <span class="mini-label">選擇歷史跑批：</span>
@@ -575,7 +576,7 @@
         <!-- 30Y Audit Backtest Fold -->
         <details class="glass-card audit-details" id="auditDetails">
           <summary class="audit-summary">
-            <span>🏛️ 展開查閱：LeoQuant 2 三十年嚴格無未來函數權威回測背書 (1996.12 - 2026.12)</span>
+            <span>30 年無未來函數審計回測背書 (1996.12 – 2026.12)</span>
             <span class="badge-ok" id="leakAuditBadge">載入中…</span>
           </summary>
           <div class="audit-body" id="auditBody">
@@ -596,8 +597,8 @@
           </div>
           <div class="section-actions">
             <span class="meta-hint mono" id="screenerCountBadge">顯示 0 / 0 隻</span>
-            <button type="button" class="btn-glass" id="savePresetBtn">💾 儲存篩選方案</button>
-            <button type="button" class="btn-accent" id="exportCsvBtn">⬇ 匯出 CSV / Excel</button>
+            <button type="button" class="btn-glass" id="savePresetBtn">儲存方案</button>
+            <button type="button" class="btn-accent" id="exportCsvBtn">匯出 CSV</button>
           </div>
         </div>
 
@@ -708,7 +709,7 @@
 
   <!-- Interactive K-Line Detail Drawer -->
   <div class="drawer-backdrop" id="klineBackdrop"></div>
-  <aside class="kline-drawer" id="klineDrawer" aria-label="標的 K 線與詳情">
+  <aside class="kline-drawer terminal-drawer" id="klineDrawer" aria-label="標的 K 線與詳情">
     <div class="kline-head">
       <div>
         <div class="kline-title-row">
@@ -737,7 +738,7 @@
     <div class="kline-stats-grid" id="klStatsGrid"></div>
 
     <div class="kline-section">
-      <h4>🔗 關聯最新財經快訊</h4>
+      <h3>關聯最新財經快訊</h3>
       <div id="klNewsList" class="kl-news-list"></div>
     </div>
   </aside>
