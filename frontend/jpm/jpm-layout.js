@@ -6,6 +6,7 @@
 window.JPM_SHELL = (() => {
   const NAV_ITEMS = [
     { id: 'insights',  label: '深度洞見',       href: '/leo/insights' },
+    { id: 'buffett',   label: '巴菲特全集',     href: '/buffett' },
     { id: 'portfolio', label: '實盤盈虧',       href: '/leo/portfolio' },
     { id: 'lab',       label: '回測壓測實驗室', href: '/leo/lab' },
     { id: 'news',      label: '富途資訊中心',   href: '/leo/news' },
@@ -163,6 +164,7 @@ window.JPM_SHELL = (() => {
             <div>
               <h4>研究與實驗室</h4>
               <a href="/leo/insights">深度洞見（巴菲特 × 研報）</a>
+              <a href="/buffett">巴菲特全集·十卷本（私人書房）</a>
               <a href="/leo/lab">策略回測與壓力測試實驗室</a>
               <a href="/leo/news">仿富途零跳轉資訊中心</a>
             </div>

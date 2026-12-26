@@ -62,6 +62,11 @@ from backend.fart_raft_service import (
     sync_room as fr_sync_room,
     update_room_or_player as fr_update_room_or_player,
 )
+from backend.buffett_service import (
+    get_chapter as bf_get_chapter,
+    get_manifest as bf_get_manifest,
+    search_library as bf_search_library,
+)
 
 app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 app.config["JSON_AS_ASCII"] = False
@@ -167,6 +172,14 @@ def jpm_portfolio():
 @app.route("/leo/fart-raft")
 def fart_raft_game():
     return send_from_directory(str(FRONTEND_DIR / "games" / "fart-raft"), "index.html")
+
+
+# 巴菲特全集·十卷本 私人書房閱讀器（獨立 CSS 100% 隔離）
+@app.route("/buffett")
+@app.route("/library")
+@app.route("/leo/buffett")
+def buffett_library_page():
+    return send_from_directory(str(FRONTEND_DIR / "buffett"), "index.html")
 
 
 @app.route("/leo/<path:unknown>")
@@ -822,6 +835,36 @@ def api_fr_leave_room(code: str):
     body = request.get_json(silent=True) or {}
     player_id = str(body.get("player_id") or "").strip()
     return jsonify(fr_leave_room(code=code, player_id=player_id))
+
+
+# ---------------------------------------------------------------------------
+# 《巴菲特全集·十卷本》私人書房 API（全量搜尋＋按章節懶載入）
+# ---------------------------------------------------------------------------
+@app.route("/api/buffett/manifest", methods=["GET"])
+def api_buffett_manifest():
+    m = bf_get_manifest()
+    if m.get("ok") is False:
+        return jsonify(m), 503
+    return jsonify(m)
+
+
+@app.route("/api/buffett/chapter/<ch_id>", methods=["GET"])
+def api_buffett_chapter(ch_id: str):
+    ch = bf_get_chapter(ch_id)
+    if not ch:
+        return jsonify({"ok": False, "error": "搵唔到指定章節"}), 404
+    return jsonify({"ok": True, "chapter": ch})
+
+
+@app.route("/api/buffett/search", methods=["GET"])
+def api_buffett_search():
+    q = request.args.get("q", "")
+    vol = request.args.get("vol", "")
+    try:
+        limit = int(request.args.get("limit", "60"))
+    except ValueError:
+        limit = 60
+    return jsonify(bf_search_library(query=q, vol_id=vol, limit=limit))
 
 
 if __name__ == "__main__":

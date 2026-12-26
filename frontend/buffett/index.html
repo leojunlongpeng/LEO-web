@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>巴菲特全集·十卷本 · 私人書房閱讀器 | LEO.QUANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/buffett/buffett-library.css" />
+</head>
+<body class="buffett-library-page" data-paper="ivory" data-font="serif" data-size="md" data-leading="normal">
+  <!-- Sticky Minimal Reading Bar -->
+  <header class="bl-topbar" id="blTopbar">
+    <div class="bl-topbar-left">
+      <a href="/leo" class="bl-btn bl-btn-ghost" title="返回 LEO 主站">← 主站</a>
+      <button type="button" class="bl-btn bl-btn-ghost" id="btnBackShelf" style="display:none">書庫</button>
+      <button type="button" class="bl-btn bl-btn-ghost" id="btnToggleToc" style="display:none" title="展開/收起左側目錄">目錄</button>
+    </div>
+
+    <div class="bl-topbar-center" id="topbarTitle">
+      <span class="bl-topbar-brand">BUFFETT PRIVATE LIBRARY</span>
+      <span class="bl-topbar-sep">·</span>
+      <span class="bl-topbar-cur" id="topbarCurLabel">沃倫·巴菲特全集（十卷本）</span>
+    </div>
+
+    <div class="bl-topbar-right">
+      <button type="button" class="bl-btn bl-btn-ghost" id="btnOpenSearch" title="跨十卷全文秒搜 (快捷鍵 /)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="bl-hide-sm">全集秒搜</span>
+      </button>
+      <div class="bl-popover-wrap">
+        <button type="button" class="bl-btn bl-btn-ghost" id="btnToggleType" title="閱讀主題與排版設定">Aa</button>
+        <div class="bl-type-popover" id="typePopover" hidden>
+          <div class="bl-pop-group">
+            <div class="bl-pop-label">護眼紙張主題</div>
+            <div class="bl-paper-row">
+              <button type="button" class="bl-paper-chip" data-set-paper="ivory" style="background:#FAF8F5;color:#1B1918">象牙紙</button>
+              <button type="button" class="bl-paper-chip" data-set-paper="sepia" style="background:#F4ECD8;color:#2B2318">羊皮紙</button>
+              <button type="button" class="bl-paper-chip" data-set-paper="dark" style="background:#111317;color:#E7E5E0">暗黑</button>
+            </div>
+          </div>
+          <div class="bl-pop-group">
+            <div class="bl-pop-label">字體風格</div>
+            <div class="bl-seg-row">
+              <button type="button" class="bl-seg-btn" data-set-font="serif">襯線宋體</button>
+              <button type="button" class="bl-seg-btn" data-set-font="sans">無襯線黑體</button>
+            </div>
+          </div>
+          <div class="bl-pop-group">
+            <div class="bl-pop-label">字號大小</div>
+            <div class="bl-seg-row">
+              <button type="button" class="bl-seg-btn" data-set-size="sm">小</button>
+              <button type="button" class="bl-seg-btn" data-set-size="md">中</button>
+              <button type="button" class="bl-seg-btn" data-set-size="lg">大</button>
+              <button type="button" class="bl-seg-btn" data-set-size="xl">特大</button>
+            </div>
+          </div>
+          <div class="bl-pop-group">
+            <div class="bl-pop-label">閱讀行距</div>
+            <div class="bl-seg-row">
+              <button type="button" class="bl-seg-btn" data-set-leading="compact">緊湊</button>
+              <button type="button" class="bl-seg-btn" data-set-leading="normal">舒適</button>
+              <button type="button" class="bl-seg-btn" data-set-leading="relaxed">疏朗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="bl-btn bl-btn-ghost" id="btnBookmarkCh" style="display:none" title="收藏/取消本章書籤">書籤</button>
+      <button type="button" class="bl-btn bl-btn-ghost" id="btnOpenNotes" title="查看已收藏書籤與金句本">
+        <span class="bl-hide-sm">金句本</span>
+        <span class="bl-count-pill" id="notesCountPill">0</span>
+      </button>
+    </div>
+
+    <div class="bl-progress-rail"><div class="bl-progress-fill" id="readProgressBar" style="width:0%"></div></div>
+  </header>
+
+  <!-- VIEW 1: Private Library Bookshelf Overview -->
+  <main class="bl-shelf-view" id="shelfView">
+    <section class="bl-hero">
+      <div class="bl-container">
+        <div class="bl-eyebrow">PRIVATE LIBRARY · COMPLETE WORKS (1951–2023)</div>
+        <h1 class="bl-h1">沃倫·巴菲特全集 · 十卷本</h1>
+        <p class="bl-hero-sub">
+          完整無刪節收錄桌面上全部 10 冊珍藏典籍——涵蓋巴菲特合夥企業信、伯克希爾歷年致股東信、股東大會現場問答全錄及罕見報刊專欄。
+        </p>
+
+        <div class="bl-hero-stats" id="heroStats">
+          <div class="bl-stat"><strong class="bl-num" id="statVols">10</strong><span>完整卷冊</span></div>
+          <div class="bl-stat"><strong class="bl-num" id="statChs">--</strong><span>收錄章節</span></div>
+          <div class="bl-stat"><strong class="bl-num" id="statPages">4,498</strong><span>原書總頁數</span></div>
+          <div class="bl-stat"><strong class="bl-num" id="statWords">~495萬</strong><span>完整字數</span></div>
+          <div class="bl-stat"><strong class="bl-num" id="statReadPct">0%</strong><span>全集閱讀進度</span></div>
+        </div>
+
+        <!-- Instant Cross-Book Full-Text Search Bar -->
+        <form class="bl-shelf-search" id="shelfSearchForm">
+          <input type="search" id="shelfSearchInput" placeholder="跨十卷毫秒級全文搜尋（繁簡通用）：護城河、可口可樂、回購、安全邊際、通膨…" />
+          <button type="submit" class="bl-btn bl-btn-primary">全文秒搜</button>
+        </form>
+        <div class="bl-quick-tags" id="shelfQuickTags">
+          <span>熱門關鍵詞：</span>
+          <button type="button" data-quick-q="護城河">護城河</button>
+          <button type="button" data-quick-q="安全邊際">安全邊際</button>
+          <button type="button" data-quick-q="回購">回購</button>
+          <button type="button" data-quick-q="可口可樂">可口可樂</button>
+          <button type="button" data-quick-q="浮存金">浮存金</button>
+          <button type="button" data-quick-q="通膨">通膨</button>
+          <button type="button" data-quick-q="波克夏">波克夏</button>
+          <button type="button" data-quick-q="蘋果">蘋果</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bl-container bl-shelf-body">
+      <!-- Resume Last Reading Banner (auto-shown if progress exists) -->
+      <div class="bl-resume-card" id="resumeCard" hidden>
+        <div>
+          <div class="bl-resume-tag">CONTINUE READING · 繼續上次閱讀</div>
+          <strong class="bl-resume-title" id="resumeTitle">--</strong>
+          <div class="bl-resume-meta" id="resumeMeta">--</div>
+        </div>
+        <button type="button" class="bl-btn bl-btn-primary" id="btnResumeRead">繼續閱讀 →</button>
+      </div>
+
+      <div class="bl-section-bar">
+        <h2>典籍書架 · 全十卷</h2>
+        <span class="bl-muted">按章節按需秒開 · 支援繁簡雙向全文搜尋</span>
+      </div>
+
+      <div class="bl-volume-grid" id="volumeGrid">
+        <div class="bl-loading">正在載入十卷本總目錄…</div>
+      </div>
+    </section>
+
+    <footer class="bl-footer">
+      <div class="bl-container">
+        <span>LEO.QUANT Private Library · 資料唯讀提取自本機桌面《巴菲特全集·十卷本》，僅供個人學習研究。</span>
+        <a href="/leo/insights">前往深度洞見精讀 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- VIEW 2: Distraction-Free Immersive Reading Room -->
+  <div class="bl-reader-view" id="readerView" hidden>
+    <div class="bl-toc-backdrop" id="tocBackdrop"></div>
+    <aside class="bl-toc-sidebar" id="tocSidebar" aria-label="全集章節目錄">
+      <div class="bl-toc-head">
+        <strong>全集目錄</strong>
+        <button type="button" class="bl-icon-btn" id="btnCloseToc" title="收起目錄">✕</button>
+      </div>
+      <div class="bl-toc-search">
+        <input type="search" id="tocFilterInput" placeholder="篩選章節標題或年份…" />
+      </div>
+      <div class="bl-toc-tree" id="tocTree"></div>
+    </aside>
+
+    <main class="bl-book-main" id="bookMain">
+      <article class="bl-book-article" id="bookArticle">
+        <div class="bl-loading">正在展開書頁…</div>
+      </article>
+    </main>
+
+    <!-- Mobile Sticky Bottom Chapter Nav -->
+    <div class="bl-mobile-bottom">
+      <button type="button" class="bl-btn bl-btn-ghost" id="mobPrevCh">← 上一章</button>
+      <button type="button" class="bl-btn bl-btn-ghost" id="mobOpenToc">目錄</button>
+      <button type="button" class="bl-btn bl-btn-ghost" id="mobNextCh">下一章 →</button>
+    </div>
+
+    <button type="button" class="bl-scroll-top" id="btnScrollTop" title="回到頂部" hidden>↑</button>
+  </div>
+
+  <!-- Full-Text Cross-Volume Search Modal -->
+  <div class="bl-modal-backdrop" id="searchModal" hidden>
+    <div class="bl-modal">
+      <div class="bl-modal-head">
+        <strong>全集跨章節全文秒搜</strong>
+        <button type="button" class="bl-icon-btn" id="btnCloseSearch" aria-label="關閉搜尋">✕</button>
+      </div>
+      <form class="bl-modal-search-bar" id="modalSearchForm">
+        <input type="search" id="modalSearchInput" placeholder="輸入關鍵字（支援繁簡體與空格多詞 AND 搜尋）…" />
+        <select id="modalSearchVol" aria-label="篩選卷冊">
+          <option value="">全部十卷</option>
+        </select>
+        <button type="submit" class="bl-btn bl-btn-primary">搜尋</button>
+      </form>
+      <div class="bl-search-meta" id="searchMeta">輸入關鍵字即可毫秒級檢索全集 495 萬字正文。</div>
+      <div class="bl-search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- Bookmarks & Golden Quotes Drawer -->
+  <div class="bl-drawer-backdrop" id="notesBackdrop" hidden></div>
+  <aside class="bl-notes-drawer" id="notesDrawer" aria-label="書籤與金句本">
+    <div class="bl-toc-head">
+      <strong>書籤與巴菲特金句本</strong>
+      <button type="button" class="bl-icon-btn" id="btnCloseNotes" aria-label="關閉">✕</button>
+    </div>
+    <div class="bl-notes-tabs">
+      <button type="button" class="active" data-ntab="quotes">金句摘錄</button>
+      <button type="button" data-ntab="bookmarks">章節書籤</button>
+    </div>
+    <div class="bl-notes-body" id="notesBody"></div>
+    <div class="bl-notes-foot">
+      <button type="button" class="bl-btn bl-btn-ghost" id="btnExportNotes">匯出 Markdown 筆記</button>
+    </div>
+  </aside>
+
+  <div class="bl-toast" id="blToast" role="status" aria-live="polite"></div>
+
+  <script src="/buffett/buffett-reader.js"></script>
+</body>
+</html>
