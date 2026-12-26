@@ -361,6 +361,143 @@ body,
   color: #f3e5c3;
 }
 
+.nb-quick-stack button.nb-btn-danger {
+  background: rgba(153, 27, 27, 0.55);
+  border-color: rgba(239, 68, 68, 0.65);
+  color: #fee2e2;
+}
+
+.nb-paint-sub {
+  margin-top: 2px;
+  font-size: 10px;
+  color: #d4af68;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5-Star Wanted Bar */
+.nb-wanted-bar {
+  position: fixed;
+  top: 56px;
+  right: 224px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(11, 20, 38, 0.85);
+  border: 1px solid rgba(239, 68, 68, 0.72);
+  backdrop-filter: blur(14px);
+  text-align: center;
+  min-width: 170px;
+}
+
+.nb-wanted-bar.spotted {
+  animation: nbSirenBorder 0.7s ease-in-out infinite alternate;
+}
+
+.nb-wanted-bar.evading {
+  border-color: rgba(248, 250, 252, 0.65);
+}
+
+@keyframes nbSirenBorder {
+  from { border-color: #ef4444; box-shadow: 0 0 14px rgba(239, 68, 68, 0.45); }
+  to { border-color: #3b82f6; box-shadow: 0 0 14px rgba(59, 130, 246, 0.45); }
+}
+
+.nb-wanted-stars {
+  font-size: 20px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.18);
+  line-height: 1.1;
+}
+
+.nb-wanted-stars .lit {
+  color: #fbbf24;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.7);
+}
+
+.nb-wanted-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin-top: 2px;
+}
+
+.nb-evade-track {
+  margin-top: 4px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.nb-evade-track div {
+  height: 100%;
+  background: #38bdf8;
+}
+
+.nb-bust-warn {
+  margin-top: 5px;
+  font-size: 10px;
+  color: #fca5a5;
+  font-weight: 800;
+}
+
+.nb-bust-fill {
+  background: #ef4444 !important;
+}
+
+/* Fullscreen BUSTED / WASTED Overlay */
+.nb-gameover {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 7, 16, 0.72);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.nb-gameover-box {
+  text-align: center;
+  padding: 36px 52px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(239, 68, 68, 0.65);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+}
+
+.nb-gameover-title {
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: #ef4444;
+}
+
+.nb-gameover-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #e2e8f0;
+}
+
+.nb-gameover-fine {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #fbbf24;
+  font-variant-numeric: tabular-nums;
+}
+
+.nb-gameover-btn {
+  margin-top: 22px;
+  padding: 10px 24px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 104, 0.8);
+  background: #1b325c;
+  color: #f3e5c3;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .nb-quick-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -19,6 +19,13 @@ export interface MinimapVehicleDot {
   kind: DrivableVehicleKind;
 }
 
+export interface MinimapCopDot {
+  x: number;
+  z: number;
+  heading: number;
+  pursuing: boolean;
+}
+
 export interface MinimapSnapshot {
   x: number;
   z: number;
@@ -28,6 +35,8 @@ export interface MinimapSnapshot {
   rrX: number;
   rrZ: number;
   traffic: MinimapVehicleDot[];
+  cops: MinimapCopDot[];
+  roadblocks: Array<{ x: number; z: number }>;
   witnessPos: { x: number; z: number } | null;
 }
 
@@ -61,6 +70,13 @@ export interface GameState {
 
   interactPrompt: string | null;
   witnessAlert: { active: boolean; progress: number };
+  wantedStars: number;
+  wantedSpotted: boolean;
+  evadeProgress: number;
+  bustProgress: number;
+  gameOverState: null | 'busted' | 'wasted';
+  lastFine: number;
+  paintName: string;
   trafficCount: number;
   pedCount: number;
   toast: ToastMessage | null;
@@ -109,6 +125,13 @@ export const useGameStore = create<GameState>((set) => ({
 
   interactPrompt: null,
   witnessAlert: { active: false, progress: 0 },
+  wantedStars: 0,
+  wantedSpotted: false,
+  evadeProgress: 0,
+  bustProgress: 0,
+  gameOverState: null,
+  lastFine: 0,
+  paintName: '午夜蓝 × 香槟银',
   trafficCount: 0,
   pedCount: 0,
   toast: null,

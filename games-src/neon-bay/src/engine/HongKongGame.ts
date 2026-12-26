@@ -3,7 +3,7 @@ import { EnvironmentSystem } from '../rendering/environment';
 import { HarbourWaterSystem } from '../rendering/water';
 import { PostProcessingPipeline } from '../rendering/postProcessing';
 import { createHkTextures, HkTexturePack } from '../world/hongkong/hkTextures';
-import { getHkStreetAt, HK_PLAYER_SPAWN, HK_ROAD_X, HkOsmOverride } from '../world/hongkong/hkMapData';
+import { getHkStreetAt, HK_PAY_N_SPRAYS, HK_PLAYER_SPAWN, HK_ROAD_X, HkOsmOverride } from '../world/hongkong/hkMapData';
 import { buildHongKongCity, HkCityRefs, SignalPhase } from '../world/hongkong/hkCityBuilder';
 import { createHkPhysicsWorld, HkPhysicsContext } from '../physics/hkPhysicsWorld';
 import { RaycastVehicleController } from '../physics/raycastVehicle';
@@ -11,12 +11,15 @@ import {
   buildDrivableHkRig,
   buildParametricRollsRoyce,
   loadCustomRollsRoyceGlb,
+  RR_BESPOKE_SCHEMES,
   VehicleRigParts,
 } from '../vehicles/rolls-royce/rollsRoyceBuilder';
 import { HK_VEHICLE_SPECS } from '../vehicles/rolls-royce/rollsRoyceSpec';
 import { PlayerCharacterController } from '../ai/playerCharacter';
 import { HijackTarget, HkTrafficManager } from '../ai/trafficManager';
 import { HkPedestrianManager } from '../ai/pedestrianManager';
+import { HkPoliceManager } from '../ai/policeManager';
+import { WantedSystem } from '../systems/wantedSystem';
 import { ParticleSystem } from '../entities/particles';
 import { CameraController } from '../systems/cameraController';
 import { ProceduralAudioEngine } from '../systems/audioEngine';
@@ -53,11 +56,17 @@ export class HongKongGame {
   private playerChar!: PlayerCharacterController;
   private traffic!: HkTrafficManager;
   private pedestrians!: HkPedestrianManager;
+  private police!: HkPoliceManager;
+  private wanted = new WantedSystem();
   private particles!: ParticleSystem;
   private camCtrl!: CameraController;
   private audio = new ProceduralAudioEngine();
 
   private hasCustomGlb = false;
+  private paintIdx = 0;
+  private lastSprayAt = 0;
+  private prevWitnessActive = false;
+  private autoRespawnTimer = 0;
   private keys = new Set<string>();
   private rafId = 0;
   private lastTs = 0;
@@ -86,6 +95,8 @@ export class HongKongGame {
     rrX: HK_PLAYER_SPAWN.x,
     rrZ: HK_PLAYER_SPAWN.z,
     traffic: [],
+    cops: [],
+    roadblocks: [],
     witnessPos: null,
   };
 
@@ -174,6 +185,9 @@ export class HongKongGame {
 
     this.pedestrians = new HkPedestrianManager();
     this.scene.add(this.pedestrians.group);
+
+    this.police = new HkPoliceManager(this.physics.rapier, this.physics.world, this.city.colliders);
+    this.scene.add(this.police.group);
 
     this.particles = new ParticleSystem();
     this.scene.add(this.particles.group);
@@ -269,6 +283,41 @@ export class HongKongGame {
     this.audio.playHorn(this.activeVehicle.kind === 'hk_tram');
   }
 
+  public triggerTestCrime(): void {
+    this.audio.unlock();
+    const stars = this.wanted.forceAddStar();
+    this.audio.playAlertChime();
+    useGameStore.getState().setTelemetry({ wantedStars: stars, wantedSpotted: true, evadeProgress: 0, gameOverState: null });
+    useGameStore.getState().pushToast(
+      `香港警队通缉升级：${'★'.repeat(stars)}`,
+      stars >= 3 ? '警告：前方已设立战术路障！可驶入绿色喷漆站消星' : '逃出警车红色视锥或驶入 Pay \'n\' Spray 消星',
+      'red'
+    );
+  }
+
+  public async respawnAfterEnd(): Promise<void> {
+    this.autoRespawnTimer = 0;
+    this.wanted.clearStars();
+    this.police.resetAll();
+    this.clearParkedRig();
+    this.playerChar.exit();
+    this.activeVehicle.replaceAt('rolls_royce', HK_PLAYER_SPAWN);
+    await this.mountVehicleRig('rolls_royce');
+    const scheme = RR_BESPOKE_SCHEMES[this.paintIdx];
+    this.activeRig.setPaintScheme?.(scheme.lower, scheme.upper);
+    useGameStore.getState().setTelemetry({
+      mode: 'driving',
+      wantedStars: 0,
+      wantedSpotted: false,
+      evadeProgress: 0,
+      bustProgress: 0,
+      gameOverState: null,
+      interactPrompt: null,
+      durability: 100,
+    });
+    useGameStore.getState().pushToast('已重返中环干诺道中', '劳斯莱斯幻影已修复就绪，通缉已清零', 'gold');
+  }
+
   public toggleMute(): void {
     const next = !useGameStore.getState().muted;
     useGameStore.getState().setMuted(next);
@@ -340,9 +389,14 @@ export class HongKongGame {
           });
           void this.mountVehicleRig(grabbed.kind);
           this.pedestrians.triggerIncident(grabbed.position, true);
+          const rep = this.wanted.reportCrime(1);
           this.audio.playAlertChime();
-          store.setTelemetry({ mode: 'driving', interactPrompt: null });
-          store.pushToast(`已接管驾驶：${grabbed.name}`, '目击者正在报警（阶段 4 警队追缉接口已就绪）', 'red');
+          store.setTelemetry({ mode: 'driving', interactPrompt: null, wantedStars: rep.stars, wantedSpotted: true });
+          store.pushToast(
+            `已接管驾驶：${grabbed.name}`,
+            `目击者报警！当前通缉 ${'★'.repeat(rep.stars)} — 可驶入 Pay 'n' Spray 喷漆消星`,
+            'red'
+          );
           return;
         }
       }
@@ -501,11 +555,82 @@ export class HongKongGame {
     this.currentSignal = this.city.updateVisuals(frameDt, this.env.nightFactor, this.env.rainFactor, this.elapsedSec);
     this.water.update(frameDt, store.quality, store.lightingPreset, this.env.getSunDirection());
 
-    // Update HK Left-Hand Traffic AI + Pedestrians FSM
+    // Update HK Left-Hand Traffic AI + Pedestrians FSM + Stage 4 HKPF Police Pursuit!
     this.traffic.update(frameDt, this.currentSignal, focusPos, (kind) => {
       this.audio.playHorn(kind === 'hk_tram');
     });
     this.pedestrians.update(frameDt, this.camera.position);
+
+    // Witness countdown completion escalates Wanted level
+    const witness = this.pedestrians.getWitnessAlert();
+    if (this.prevWitnessActive && !witness.active && this.wanted.getStars() < 5) {
+      const rep = this.wanted.reportCrime(1);
+      if (rep.escalated) {
+        this.audio.playAlertChime();
+        store.pushToast(`目击者已报警！通缉 ${'★'.repeat(rep.stars)}`, '香港警队已出动巡逻车拦截', 'red');
+      }
+    }
+    this.prevWitnessActive = witness.active;
+
+    const pol = this.police.update(frameDt, this.wanted.getStars(), focusPos);
+    const wSnap = this.wanted.update(frameDt, {
+      isSpotted: pol.isSpotted,
+      nearestCopDist: pol.nearestCopDist,
+      playerSpeedKmh: isDriving ? lastTel.speedKmh : 0,
+      durability: lastTel.durability,
+      onFoot: !isDriving,
+    });
+    this.audio.updateSiren(frameDt, wSnap.stars, pol.nearestCopDist);
+
+    if (wSnap.event === 'escaped') {
+      this.police.resetAll();
+      this.audio.playSprayChime();
+      store.pushToast('成功摆脱香港警队追缉！', '通缉已清零，保持低调', 'green');
+    } else if (wSnap.event === 'busted' || wSnap.event === 'wasted') {
+      const fine = wSnap.event === 'busted' ? 5000 : 8500;
+      this.audio.playBustedThud();
+      this.autoRespawnTimer = 4.5;
+      store.setTelemetry({
+        gameOverState: wSnap.event,
+        lastFine: fine,
+        cash: Math.max(0, store.cash - fine),
+      });
+    }
+    if (this.wanted.isEnded() && this.autoRespawnTimer > 0) {
+      this.autoRespawnTimer -= frameDt;
+      if (this.autoRespawnTimer <= 0) {
+        void this.respawnAfterEnd();
+      }
+    }
+
+    // Pay 'n' Spray drive-through repair + bespoke Rolls-Royce respray + clear stars!
+    const nowMs = performance.now();
+    if (isDriving && nowMs - this.lastSprayAt > 5000 && lastTel.speedKmh < 75) {
+      for (const pns of HK_PAY_N_SPRAYS) {
+        if (Math.abs(lastTel.position.x - pns.x) < pns.w * 0.48 && Math.abs(lastTel.position.z - pns.z) < pns.d * 0.48) {
+          this.lastSprayAt = nowMs;
+          this.wanted.clearStars();
+          this.police.resetAll();
+          this.activeVehicle.replaceAt(this.activeVehicle.kind, {
+            x: lastTel.position.x,
+            y: Math.max(1.0, lastTel.position.y),
+            z: lastTel.position.z,
+            yaw: lastTel.heading,
+          });
+          if (this.activeVehicle.kind === 'rolls_royce') {
+            this.paintIdx = (this.paintIdx + 1) % RR_BESPOKE_SCHEMES.length;
+            const sc = RR_BESPOKE_SCHEMES[this.paintIdx];
+            this.activeRig.setPaintScheme?.(sc.lower, sc.upper);
+            store.setTelemetry({ paintName: sc.name });
+            store.pushToast("Pay 'n' Spray 喷漆消星完成！", `全新涂装：${sc.name} · 车体 100%`, 'green');
+          } else {
+            store.pushToast("Pay 'n' Spray 维修消星完成！", '通缉已清零 · 车体修复至 100%', 'green');
+          }
+          this.audio.playSprayChime();
+          break;
+        }
+      }
+    }
 
     // Drift marks & rain streaks
     this.skidAcc += frameDt;
@@ -522,6 +647,9 @@ export class HongKongGame {
       this.camCtrl.triggerShake(lastTel.impactStrength * 0.9);
       this.audio.playImpact(lastTel.impactStrength);
       this.pedestrians.triggerIncident(lastTel.position, false);
+      if (lastTel.impactStrength > 0.42 && pol.nearestCopDist < 85) {
+        this.wanted.reportCrime(1);
+      }
     }
     this.particles.update(frameDt, focusPos, this.env.rainFactor);
 
@@ -565,7 +693,6 @@ export class HongKongGame {
     this.post.render(store.quality, this.env.nightFactor);
 
     // Zero-React-overhead GPS minimap ref
-    const witness = this.pedestrians.getWitnessAlert();
     this.minimapRef.x = focusPos.x;
     this.minimapRef.z = focusPos.z;
     this.minimapRef.heading = isDriving ? lastTel.heading : this.camCtrl.getWalkYaw();
@@ -574,6 +701,8 @@ export class HongKongGame {
     this.minimapRef.rrX = this.parkedState ? this.parkedState.x : this.activeVehicle.kind === 'rolls_royce' ? lastTel.position.x : 0;
     this.minimapRef.rrZ = this.parkedState ? this.parkedState.z : this.activeVehicle.kind === 'rolls_royce' ? lastTel.position.z : 0;
     this.minimapRef.traffic = this.traffic.getMinimapDots();
+    this.minimapRef.cops = pol.minimapCops;
+    this.minimapRef.roadblocks = pol.roadblocks;
     this.minimapRef.witnessPos = witness.pos;
 
     this.uiTick += frameDt;
@@ -597,6 +726,10 @@ export class HongKongGame {
         streetEn: st.en,
         interactPrompt: prompt,
         witnessAlert: { active: witness.active, progress: witness.progress },
+        wantedStars: wSnap.stars,
+        wantedSpotted: wSnap.spotted,
+        evadeProgress: wSnap.evadeProgress,
+        bustProgress: wSnap.bustProgress,
         trafficCount: this.traffic.getCount(),
         fps,
       });
@@ -610,6 +743,7 @@ export class HongKongGame {
     this.playerChar?.dispose();
     this.traffic?.dispose();
     this.pedestrians?.dispose();
+    this.police?.dispose();
     this.particles?.dispose();
     this.city?.dispose();
     this.tex?.dispose();

@@ -6,6 +6,8 @@ interface HudOverlayProps {
   minimapRef: React.MutableRefObject<MinimapSnapshot | null>;
   onToggleMode: () => void;
   onSummonRR: () => void;
+  onTriggerCrime: () => void;
+  onRespawn: () => void;
   onResetCar: () => void;
   onHorn: () => void;
   onToggleMute: () => void;
@@ -16,6 +18,8 @@ export function HudOverlay({
   minimapRef,
   onToggleMode,
   onSummonRR,
+  onTriggerCrime,
+  onRespawn,
   onResetCar,
   onHorn,
   onToggleMute,
@@ -39,6 +43,14 @@ export function HudOverlay({
   const toast = useGameStore((s) => s.toast);
   const interactPrompt = useGameStore((s) => s.interactPrompt);
   const witnessAlert = useGameStore((s) => s.witnessAlert);
+  const wantedStars = useGameStore((s) => s.wantedStars);
+  const wantedSpotted = useGameStore((s) => s.wantedSpotted);
+  const evadeProgress = useGameStore((s) => s.evadeProgress);
+  const bustProgress = useGameStore((s) => s.bustProgress);
+  const gameOverState = useGameStore((s) => s.gameOverState);
+  const lastFine = useGameStore((s) => s.lastFine);
+  const paintName = useGameStore((s) => s.paintName);
+  const cash = useGameStore((s) => s.cash);
   const trafficCount = useGameStore((s) => s.trafficCount);
   const pedCount = useGameStore((s) => s.pedCount);
   const helpOpen = useGameStore((s) => s.helpOpen);
@@ -64,7 +76,7 @@ export function HudOverlay({
           <a href="/" className="nb-back-btn">← 返回主站</a>
           <div className="nb-brand">
             <span className="nb-brand-main">VICTORIA HARBOUR</span>
-            <span className="nb-brand-sub">维港豪车 · 阶段 3</span>
+            <span className="nb-brand-sub">维港豪车 · 阶段 4</span>
           </div>
           <div className="nb-district-pill">
             <span className="nb-district-cn">{streetName}</span>
@@ -98,10 +110,33 @@ export function HudOverlay({
         </div>
       )}
 
-      {/* Witness Red Alert Ring Bar (Stage 4 Police Hook!) */}
+      {/* 5-Star HKPF Wanted Bar */}
+      {wantedStars > 0 && (
+        <div className={`nb-wanted-bar${wantedSpotted ? ' spotted' : ' evading'}`}>
+          <div className="nb-wanted-stars">
+            {[1, 2, 3, 4, 5].map((idx) => (
+              <span key={idx} className={idx <= wantedStars ? 'lit' : ''}>★</span>
+            ))}
+          </div>
+          <div className="nb-wanted-label">
+            {wantedSpotted ? '香港警队追缉中' : `脱离视野中… ${evadeProgress}%`}
+          </div>
+          {!wantedSpotted && (
+            <div className="nb-evade-track"><div style={{ width: `${evadeProgress}%` }} /></div>
+          )}
+          {bustProgress > 4 && (
+            <div className="nb-bust-warn">
+              <span>正在拘捕！立即加速脱离</span>
+              <div className="nb-evade-track"><div className="nb-bust-fill" style={{ width: `${bustProgress}%` }} /></div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Witness Red Alert Ring Bar */}
       {witnessAlert.active && (
         <div className="nb-witness-bar">
-          <span>目击者正在报警（阶段 4 追缉接口已触发）</span>
+          <span>目击者正在报警！</span>
           <div className="nb-witness-track"><div style={{ width: `${witnessAlert.progress}%` }} /></div>
         </div>
       )}
@@ -110,6 +145,7 @@ export function HudOverlay({
       <aside className="nb-car-panel">
         <div className="nb-panel-label">座驾状态 · {glbLoaded ? 'GLB 精模' : 'PBR 参模'}</div>
         <div className="nb-active-car">{mode === 'on_foot' ? '步行漫游中' : vehicleLabel}</div>
+        <div className="nb-paint-sub">{paintName} · ${cash.toLocaleString('en-US')}</div>
         <div className="nb-meta-row">
           <span>车流 {trafficCount}</span>
           <span>行人 {pedCount}</span>
@@ -120,12 +156,35 @@ export function HudOverlay({
             {mode === 'driving' ? '下车步行 (F)' : '返回上车 (F)'}
           </button>
           <button type="button" onClick={onSummonRR}>召唤劳斯莱斯幻影</button>
+          <button type="button" className="nb-btn-danger" onClick={onTriggerCrime}>
+            触发通缉 (+1★)
+          </button>
           <div className="nb-quick-actions">
             <button type="button" onClick={onResetCar}>扶正 (R)</button>
             <button type="button" onClick={onHorn}>喇叭/叮叮 (H)</button>
           </div>
         </div>
       </aside>
+
+      {/* Fullscreen BUSTED / WASTED Overlay */}
+      {gameOverState && (
+        <div className="nb-gameover">
+          <div className="nb-gameover-box">
+            <div className="nb-gameover-title">
+              {gameOverState === 'busted' ? 'BUSTED' : 'WASTED'}
+            </div>
+            <div className="nb-gameover-sub">
+              {gameOverState === 'busted' ? '已遭香港警队拦截拘捕' : '座驾重度受损无法继续行驶'}
+            </div>
+            <div className="nb-gameover-fine">
+              罚款 / 拖车维修费：-${lastFine.toLocaleString('en-US')}
+            </div>
+            <button type="button" className="nb-gameover-btn" onClick={onRespawn}>
+              立即重返中环干诺道中
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Collapsible Help Card */}
       {helpOpen && (

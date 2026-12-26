@@ -64,6 +64,8 @@ export function App() {
           minimapRef={minimapRef}
           onToggleMode={() => gameRef.current?.toggleEnterExit()}
           onSummonRR={() => void gameRef.current?.summonRollsRoyce()}
+          onTriggerCrime={() => gameRef.current?.triggerTestCrime()}
+          onRespawn={() => void gameRef.current?.respawnAfterEnd()}
           onResetCar={() => gameRef.current?.resetVehicle()}
           onHorn={() => gameRef.current?.triggerHorn()}
           onToggleMute={() => gameRef.current?.toggleMute()}

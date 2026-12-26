@@ -7,6 +7,10 @@ export class ProceduralAudioEngine {
   private muted = false;
   private unlocked = false;
   private crosswalkTimer = 0;
+  private sirenTimer = 0;
+  private sirenOsc: OscillatorNode | null = null;
+  private sirenGain: GainNode | null = null;
+  private sirenHigh = false;
 
   unlock(): void {
     if (this.unlocked) return;
@@ -57,6 +61,20 @@ export class ProceduralAudioEngine {
       bp.connect(this.screechGain);
       this.screechGain.connect(this.ctx.destination);
       noise.start();
+
+      // Authentic Hong Kong Police Force Hi-Lo two-tone siren (670Hz <-> 910Hz)
+      this.sirenOsc = this.ctx.createOscillator();
+      this.sirenOsc.type = 'sawtooth';
+      this.sirenOsc.frequency.value = 670;
+      const sirenFilter = this.ctx.createBiquadFilter();
+      sirenFilter.type = 'lowpass';
+      sirenFilter.frequency.value = 1400;
+      this.sirenGain = this.ctx.createGain();
+      this.sirenGain.gain.value = 0;
+      this.sirenOsc.connect(sirenFilter);
+      sirenFilter.connect(this.sirenGain);
+      this.sirenGain.connect(this.ctx.destination);
+      this.sirenOsc.start();
     } catch {
       // ignore blocked audio
     }
@@ -67,7 +85,57 @@ export class ProceduralAudioEngine {
     if (muted && this.engineGain && this.screechGain && this.ctx) {
       this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
       this.screechGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      this.sirenGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
     }
+  }
+
+  updateSiren(dt: number, stars: number, nearestCopDist: number): void {
+    if (!this.ctx || !this.sirenOsc || !this.sirenGain) return;
+    if (this.muted || this.ctx.state !== 'running' || stars <= 0 || nearestCopDist > 160) {
+      this.sirenGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+      return;
+    }
+    this.sirenTimer -= dt;
+    if (this.sirenTimer <= 0) {
+      this.sirenTimer = 0.42;
+      this.sirenHigh = !this.sirenHigh;
+      this.sirenOsc.frequency.setTargetAtTime(this.sirenHigh ? 910 : 670, this.ctx.currentTime, 0.015);
+    }
+    const proximity = Math.max(0.15, 1 - nearestCopDist / 160);
+    this.sirenGain.gain.setTargetAtTime(0.024 * proximity, this.ctx.currentTime, 0.08);
+  }
+
+  playSprayChime(): void {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const osc = this.ctx!.createOscillator();
+      const g = this.ctx!.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0.045, now + i * 0.07);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.35);
+      osc.connect(g);
+      g.connect(this.ctx!.destination);
+      osc.start(now + i * 0.07);
+      osc.stop(now + i * 0.07 + 0.38);
+    });
+  }
+
+  playBustedThud(): void {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(36, now + 0.65);
+    g.gain.setValueAtTime(0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    osc.connect(g);
+    g.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.75);
   }
 
   update(dt: number, driving: boolean, rpm: number, drifting: boolean, speedKmh: number, nearCrosswalk: boolean, ewGreen: boolean): void {

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { MinimapSnapshot } from '../store/gameStore';
 import {
   HK_HARBOUR_EDGE_Z,
+  HK_PAY_N_SPRAYS,
   HK_PEAK_START_Z,
   HK_ROAD_WIDTH,
   HK_ROAD_X,
@@ -94,6 +95,51 @@ export function Minimap({ targetRef }: MinimapProps) {
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(snap.rrX - 6, snap.rrZ - 6, 12, 12);
 
+      // 2 Pay 'n' Spray Star-Clearing Garages (emerald icons!)
+      for (const pns of HK_PAY_N_SPRAYS) {
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(pns.x - 10, pns.z - 9, 20, 18);
+        ctx.strokeStyle = '#d4af68';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pns.x - 10, pns.z - 9, 20, 18);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px -apple-system, sans-serif';
+        ctx.fillText('喷漆', pns.x, pns.z + 20);
+      }
+
+      // Tactical Roadblocks (red X markers at 3★+)
+      for (const rb of snap.roadblocks) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(rb.x - 10, rb.z - 10);
+        ctx.lineTo(rb.x + 10, rb.z + 10);
+        ctx.moveTo(rb.x + 10, rb.z - 10);
+        ctx.lineTo(rb.x - 10, rb.z + 10);
+        ctx.stroke();
+      }
+
+      // HKPF Police Cruisers + semi-transparent Vision Cones when pursuing!
+      const flashBlue = Math.floor(performance.now() / 160) % 2 === 0;
+      for (const cop of snap.cops) {
+        if (cop.pursuing) {
+          const coneAng = -cop.heading - Math.PI * 0.5;
+          ctx.fillStyle = flashBlue ? 'rgba(59, 130, 246, 0.24)' : 'rgba(239, 68, 68, 0.24)';
+          ctx.beginPath();
+          ctx.moveTo(cop.x, cop.z);
+          ctx.arc(cop.x, cop.z, 76, coneAng - 0.68, coneAng + 0.68);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = cop.pursuing ? (flashBlue ? '#3b82f6' : '#ef4444') : '#60a5fa';
+        ctx.beginPath();
+        ctx.arc(cop.x, cop.z, cop.pursuing ? 7.5 : 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
       // Witness alert red pulse dot
       if (snap.witnessPos) {
         ctx.strokeStyle = '#ef4444';
@@ -151,8 +197,8 @@ export function Minimap({ targetRef }: MinimapProps) {
       <div className="nb-minimap-legend">
         <span><i style={{ background: '#ef4444' }} />红的</span>
         <span><i style={{ background: '#f59e0b' }} />巴士</span>
-        <span><i style={{ background: '#10b981' }} />电车</span>
-        <span><i style={{ background: '#38bdf8' }} />幻影</span>
+        <span><i style={{ background: '#10b981' }} />喷漆消星</span>
+        <span><i style={{ background: '#3b82f6' }} />警车</span>
       </div>
     </div>
   );

@@ -172,6 +172,24 @@ export class RaycastVehicleController {
     this._vel.set(lv.x, lv.y, lv.z);
     this._angVel.set(av.x, av.y, av.z);
 
+    // Clamp extreme depenetration velocity spikes so collisions never launch cars to 900+ km/h!
+    const hardMaxMs = (s.maxSpeedKmh / 3.6) * 1.32;
+    const rawSpd = this._vel.length();
+    if (rawSpd > hardMaxMs) {
+      const k = hardMaxMs / rawSpd;
+      this._vel.multiplyScalar(k);
+      this.chassisBody.setLinvel({ x: this._vel.x, y: this._vel.y, z: this._vel.z }, true);
+    }
+    const rawAng = this._angVel.length();
+    if (rawAng > 4.5) {
+      const ak = 4.5 / rawAng;
+      this._angVel.multiplyScalar(ak);
+      this.chassisBody.setAngvel({ x: this._angVel.x, y: this._angVel.y, z: this._angVel.z }, true);
+    }
+    if (t.y < -3.0) {
+      this.resetUpright();
+    }
+
     this._deltaV.subVectors(this._vel, this.prevVel);
     const dv = this._deltaV.length();
     let impactStrength = 0;

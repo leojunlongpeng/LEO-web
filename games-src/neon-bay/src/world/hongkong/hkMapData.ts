@@ -48,6 +48,22 @@ export const HK_HERO_LANDMARKS: HkBoxDef[] = [
 
 export const HK_WHEEL_POS = { x: 102, z: -144, radius: 28 };
 
+export interface HkPayNSprayDef {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+}
+
+// 2 spacious open drive-through luxury detailing / respray bays clearing all Wanted Stars!
+export const HK_PAY_N_SPRAYS: HkPayNSprayDef[] = [
+  { id: 'pns_ifc', name: '中環海濱改車噴漆站', x: -195, z: -55, w: 22, d: 18, h: 9 },
+  { id: 'pns_admiralty', name: '金鐘維港改車行', x: 225, z: -55, w: 22, d: 18, h: 9 },
+];
+
 function seeded(seed: number) {
   let s = seed >>> 0;
   return () => {
@@ -114,6 +130,8 @@ export function buildHkInfillBuildings(osm?: HkOsmOverride | null): HkBoxDef[] {
       if (Math.abs(cx + 225) < 40 && Math.abs(cz - 165) < 40) continue;
       // Keep Statue Square open view toward HSBC & BOC Tower
       if (Math.abs(cx - 75) < 45 && Math.abs(cz - 55) < 45) continue;
+      // Keep both Pay 'n' Spray drive-in bays 100% open and easy to enter!
+      if (HK_PAY_N_SPRAYS.some((pns) => Math.abs(cx - pns.x) < 42 && Math.abs(cz - pns.z) < 40)) continue;
 
       const splitX = x1 - x0 > 90 ? 2 : 1;
       const cw = (x1 - x0 - (splitX - 1) * 12) / splitX;

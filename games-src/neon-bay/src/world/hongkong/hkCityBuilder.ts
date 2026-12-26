@@ -5,6 +5,7 @@ import {
   HK_HARBOUR_EDGE_Z,
   HK_HERO_LANDMARKS,
   HK_NS_NAMES,
+  HK_PAY_N_SPRAYS,
   HK_PEAK_START_Z,
   HK_ROAD_WIDTH,
   HK_ROAD_X,
@@ -397,6 +398,82 @@ export function buildHongKongCity(tex: HkTexturePack, osmOverride?: HkOsmOverrid
   wheelStand.add(wheelRotor);
   group.add(wheelStand);
 
+  // 4H. 2 Open Drive-Through Pay 'n' Spray Luxury Detailing Bays (no blocking box collider inside!)
+  const pnsSignCanvas = document.createElement('canvas');
+  pnsSignCanvas.width = 512;
+  pnsSignCanvas.height = 128;
+  const pctx = pnsSignCanvas.getContext('2d')!;
+  pctx.fillStyle = '#062c22';
+  pctx.fillRect(0, 0, 512, 128);
+  pctx.strokeStyle = '#d4af68';
+  pctx.lineWidth = 8;
+  pctx.strokeRect(8, 8, 496, 112);
+  pctx.fillStyle = '#34d399';
+  pctx.textAlign = 'center';
+  pctx.textBaseline = 'middle';
+  pctx.font = 'bold 54px -apple-system, Helvetica Neue, sans-serif';
+  pctx.fillText("PAY 'N' SPRAY", 256, 52);
+  pctx.fillStyle = '#f3e5c3';
+  pctx.font = 'bold 24px "PingFang HK", sans-serif';
+  pctx.fillText('噴漆修復 · 立即消除通緝', 256, 98);
+  const pnsSignTex = new THREE.CanvasTexture(pnsSignCanvas);
+  pnsSignTex.colorSpace = THREE.SRGBColorSpace;
+  disposables.push(pnsSignTex);
+
+  const pnsRoofMat = regMat(new THREE.MeshStandardMaterial({ color: '#18202c', roughness: 0.45, metalness: 0.72 }));
+  const pnsSignMat = regMat(new THREE.MeshBasicMaterial({ map: pnsSignTex }));
+  const pnsPadMat = regMat(new THREE.MeshBasicMaterial({ color: '#10b981', transparent: true, opacity: 0.3 }));
+  const pnsGlowMats: THREE.MeshBasicMaterial[] = [pnsPadMat];
+  const pnsColGeo = regGeo(new THREE.BoxGeometry(1.1, 8.6, 1.1));
+  const pnsPillarColliders: HkBoxDef[] = [];
+
+  for (const pns of HK_PAY_N_SPRAYS) {
+    const pg = new THREE.Group();
+    pg.position.set(pns.x, 0, pns.z);
+    // Open-front & open-back drive-through canopy (car enters from Connaught Rd or Man Kwong St!)
+    const roof = new THREE.Mesh(regGeo(new THREE.BoxGeometry(pns.w, 1.2, pns.d)), pnsRoofMat);
+    roof.position.y = pns.h - 0.6;
+    roof.castShadow = true;
+    const goldEdge = new THREE.Mesh(regGeo(new THREE.BoxGeometry(pns.w + 0.4, 0.35, pns.d + 0.4)), regMat(new THREE.MeshBasicMaterial({ color: '#d4af68' })));
+    goldEdge.position.y = pns.h;
+    pg.add(roof, goldEdge);
+
+    // 4 slim corner columns (only 1.1m wide, leaving wide 18m drive lane!)
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const cx = sx * (pns.w * 0.5 - 0.8);
+        const cz = sz * (pns.d * 0.5 - 0.8);
+        const col = new THREE.Mesh(pnsColGeo, pnsRoofMat);
+        col.position.set(cx, 4.3, cz);
+        pg.add(col);
+        pnsPillarColliders.push({
+          id: `${pns.id}_col_${sx}_${sz}`,
+          x: pns.x + cx,
+          z: pns.z + cz,
+          w: 1.1,
+          d: 1.1,
+          h: 8.6,
+          kind: 'commercial',
+        });
+      }
+    }
+
+    // Glowing signs facing South (Connaught Rd) & North (Man Kwong St)
+    const signGeo = regGeo(new THREE.PlaneGeometry(pns.w - 3, 3.2));
+    const sSouth = new THREE.Mesh(signGeo, pnsSignMat);
+    sSouth.position.set(0, pns.h - 0.6, pns.d * 0.5 + 0.08);
+    const sNorth = new THREE.Mesh(signGeo, pnsSignMat);
+    sNorth.position.set(0, pns.h - 0.6, -pns.d * 0.5 - 0.08);
+    sNorth.rotation.y = Math.PI;
+    const pad = new THREE.Mesh(regGeo(new THREE.PlaneGeometry(pns.w - 4, pns.d - 2)), pnsPadMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = 0.09;
+    const bayLight = new THREE.PointLight('#34d399', 26, 26, 1.5);
+    bayLight.position.set(0, pns.h - 1.5, 0);
+    pg.add(sSouth, sNorth, pad, bayLight);
+    group.add(pg);
+  }
+
   // 5. Infill Central Commercial Buildings
   const infill = buildHkInfillBuildings(osmOverride);
   for (const b of infill) {
@@ -499,7 +576,7 @@ export function buildHongKongCity(tex: HkTexturePack, osmOverride?: HkOsmOverrid
 
   return {
     group,
-    colliders: [...HK_HERO_LANDMARKS, ...infill],
+    colliders: [...HK_HERO_LANDMARKS, ...infill, ...pnsPillarColliders],
     signalPhase: currentPhase,
     updateVisuals: (dt, nightFactor, rainFactor, timeSec) => {
       // Animate iconic HK Observation Wheel slowly
@@ -526,6 +603,7 @@ export function buildHongKongCity(tex: HkTexturePack, osmOverride?: HkOsmOverrid
       // Nighttime window glow & rain wet asphalt sheen
       const eLevel = 0.08 + nightFactor * 1.15;
       for (const m of emisMats) m.emissiveIntensity = eLevel;
+      for (const pm of pnsGlowMats) pm.opacity = 0.2 + Math.sin(timeSec * 3.2) * 0.1;
       for (const rm of roadMats) {
         rm.roughness = THREE.MathUtils.lerp(0.84, 0.22, rainFactor);
         rm.metalness = THREE.MathUtils.lerp(0.1, 0.56, rainFactor);

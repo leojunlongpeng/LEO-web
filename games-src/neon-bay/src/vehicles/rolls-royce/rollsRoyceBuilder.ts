@@ -4,6 +4,14 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { DrivableVehicleKind } from '../../store/gameStore';
 import { HK_VEHICLE_SPECS } from './rollsRoyceSpec';
 
+export const RR_BESPOKE_SCHEMES: Array<{ name: string; lower: string; upper: string }> = [
+  { name: '午夜蓝 × 香槟银', lower: '#101D35', upper: '#C9CFD6' },
+  { name: '曜石黑 × 香槟金', lower: '#141418', upper: '#D4AF68' },
+  { name: '英伦墨绿 × 亮银', lower: '#0D2E25', upper: '#CBD5E1' },
+  { name: '勃艮第酒红 × 冰银', lower: '#4A0E1C', upper: '#E2E8F0' },
+  { name: '珍珠白 × 炭黑顶', lower: '#E2E8F0', upper: '#1E293B' },
+];
+
 export interface VehicleRigParts {
   bodyGroup: THREE.Group;
   wheelGroups: THREE.Group[];
@@ -11,6 +19,7 @@ export interface VehicleRigParts {
   tailLightMat: THREE.MeshBasicMaterial;
   headBeams: THREE.SpotLight[];
   isCustomGlb: boolean;
+  setPaintScheme?: (lowerHex: string, upperHex: string) => void;
   dispose: () => void;
 }
 
@@ -248,6 +257,10 @@ export function buildParametricRollsRoyce(wheelMountTarget: THREE.Object3D): Veh
     tailLightMat,
     headBeams,
     isCustomGlb: false,
+    setPaintScheme: (lowerHex: string, upperHex: string) => {
+      midnightBlue.color.set(lowerHex);
+      champagneSilver.color.set(upperHex);
+    },
     dispose: () => {
       wheelGroups.forEach((wg) => wheelMountTarget.remove(wg));
       disposables.forEach((d) => d.dispose());
