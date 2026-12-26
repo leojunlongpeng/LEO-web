@@ -70,6 +70,9 @@
           </div>
         </div>
       </div>
+      <button type="button" class="sr-btn sr-btn-ghost" id="btnFullscreen" style="display:none" title="全屏沉浸阅读 (快捷键 F)">
+        <span id="btnFullscreenLabel">全屏</span>
+      </button>
       <button type="button" class="sr-btn sr-btn-ghost" id="btnBookmarkCh" style="display:none">收藏</button>
       <button type="button" class="sr-btn sr-btn-ghost" id="btnOpenNotes">
         <span class="sr-hide-sm">金句本</span>
@@ -215,11 +218,13 @@
           </article>
         </div>
 
-        <!-- Running Footer + Interactive Spread Scrubber (Desktop) -->
+        <!-- Running Footer + Whole-Book Continuous Overview Scrubber (Desktop) -->
         <div class="ab-running-foot">
           <span class="ab-rf-page sr-num" id="abPageLabel">第 1 / 1 页</span>
-          <div class="ab-scrubber" id="abScrubber" role="slider" aria-label="章节页码进度" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" tabindex="0">
+          <div class="ab-scrubber" id="abScrubber" role="slider" aria-label="整本阅读进度总览" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" tabindex="0">
+            <div class="ab-scrub-tip" id="abScrubTip" hidden></div>
             <div class="ab-scrub-track">
+              <div class="ab-scrub-ticks" id="abScrubTicks"></div>
               <div class="ab-scrub-fill" id="abScrubFill" style="width:0%"></div>
               <div class="ab-scrub-thumb" id="abScrubThumb" style="left:0%"></div>
             </div>

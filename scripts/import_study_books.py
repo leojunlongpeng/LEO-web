@@ -5,6 +5,7 @@ and .txt (auto UTF-8 / GB18030 detection). Never deletes original files.
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import posixpath
@@ -17,10 +18,12 @@ from xml.etree import ElementTree as ET
 
 import fitz  # PyMuPDF
 from bs4 import BeautifulSoup
+from PIL import Image
 
 IMPORT_DIR = Path("/Users/leo/.gemini/antigravity/scratch/leoquant-daily-hub/tmp_books_import")
 OUT_DIR = Path("/Users/leo/.gemini/antigravity/scratch/leoquant-daily-hub/frontend/data/study")
 BOOKS_DIR = OUT_DIR / "books"
+COVERS_DIR = OUT_DIR / "covers"
 
 # Curated shelf metadata keyed by book_id
 BOOK_SPECS: Dict[str, Dict[str, Any]] = {
@@ -143,8 +146,8 @@ BOOK_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "common-stocks": {
         "title": "怎样选择成长股",
-        "subtitle": "闲聊调研发掘伟大企业",
-        "author": "菲利普·费雪",
+        "subtitle": "股市投资致富之道（闲聊调研法）",
+        "author": "菲利普·A·费雪",
         "category": "value_core",
         "category_label": "价值投资核心",
         "featured": False,
@@ -152,7 +155,7 @@ BOOK_SPECS: Dict[str, Dict[str, Any]] = {
         "cover_bg": "#222E24",
         "cover_accent": "#D3B279",
         "tagline": "巴菲特称自己「15% 源自费雪」，成长价值结合必读。",
-        "match": ["怎样选择成长股", "费雪"],
+        "match": ["怎样选择成长股", "股市投资致富之道", "费雪"],
     },
     "antifragile": {
         "title": "反脆弱",
@@ -166,6 +169,240 @@ BOOK_SPECS: Dict[str, Dict[str, Any]] = {
         "cover_accent": "#D6A969",
         "tagline": "杠铃策略、尾部风险防护与极端冲击下的生存哲学。",
         "match": ["反脆弱", "塔勒布"],
+    },
+    "black-swan": {
+        "title": "黑天鹅",
+        "subtitle": "如何应对不可预知的未来（升级版）",
+        "author": "纳西姆·尼古拉斯·塔勒布",
+        "category": "cycle_risk",
+        "category_label": "周期与风险",
+        "featured": False,
+        "rank": 16,
+        "cover_bg": "#15171C",
+        "cover_accent": "#E0B980",
+        "tagline": "揭示罕见极端事件如何主宰金融市场与人类历史。",
+        "match": ["黑天鹅"],
+    },
+    "fooled-by-randomness": {
+        "title": "随机漫步的傻瓜",
+        "subtitle": "发现市场和人生中的隐藏机遇",
+        "author": "纳西姆·尼古拉斯·塔勒布",
+        "category": "cycle_risk",
+        "category_label": "周期与风险",
+        "featured": False,
+        "rank": 17,
+        "cover_bg": "#24222A",
+        "cover_accent": "#D4B07A",
+        "tagline": "剥离运气与实力的幻象，警惕幸存者偏差。",
+        "match": ["随机漫步的傻瓜"],
+    },
+    "skin-in-the-game": {
+        "title": "非对称风险",
+        "subtitle": "风险共担，应对现实世界中的不确定性",
+        "author": "纳西姆·尼古拉斯·塔勒布",
+        "category": "cycle_risk",
+        "category_label": "周期与风险",
+        "featured": False,
+        "rank": 18,
+        "cover_bg": "#3A1F1D",
+        "cover_accent": "#E3BA82",
+        "tagline": "真正可靠的决策者，必须亲自承担下行风险。",
+        "match": ["非对称风险"],
+    },
+    "principles": {
+        "title": "原则",
+        "subtitle": "桥水创始人瑞·达利欧生活与工作法则",
+        "author": "瑞·达利欧",
+        "category": "cycle_risk",
+        "category_label": "周期与风险",
+        "featured": False,
+        "rank": 19,
+        "cover_bg": "#192230",
+        "cover_accent": "#D6B06F",
+        "tagline": "将极度求真、极度透明与机器化决策写入人生与投资系统。",
+        "match": ["原则"],
+    },
+    "simplest-thing": {
+        "title": "投资中最简单的事",
+        "subtitle": "高瓴张磊与丘国鹭本土价值实战",
+        "author": "邱国鹭",
+        "category": "china_modern",
+        "category_label": "中国与现代化",
+        "featured": False,
+        "rank": 20,
+        "cover_bg": "#1A2E2A",
+        "cover_accent": "#D8B476",
+        "tagline": "便宜、好公司、好时机——A/H股穿越牛熊的朴素真理。",
+        "match": ["投资中最简单的事"],
+    },
+    "beating-the-street": {
+        "title": "战胜华尔街",
+        "subtitle": "彼得·林奇选股典藏版",
+        "author": "彼得·林奇",
+        "category": "value_core",
+        "category_label": "价值投资核心",
+        "featured": False,
+        "rank": 21,
+        "cover_bg": "#153038",
+        "cover_accent": "#D7B478",
+        "tagline": "麦哲伦基金掌门人亲授实地调研与多行业实战案例。",
+        "match": ["战胜华尔街"],
+    },
+    "bogle-50-years": {
+        "title": "约翰·博格的投资50年",
+        "subtitle": "指数基金之父的长赢智慧",
+        "author": "约翰·C·博格",
+        "category": "value_core",
+        "category_label": "价值投资核心",
+        "featured": False,
+        "rank": 22,
+        "cover_bg": "#1D283A",
+        "cover_accent": "#D2AE72",
+        "tagline": "低成本、广泛分散与长期持有战胜绝大多数主动基金。",
+        "match": ["约翰博格的投资50年", "约翰·博格"],
+    },
+    "random-walk-wall-street": {
+        "title": "漫步华尔街",
+        "subtitle": "经典投资指南与资产配置圣经",
+        "author": "伯顿·G·马尔基尔",
+        "category": "value_core",
+        "category_label": "价值投资核心",
+        "featured": False,
+        "rank": 23,
+        "cover_bg": "#212B36",
+        "cover_accent": "#CBA66E",
+        "tagline": "跨越半个世纪的泡沫史、有效市场与理性投资框架。",
+        "match": ["漫步华尔街"],
+    },
+    "reminiscences-stock-operator": {
+        "title": "股票作手回忆录",
+        "subtitle": "利弗莫尔传奇交易生涯",
+        "author": "埃德温·勒菲弗",
+        "category": "trading_macro",
+        "category_label": "交易与宏观",
+        "featured": False,
+        "rank": 24,
+        "cover_bg": "#2F1B1E",
+        "cover_accent": "#E0BA7E",
+        "tagline": "百年不衰的市场人性教科书，每个交易员必读经典。",
+        "match": ["股票作手回忆录"],
+    },
+    "how-to-trade-stocks": {
+        "title": "股票大作手操盘术",
+        "subtitle": "关键点位、趋势与资金管理法则",
+        "author": "杰西·利弗莫尔",
+        "category": "trading_macro",
+        "category_label": "交易与宏观",
+        "featured": False,
+        "rank": 25,
+        "cover_bg": "#31201C",
+        "cover_accent": "#DCA96A",
+        "tagline": "利弗莫尔亲笔记录的顺势加仓、止损与耐心等待纪律。",
+        "match": ["股票大作手操盘术"],
+    },
+    "trading-for-a-living": {
+        "title": "以交易为生",
+        "subtitle": "心理、战术与三重滤网系统（珍藏版）",
+        "author": "亚历山大·埃尔德",
+        "category": "trading_macro",
+        "category_label": "交易与宏观",
+        "featured": False,
+        "rank": 26,
+        "cover_bg": "#1B2A33",
+        "cover_accent": "#D4B179",
+        "tagline": "交易心理、技术指标与2%/6%资金管理铁律的完整手册。",
+        "match": ["以交易为生"],
+    },
+    "art-of-speculation": {
+        "title": "大投机家",
+        "subtitle": "科斯托拉尼证券心理学与金钱哲学",
+        "author": "安德烈·科斯托拉尼",
+        "category": "trading_macro",
+        "category_label": "交易与宏观",
+        "featured": False,
+        "rank": 27,
+        "cover_bg": "#2C231D",
+        "cover_accent": "#DFBA82",
+        "tagline": "「主人与狗」理论揭示基本面与股价波动的幽默真相。",
+        "match": ["大投机家"],
+    },
+    "thinking-fast-and-slow": {
+        "title": "思考，快与慢",
+        "subtitle": "诺奖得主揭示人类决策与认知偏差",
+        "author": "丹尼尔·卡尼曼",
+        "category": "mind_philosophy",
+        "category_label": "思维与人文",
+        "featured": False,
+        "rank": 28,
+        "cover_bg": "#1C2434",
+        "cover_accent": "#E0B97C",
+        "tagline": "理解系统 1 直觉与系统 2 理性，避开投资中的心理陷阱。",
+        "match": ["思考快与慢", "思考，快与慢"],
+    },
+    "sapiens": {
+        "title": "人类简史",
+        "subtitle": "从动物到上帝（图文精编版）",
+        "author": "尤瓦尔·赫拉利",
+        "category": "mind_philosophy",
+        "category_label": "思维与人文",
+        "featured": False,
+        "rank": 29,
+        "cover_bg": "#2D211B",
+        "cover_accent": "#E3BA7D",
+        "tagline": "认知革命、农业革命与金融信用的宏大文明演进图景。",
+        "match": ["人类简史"],
+    },
+    "poor-economics": {
+        "title": "贫穷的本质",
+        "subtitle": "我们为什么摆脱不了贫穷（修订版）",
+        "author": "阿比吉特·班纳吉 / 埃斯特·迪弗洛",
+        "category": "mind_philosophy",
+        "category_label": "思维与人文",
+        "featured": False,
+        "rank": 30,
+        "cover_bg": "#1F2E28",
+        "cover_accent": "#D4B276",
+        "tagline": "诺奖得主以田野实验拆解激励机制、储蓄与决策陷阱。",
+        "match": ["贫穷的本质"],
+    },
+    "power-of-now": {
+        "title": "当下的力量",
+        "subtitle": "在波动与焦虑中保持清醒定力",
+        "author": "埃克哈特·托利",
+        "category": "mind_philosophy",
+        "category_label": "思维与人文",
+        "featured": False,
+        "rank": 31,
+        "cover_bg": "#232934",
+        "cover_accent": "#CFAF78",
+        "tagline": "穿越情绪杂音，回归觉察当下的内心平静指南。",
+        "match": ["当下的力量"],
+    },
+    "alchemist": {
+        "title": "牧羊少年奇幻之旅",
+        "subtitle": "追寻天命与内心宝藏的寓言",
+        "author": "保罗·柯艾略",
+        "category": "mind_philosophy",
+        "category_label": "思维与人文",
+        "featured": False,
+        "rank": 32,
+        "cover_bg": "#3A2818",
+        "cover_accent": "#E7C182",
+        "tagline": "「当你真心渴望某样东西时，整个宇宙都会联合起来帮助你。」",
+        "match": ["牧羊少年奇幻之旅"],
+    },
+    "atlas-shrugged": {
+        "title": "阿特拉斯耸耸肩",
+        "subtitle": "创造者、自由市场与理性哲学巨著",
+        "author": "安·兰德",
+        "category": "mind_philosophy",
+        "category_label": "思维与人文",
+        "featured": False,
+        "rank": 33,
+        "cover_bg": "#231E22",
+        "cover_accent": "#D9AE71",
+        "tagline": "探讨企业家精神、产权与个体价值的经典长篇。",
+        "match": ["阿特拉斯耸耸肩"],
     },
 }
 
@@ -499,10 +736,88 @@ def split_oversized_chapters(chapters: List[Dict[str, Any]], max_chars: int = 12
 
 def match_spec(fname: str) -> Optional[str]:
     low = fname.lower()
+    # Check longer match keywords first so e.g. 战胜华尔街_彼得林奇 matches beating-the-street before one-up-on-wall-street
+    candidates: List[Tuple[int, str]] = []
     for bid, spec in BOOK_SPECS.items():
-        if any(k.lower() in low for k in spec["match"]):
+        for k in spec["match"]:
+            if k.lower() in low:
+                candidates.append((len(k), bid))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: -x[0])
+    # Prefer exact non-author title keyword if beating-the-street etc.
+    for bid in ("beating-the-street", "black-swan", "fooled-by-randomness", "skin-in-the-game", "antifragile"):
+        if any(k.lower() in low for k in BOOK_SPECS[bid]["match"][:1]):
             return bid
-    return None
+    return candidates[0][1]
+
+
+def extract_hd_cover(fpath: Path, bid: str) -> Optional[str]:
+    """Extract & quality-gate embedded HD cover (width>=350, height>=450, portrait 0.55<=w/h<=0.85)."""
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
+    ext = fpath.suffix.lower()
+    img: Optional[Image.Image] = None
+    try:
+        if ext == ".epub":
+            with zipfile.ZipFile(str(fpath), "r") as zf:
+                names = set(zf.namelist())
+                opf_path = next((n for n in names if n.endswith(".opf")), None)
+                cpath = None
+                if opf_path:
+                    raw_opf = zf.read(opf_path).decode("utf-8-sig", errors="ignore").lstrip("\ufeff \t\r\n")
+                    root = ET.fromstring(raw_opf)
+                    opf_dir = posixpath.dirname(opf_path)
+                    cover_id = None
+                    items: Dict[str, Tuple[str, str, str]] = {}
+                    for el in root.iter():
+                        lt = _local_tag(el.tag)
+                        if lt == "meta" and el.attrib.get("name") == "cover":
+                            cover_id = el.attrib.get("content")
+                        elif lt == "item":
+                            iid = el.attrib.get("id", "")
+                            href = el.attrib.get("href", "")
+                            mt = el.attrib.get("media-type", "")
+                            pr = el.attrib.get("properties", "")
+                            full = posixpath.normpath(posixpath.join(opf_dir, href)) if opf_dir else href
+                            items[iid] = (full, mt, pr)
+                            if "cover-image" in pr.split():
+                                cover_id = iid
+                    if cover_id and cover_id in items:
+                        cpath = items[cover_id][0]
+                    else:
+                        for iid, (fp, mt, _) in items.items():
+                            if mt.startswith("image/") and ("cover" in iid.lower() or "cover" in fp.lower()):
+                                cpath = fp
+                                break
+                if not cpath or cpath not in names:
+                    cands = [n for n in names if n.lower().endswith((".jpg", ".jpeg", ".png", ".webp")) and "cover" in n.lower()]
+                    if cands:
+                        cpath = sorted(cands)[0]
+                if cpath and cpath in names:
+                    img = Image.open(io.BytesIO(zf.read(cpath)))
+        elif ext == ".pdf":
+            doc = fitz.open(str(fpath))
+            if len(doc) > 0:
+                pix = doc[0].get_pixmap(dpi=150)
+                img = Image.open(io.BytesIO(pix.tobytes("png")))
+            doc.close()
+    except Exception:
+        return None
+
+    if img is None:
+        return None
+    w, h = img.size
+    ratio = w / max(1, h)
+    if w < 350 or h < 450 or not (0.55 <= ratio <= 0.85):
+        print(f"  [COVER REJECTED] {bid}: {w}x{h} (ratio={ratio:.2f}) -> minimal hardcover fallback")
+        return None
+    img = img.convert("RGB")
+    if w > 480:
+        nh = int(round(h * (480 / w)))
+        img = img.resize((480, nh), Image.Resampling.LANCZOS)
+    out_p = COVERS_DIR / f"{bid}.jpg"
+    img.save(str(out_p), format="JPEG", quality=84, optimize=True, progressive=True)
+    return f"/data/study/covers/{bid}.jpg"
 
 
 def main() -> None:
@@ -595,6 +910,7 @@ def main() -> None:
             json.dumps({"book_id": bid, "title": spec["title"], "chapters": toc_entries}, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
+        cover_url = extract_hd_cover(fpath, bid)
         total_chars += book_chars
         total_chapters += len(chapters)
         catalog_books.append({
@@ -608,13 +924,14 @@ def main() -> None:
             "rank": spec["rank"],
             "cover_bg": spec["cover_bg"],
             "cover_accent": spec["cover_accent"],
+            "cover_url": cover_url,
             "tagline": spec["tagline"],
             "source_format": ext.lstrip(".").upper(),
             "chapter_count": len(chapters),
             "char_count": book_chars,
             "external_route": None,
         })
-        print(f"[OK] {bid} 《{spec['title']}》 ({ext}): {len(chapters)} ch, {book_chars:,} chars")
+        print(f"[OK] {bid} 《{spec['title']}》 ({ext}): {len(chapters)} ch, {book_chars:,} chars, cover={'HD' if cover_url else 'fallback'}")
 
     # Add linked entry for existing unabridged 10-volume 《巴菲特全集》
     buffett_manifest_p = OUT_DIR.parent / "buffett" / "manifest.json"
@@ -652,6 +969,8 @@ def main() -> None:
             {"id": "buffett_munger", "label": "巴菲特与芒格"},
             {"id": "china_modern", "label": "中国与现代化"},
             {"id": "cycle_risk", "label": "周期与风险"},
+            {"id": "trading_macro", "label": "交易与宏观"},
+            {"id": "mind_philosophy", "label": "思维与人文"},
         ],
         "books": catalog_books,
     }

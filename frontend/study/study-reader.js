@@ -37,9 +37,88 @@
   let pendingBlockIdx = null;
   let pendingStartAt = null; // 'first' | 'last'
   let pendingPageIndex = null;
+  let pendingTargetRatio = null;
   let lastWheelAt = 0;
   let resizeObserver = null;
   let isScrubbing = false;
+  let bookLayout = { totalChars: 1, totalPages: 1, chapters: [] };
+  const CHARS_PER_BOOK_PAGE = 700;
+
+  function buildBookLayout(toc) {
+    const chapters = (toc && toc.chapters) || [];
+    let acc = 0;
+    const mapped = chapters.map((c) => {
+      const cc = Math.max(100, Number(c.char_count || 100));
+      const item = { id: c.id, num: c.num, title: c.title, char_count: cc, startChar: acc, endChar: acc + cc };
+      acc += cc;
+      return item;
+    });
+    const totalChars = Math.max(1, acc);
+    const totalPages = Math.max(mapped.length || 1, Math.round(totalChars / CHARS_PER_BOOK_PAGE));
+    bookLayout = { totalChars, totalPages, chapters: mapped };
+    renderScrubTicks();
+  }
+
+  function renderScrubTicks() {
+    const host = $('abScrubTicks');
+    if (!host) return;
+    const chs = bookLayout.chapters;
+    if (!chs.length || chs.length <= 1) { host.innerHTML = ''; return; }
+    // Keep track clean if book has > 45 chapters by sampling evenly
+    const step = chs.length > 45 ? Math.ceil(chs.length / 40) : 1;
+    const html = [];
+    for (let i = step; i < chs.length; i += step) {
+      const pct = (chs[i].startChar / bookLayout.totalChars) * 100;
+      html.push(`<i class="ab-scrub-tick" style="left:${pct.toFixed(2)}%"></i>`);
+    }
+    host.innerHTML = html.join('');
+  }
+
+  function resolveWholeBookTarget(ratio) {
+    const r = clamp(ratio, 0, 1);
+    const targetChar = r * bookLayout.totalChars;
+    const chs = bookLayout.chapters;
+    if (!chs.length) return { ch: null, inChRatio: 0, page: 1, pct: 0 };
+    let hit = chs[chs.length - 1];
+    for (let i = 0; i < chs.length; i += 1) {
+      if (targetChar <= chs[i].endChar) { hit = chs[i]; break; }
+    }
+    const inChRatio = clamp((targetChar - hit.startChar) / Math.max(1, hit.char_count), 0, 1);
+    const page = clamp(Math.round(r * (bookLayout.totalPages - 1)) + 1, 1, bookLayout.totalPages);
+    return { ch: hit, inChRatio, page, pct: Math.round(r * 100) };
+  }
+
+  function currentWholeBookRatio() {
+    if (!curChapter || !bookLayout.chapters.length) return 0;
+    const meta = bookLayout.chapters.find((c) => c.id === curChapter.id);
+    if (!meta) return 0;
+    const inCh = isDesktopSpreadMode()
+      ? (totalSpreads > 1 ? pageIndex / (totalSpreads - 1) : 1)
+      : (() => {
+          const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          return clamp(window.scrollY / maxS, 0, 1);
+        })();
+    return clamp((meta.startChar + inCh * meta.char_count) / bookLayout.totalChars, 0, 1);
+  }
+
+  function toggleFullscreenReading() {
+    const entering = !body.classList.contains('is-fullscreen-reading');
+    if (entering) {
+      body.classList.add('is-fullscreen-reading');
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } else {
+      body.classList.remove('is-fullscreen-reading');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+    const lbl = $('btnFullscreenLabel');
+    if (lbl) lbl.textContent = entering ? '退出全屏' : '全屏';
+    $('btnFullscreen')?.classList.toggle('active', entering);
+    setTimeout(() => recalcSpreads(true), 120);
+  }
 
   function loadJson(k, fb) {
     try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; }
@@ -149,21 +228,22 @@
 
   function updateSpreadChrome() {
     if (!curBook || !curChapter || !curToc) return;
-    const bookRatio = saveExactProgress() || 0;
+    saveExactProgress();
+    const bookRatio = currentWholeBookRatio();
     const pct = Math.round(bookRatio * 100);
-    const scrubRatio = totalSpreads > 1 ? pageIndex / (totalSpreads - 1) : 1;
+    const curBookPage = clamp(Math.round(bookRatio * (bookLayout.totalPages - 1)) + 1, 1, bookLayout.totalPages);
 
     $('abHeadBook').textContent = `《${curBook.title}》`;
     $('abHeadChapter').textContent = curChapter.title;
-    $('abPageLabel').textContent = `第 ${pageIndex + 1} / ${totalSpreads} 跨页`;
+    $('abPageLabel').textContent = `第 ${curBookPage} / ${bookLayout.totalPages} 页`;
     $('abBookPct').textContent = `全书 ${pct}%`;
     $('readProgressBar').style.width = `${pct}%`;
 
-    $('abScrubFill').style.width = `${(scrubRatio * 100).toFixed(2)}%`;
-    $('abScrubThumb').style.left = `${(scrubRatio * 100).toFixed(2)}%`;
+    $('abScrubFill').style.width = `${(bookRatio * 100).toFixed(2)}%`;
+    $('abScrubThumb').style.left = `${(bookRatio * 100).toFixed(2)}%`;
     const sc = $('abScrubber');
-    sc.setAttribute('aria-valuemax', String(totalSpreads));
-    sc.setAttribute('aria-valuenow', String(pageIndex + 1));
+    sc.setAttribute('aria-valuemax', String(bookLayout.totalPages));
+    sc.setAttribute('aria-valuenow', String(curBookPage));
 
     const atBookStart = pageIndex === 0 && !curChapter.prev_id;
     const atBookEnd = pageIndex >= totalSpreads - 1 && !curChapter.next_id;
@@ -272,6 +352,10 @@
       pageIndex = 0;
       pendingStartAt = null;
       pendingPageIndex = null;
+    } else if (pendingTargetRatio != null) {
+      pageIndex = clamp(Math.round(pendingTargetRatio * (totalSpreads - 1)), 0, totalSpreads - 1);
+      pendingTargetRatio = null;
+      pendingPageIndex = null;
     } else if (pendingPageIndex != null) {
       pageIndex = clamp(pendingPageIndex, 0, totalSpreads - 1);
       pendingPageIndex = null;
@@ -357,7 +441,8 @@
       const metaText = bp ? `第${bp.ch_num || 1}章 · ${pct}%` : `${b.chapter_count} 章 · ${(b.char_count / 10000).toFixed(1)}万字`;
       return `
         <article class="sr-hc-card" data-open-book="${b.id}" data-open-ch="${targetCh}" data-open-pg="${targetPg}">
-          <div class="sr-hc-cover" style="--book-bg:${b.cover_bg};--book-accent:${b.cover_accent}">
+          <div class="sr-hc-cover${b.cover_url ? ' has-cover-img' : ''}" style="--book-bg:${b.cover_bg};--book-accent:${b.cover_accent}">
+            ${b.cover_url ? `<img class="sr-cover-img" src="${esc(b.cover_url)}" alt="${esc(b.title)}" loading="lazy" onerror="this.parentElement.classList.remove('has-cover-img');this.remove();" />` : ''}
             <div class="sr-hc-frame"></div>
             <div class="sr-hc-tag">MASTER · 0${b.rank}</div>
             <div class="sr-hc-title">${esc(b.title)}</div>
@@ -396,7 +481,9 @@
         : `data-open-book="${b.id}" data-open-ch="${bp?.ch_id || 'ch-001'}" data-open-pg="${bp?.page_index ?? 0}"`;
       return `
         <article class="sr-book-row" ${attr}>
-          <div class="sr-mini-spine" style="--book-bg:${b.cover_bg};--book-accent:${b.cover_accent}">${esc(b.title.slice(0, 1))}</div>
+          <div class="sr-mini-spine${b.cover_url ? ' has-cover-img' : ''}" style="--book-bg:${b.cover_bg};--book-accent:${b.cover_accent}">
+            ${b.cover_url ? `<img class="sr-cover-img" src="${esc(b.cover_url)}" alt="${esc(b.title)}" loading="lazy" onerror="this.parentElement.classList.remove('has-cover-img');this.textContent='${esc(b.title.slice(0, 1))}';" />` : (shelfViewMode === 'grid' ? esc(b.title) : esc(b.title.slice(0, 1)))}
+          </div>
           <div class="sr-row-info">
             <strong>${esc(b.title)}${b.featured ? ' <span style="font-family:var(--sr-mono);font-size:10px;color:var(--sr-accent);white-space:nowrap;display:inline-block">[镇馆]</span>' : ''}</strong>
             <small>${esc(b.author)} · ${esc(b.category_label)} · ${b.chapter_count} 章 · ${(b.char_count / 10000).toFixed(1)} 万字${b.external_route ? ' · 独立专馆' : ` · 已读 ${pct}%`}</small>
@@ -417,6 +504,8 @@
     $('btnBackHome').style.display = 'none';
     $('btnToggleToc').style.display = 'none';
     $('btnBookmarkCh').style.display = 'none';
+    if ($('btnFullscreen')) $('btnFullscreen').style.display = 'none';
+    if (body.classList.contains('is-fullscreen-reading')) toggleFullscreenReading();
     $('topbarCurLabel').textContent = '书房 · 价值投资经典典藏';
     $('readProgressBar').style.width = '0%';
     history.pushState({}, '', '/study');
@@ -488,12 +577,14 @@
       $('btnBackHome').style.display = 'inline-flex';
       $('btnToggleToc').style.display = 'inline-flex';
       $('btnBookmarkCh').style.display = 'inline-flex';
+      if ($('btnFullscreen')) $('btnFullscreen').style.display = 'inline-flex';
       $('spreadContent').innerHTML = '<div class="sr-loading">正在展开书页…</div>';
 
       const [toc, ch] = await Promise.all([fetchToc(bid), fetchChapter(bid, cid)]);
       curBook = book;
       curToc = toc;
       curChapter = ch;
+      buildBookLayout(toc);
 
       $('topbarCurLabel').textContent = `《${book.title}》 · ${ch.title}`;
       updateBookmarkBtn();
@@ -554,7 +645,8 @@
 
       pendingBlockIdx = opts.blockIdx ?? null;
       pendingStartAt = opts.startAt || null;
-      pendingPageIndex = opts.pageIndex != null ? opts.pageIndex : (pendingBlockIdx == null && !pendingStartAt ? 0 : null);
+      pendingTargetRatio = opts.targetRatio != null ? opts.targetRatio : null;
+      pendingPageIndex = opts.pageIndex != null ? opts.pageIndex : (pendingBlockIdx == null && !pendingStartAt && pendingTargetRatio == null ? 0 : null);
 
       if (isDesktopSpreadMode()) {
         requestAnimationFrame(() => {
@@ -691,22 +783,53 @@
       toast(nowDone ? '已标记本章读完' : '已取消已读标记');
     });
 
-    // Interactive bottom scrubber bar (click + drag)
-    const scrubToClientX = (clientX) => {
-      const rect = $('abScrubber').getBoundingClientRect();
+    // Fullscreen toggle button + fullscreenchange sync
+    $('btnFullscreen')?.addEventListener('click', toggleFullscreenReading);
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = Boolean(document.fullscreenElement);
+      body.classList.toggle('is-fullscreen-reading', isFs);
+      const lbl = $('btnFullscreenLabel');
+      if (lbl) lbl.textContent = isFs ? '退出全屏' : '全屏';
+      $('btnFullscreen')?.classList.toggle('active', isFs);
+      if (curChapter) setTimeout(() => recalcSpreads(true), 120);
+    });
+
+    // Whole-Book Continuous Overview Scrubber (hover preview + click/release jump across chapters!)
+    const scEl = $('abScrubber');
+    const scTip = $('abScrubTip');
+    const previewScrub = (clientX) => {
+      const rect = scEl.getBoundingClientRect();
       const ratio = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-      const target = Math.round(ratio * Math.max(0, totalSpreads - 1));
-      goToSpread(target, false);
+      const info = resolveWholeBookTarget(ratio);
+      if (scTip && info.ch) {
+        scTip.hidden = false;
+        scTip.style.left = `${(ratio * 100).toFixed(2)}%`;
+        scTip.textContent = `第 ${info.ch.num} 章《${info.ch.title.slice(0, 18)}》 · 第 ${info.page} / ${bookLayout.totalPages} 页 · ${info.pct}%`;
+      }
+      return { ratio, info };
     };
-    $('abScrubber').addEventListener('pointerdown', (e) => {
+    const commitScrub = (clientX) => {
+      const { info } = previewScrub(clientX);
+      if (!info.ch || !curBook) return;
+      if (curChapter && info.ch.id === curChapter.id) {
+        goToSpread(Math.round(info.inChRatio * (totalSpreads - 1)), true);
+      } else {
+        openBookChapter(curBook.id, info.ch.id, { targetRatio: info.inChRatio });
+      }
+    };
+    scEl.addEventListener('pointermove', (e) => { previewScrub(e.clientX); });
+    scEl.addEventListener('pointerleave', () => { if (!isScrubbing && scTip) scTip.hidden = true; });
+    scEl.addEventListener('pointerdown', (e) => {
       isScrubbing = true;
-      $('abScrubber').setPointerCapture?.(e.pointerId);
-      scrubToClientX(e.clientX);
+      scEl.setPointerCapture?.(e.pointerId);
+      previewScrub(e.clientX);
     });
-    $('abScrubber').addEventListener('pointermove', (e) => {
-      if (isScrubbing) scrubToClientX(e.clientX);
+    scEl.addEventListener('pointerup', (e) => {
+      if (!isScrubbing) return;
+      isScrubbing = false;
+      commitScrub(e.clientX);
+      setTimeout(() => { if (scTip && !isScrubbing) scTip.hidden = true; }, 650);
     });
-    window.addEventListener('pointerup', () => { isScrubbing = false; });
 
     // Throttled wheel & trackpad swipe page-turning (Desktop >= 900px)
     $('readerView').addEventListener('wheel', (e) => {
@@ -881,6 +1004,11 @@
       }
       if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
       if (e.key === '/') { e.preventDefault(); openSearch(''); return; }
+      if ((e.key === 'f' || e.key === 'F') && curChapter && isDesktopSpreadMode() && !isOverlayOpen()) {
+        e.preventDefault();
+        toggleFullscreenReading();
+        return;
+      }
       if (!curChapter || isOverlayOpen()) return;
 
       if (isDesktopSpreadMode()) {

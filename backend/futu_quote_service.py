@@ -449,14 +449,15 @@ def _fetch_futu_kline(sym: str, tf: str, adjust: str) -> Optional[pd.DataFrame]:
         "15m": (ft.KLType.K_15M, 90, 700),
         "30m": (ft.KLType.K_30M, 180, 700),
         "60m": (ft.KLType.K_60M, 365, 700),
-        "1d": (ft.KLType.K_DAY, 365 * 14, 3500),
-        "1wk": (ft.KLType.K_WEEK, 365 * 22, 1200),
-        "1mo": (ft.KLType.K_MON, 365 * 30, 500),
-        "3mo": (ft.KLType.K_MON, 365 * 30, 500),
-        "1y": (ft.KLType.K_MON, 365 * 30, 500),
+        "1d": (ft.KLType.K_DAY, 420, 400),
+        "1wk": (ft.KLType.K_WEEK, 365 * 4, 260),
+        "1mo": (ft.KLType.K_MON, 365 * 10, 140),
+        "3mo": (ft.KLType.K_MON, 365 * 15, 200),
+        "1y": (ft.KLType.K_MON, 365 * 20, 260),
     }
-    ktype, days_back, max_bars = kl_map.get(tf, (ft.KLType.K_DAY, 365 * 12, 3000))
+    ktype, days_back, max_bars = kl_map.get(tf, (ft.KLType.K_DAY, 420, 400))
     start_str = (datetime.now() - timedelta(days=days_back)).strftime("%Y-%m-%d")
+    end_str = datetime.now().strftime("%Y-%m-%d")
 
     with _FUTU_LOCK:
         q = None
@@ -469,6 +470,7 @@ def _fetch_futu_kline(sym: str, tf: str, adjust: str) -> Optional[pd.DataFrame]:
                 ret, data, page_key = q.request_history_kline(
                     futu_sym,
                     start=start_str,
+                    end=end_str,
                     ktype=ktype,
                     autype=au,
                     max_count=min(1000, max_bars - fetched),
