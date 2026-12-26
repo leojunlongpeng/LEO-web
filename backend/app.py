@@ -197,6 +197,25 @@ def fart_raft_game():
     return send_from_directory(str(FRONTEND_DIR / "games" / "fart-raft"), "index.html")
 
 
+# NEON BAY 霓虹灣 3D 開放世界都市沙盒（獨立 Vite+Three+Rapier3D 靜態包，與主站 CSS 100% 隔離）
+@app.route("/neon-bay")
+@app.route("/neon-bay/")
+@app.route("/leo/neon-bay")
+def neon_bay_index():
+    return send_from_directory(str(FRONTEND_DIR / "games" / "neon-bay"), "index.html")
+
+
+@app.route("/neon-bay/<path:subpath>")
+def neon_bay_assets(subpath: str):
+    nb_dir = FRONTEND_DIR / "games" / "neon-bay"
+    target = nb_dir / subpath
+    if target.is_file():
+        if subpath.lower().endswith(".wasm"):
+            return send_from_directory(str(nb_dir), subpath, mimetype="application/wasm")
+        return send_from_directory(str(nb_dir), subpath)
+    return send_from_directory(str(nb_dir), "index.html")
+
+
 # 巴菲特全集·十卷本 私人書房閱讀器（獨立 CSS 100% 隔離）
 @app.route("/buffett")
 @app.route("/library")

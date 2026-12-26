@@ -111,6 +111,7 @@ window.JPM_SHELL = (() => {
         `<a href="/">← 返回主頁（試衣間＋行情）</a>`,
         ...NAV_ITEMS.map((it) => `<a href="${it.href}" class="${it.id === activePage ? 'active' : ''}">${it.label}</a>`),
         `<a href="/leo/orders" class="${activePage === 'orders' ? 'active' : ''}">我的購衣與帳戶帳單</a>`,
+        `<a href="/neon-bay" class="jpm-menu-game-link"><span>霓虹湾 NEON BAY（3D 开放世界）</span><span class="jpm-new-badge">3D</span></a>`,
         `<a href="/fart-raft" class="jpm-menu-game-link"><span>💨 放屁漂流大作戰（多人開黑）</span><span class="jpm-new-badge">NEW · 多人</span></a>`,
       ].join('');
       headerHost.className = 'jpm-header';
@@ -191,6 +192,7 @@ window.JPM_SHELL = (() => {
               <a href="/leo/orders">我的購衣與帳戶帳單</a>
               <a href="/">返回主頁（試衣間＋行情）</a>
               <a href="/chart">看圖面板（Superchart）</a>
+              <a href="/neon-bay">霓虹湾 NEON BAY（3D 开放世界）</a>
               <a href="/fart-raft">💨 放屁漂流大作戰（多人開黑）</a>
             </div>
             <div>

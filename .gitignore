@@ -20,6 +20,7 @@ env/
 
 # Node build outputs (if any added later)
 node_modules/
+games-src/neon-bay/node_modules/
 dist/
 build/
 
