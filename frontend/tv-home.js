@@ -373,7 +373,37 @@
     });
   }
 
+  // Global helpers expected by spatialTryOn.js
+  window.showToast = (msg, ms = 2400) => {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window.showToast._t);
+    window.showToast._t = setTimeout(() => el.classList.remove('show'), ms);
+  };
+
+  window.renderWalletUI = (w) => {
+    if (!w) return;
+    window.LEO_WALLET_STATE = w;
+    const bpEl = $('heroWalletBP');
+    const pnlEl = $('heroWalletPnl');
+    if (bpEl) bpEl.textContent = `HK$${Math.round(w.buying_power_hkd || 0).toLocaleString('en-US')}`;
+    if (pnlEl) {
+      const p = Number(w.strategy_pnl_hkd || 0);
+      pnlEl.textContent = `15K ${p >= 0 ? '+' : ''}${Math.round(p)}`;
+      pnlEl.style.color = p >= 0 ? '#089981' : '#F23645';
+    }
+    if (typeof window.syncWardrobeBuyButton === 'function') {
+      window.syncWardrobeBuyButton();
+    }
+  };
+
   async function boot() {
+    // Boot 3D VirtualFit LEO character & garment carousel immediately!
+    if (typeof window.initSpatialTryOn === 'function') {
+      window.initSpatialTryOn();
+    }
     initAreaChart();
     bindEvents();
     try {
@@ -382,13 +412,7 @@
         fetch('/api/wallet').then((r) => r.json()).catch(() => null),
       ]);
       if (wal?.wallet) {
-        const bpEl = $('heroWalletBP');
-        const pnlEl = $('heroWalletPnl');
-        if (bpEl) bpEl.textContent = `HK$${Math.round(wal.wallet.buying_power_hkd || 0).toLocaleString('en-US')}`;
-        if (pnlEl) {
-          const p = wal.wallet.strategy_pnl_hkd || 0;
-          pnlEl.textContent = `15K ${p >= 0 ? '+' : ''}${Math.round(p)}`;
-        }
+        window.renderWalletUI(wal.wallet);
       }
       if (tv?.ok) {
         state.data = tv;

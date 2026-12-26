@@ -111,6 +111,11 @@ def _add_headers(resp: Response) -> Response:
     return resp
 
 
+@app.route("/favicon.ico")
+def favicon():
+    return ("", 204)
+
+
 @app.route("/healthz")
 def healthz():
     return jsonify({
