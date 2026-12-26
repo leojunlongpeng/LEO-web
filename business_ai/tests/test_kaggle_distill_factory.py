@@ -173,3 +173,38 @@ def test_kaggle_playbook_covers_five_steps():
     for step in ("第 1 步", "第 2 步", "第 3 步", "第 4 步", "第 5 步", "ollama create leobiz -f Modelfile"):
         assert step in txt
 
+
+def test_colab_pro_8b_notebook_and_upgrade_script():
+    import ast
+    import subprocess
+
+    nb_path = ROOT / "business_ai" / "kaggle_distill_factory" / "06_colab_pro_leobiz_8b_trainer.ipynb"
+    assert nb_path.is_file()
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    assert len(code_cells) >= 8
+    for i, c in enumerate(code_cells, 1):
+        ast.parse("".join(c.get("source", [])), filename=f"colab_cell_{i}.py")
+
+    src = "\n".join("".join(c.get("source", [])) for c in nb["cells"])
+    for marker in (
+        "drive.mount",
+        "LeoBiz_v35_Output",
+        "A100",
+        "L4",
+        "USE_BF16, USE_FP16 = True, False",
+        'loss_type="simpo"',
+        "cpo_alpha=0.0",
+        "LeoBiz-8B-UD-Q4_K_XL.gguf",
+        "EXPORT_HF_FOR_MLX",
+        "private=True",
+    ):
+        assert marker in src, f"Missing marker in Colab Pro 8B notebook: {marker}"
+    assert "private=False" not in src
+
+    sh_path = ROOT / "business_ai" / "scripts" / "upgrade_to_8b_brain.sh"
+    assert sh_path.is_file()
+    chk = subprocess.run(["bash", "-n", str(sh_path)], capture_output=True, text=True)
+    assert chk.returncode == 0, chk.stderr
+
