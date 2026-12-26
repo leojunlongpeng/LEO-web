@@ -81,7 +81,7 @@
         <div class="adv-engine-badge" id="advEngineStatus">检测中…</div>
         <label class="adv-switch-row" title="开启后仅允许本机 Ollama 或零数据留存端点（CF Workers AI）">
           <span>🔒 高敏私密锁</span>
-          <input type="checkbox" id="advPrivacyLock" checked />
+          <input type="checkbox" id="advPrivacyLock" />
         </label>
       </div>
 
@@ -120,8 +120,8 @@
       <header class="adv-topbar">
         <button type="button" class="adv-icon-btn adv-mobile-menu" id="advMobileOpenBtn" aria-label="打开边栏">☰</button>
         <div class="adv-scenarios" id="advScenarios" role="tablist" aria-label="6 大对话场景">
-          <button type="button" class="adv-pill" data-scenario="casual">自然日常交流</button>
-          <button type="button" class="adv-pill is-active" data-scenario="negotiation">商务谈判博弈</button>
+          <button type="button" class="adv-pill is-active" data-scenario="casual">自然日常交流</button>
+          <button type="button" class="adv-pill" data-scenario="negotiation">商务谈判博弈</button>
           <button type="button" class="adv-pill" data-scenario="high_eq">高情商沟通/回复</button>
           <button type="button" class="adv-pill" data-scenario="proposal">商业提案与邮件</button>
           <button type="button" class="adv-pill" data-scenario="financial">客户/对手与财报拆解</button>
@@ -129,11 +129,11 @@
         </div>
         <div class="adv-toggles">
           <label class="adv-chip-toggle" title="折叠/展开 <think> 深度思考过程">
-            <input type="checkbox" id="advThinkingToggle" checked />
+            <input type="checkbox" id="advThinkingToggle" />
             <span>&lt;think&gt;</span>
           </label>
           <label class="adv-chip-toggle adv-chip-red" title="开启第三人称红队压力测试（SPT）抗迎合模式">
-            <input type="checkbox" id="advRedTeamToggle" checked />
+            <input type="checkbox" id="advRedTeamToggle" />
             <span>红队反驳</span>
           </label>
         </div>

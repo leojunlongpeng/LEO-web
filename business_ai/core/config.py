@@ -66,7 +66,7 @@ class AdvisorSettings:
         default_factory=lambda: max(5, int(os.environ.get("ADVISOR_RATE_LIMIT_RPM", "30") or "30"))
     )
 
-    # Track A: Local Ollama
+    # Track A: Local Ollama (or remote Cloudflare tunnel URL pointing to local Ollama)
     ollama_base_url: str = field(
         default_factory=lambda: os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     )
@@ -91,12 +91,45 @@ class AdvisorSettings:
         default_factory=lambda: os.environ.get("QDRANT_COLLECTION", "leobiz_chunks").strip()
     )
 
-    # Optional fallback embedding & free LLM tiers
+    # Track B2: Multi-provider free / standard OpenAI-compatible cloud LLMs
     jina_api_key: str = field(default_factory=lambda: os.environ.get("JINA_API_KEY", "").strip())
     modelscope_api_key: str = field(default_factory=lambda: os.environ.get("MODELSCOPE_API_KEY", "").strip())
+    modelscope_chat_model: str = field(
+        default_factory=lambda: os.environ.get("MODELSCOPE_CHAT_MODEL", "Qwen/Qwen2.5-72B-Instruct").strip()
+    )
+    siliconflow_api_key: str = field(default_factory=lambda: os.environ.get("SILICONFLOW_API_KEY", "").strip())
+    siliconflow_chat_model: str = field(
+        default_factory=lambda: os.environ.get("SILICONFLOW_CHAT_MODEL", "Qwen/Qwen2.5-7B-Instruct").strip()
+    )
+    zhipu_api_key: str = field(default_factory=lambda: os.environ.get("ZHIPU_API_KEY", "").strip())
+    zhipu_chat_model: str = field(
+        default_factory=lambda: os.environ.get("ZHIPU_CHAT_MODEL", "glm-4-flash").strip()
+    )
     groq_api_key: str = field(default_factory=lambda: os.environ.get("GROQ_API_KEY", "").strip())
+    groq_chat_model: str = field(
+        default_factory=lambda: os.environ.get("GROQ_CHAT_MODEL", "qwen/qwen3-32b").strip()
+    )
     cerebras_api_key: str = field(default_factory=lambda: os.environ.get("CEREBRAS_API_KEY", "").strip())
+    cerebras_chat_model: str = field(
+        default_factory=lambda: os.environ.get("CEREBRAS_CHAT_MODEL", "qwen-3-32b").strip()
+    )
     openrouter_api_key: str = field(default_factory=lambda: os.environ.get("OPENROUTER_API_KEY", "").strip())
+    openrouter_chat_model: str = field(
+        default_factory=lambda: os.environ.get("OPENROUTER_CHAT_MODEL", "qwen/qwen3-32b:free").strip()
+    )
+    deepseek_api_key: str = field(default_factory=lambda: os.environ.get("DEEPSEEK_API_KEY", "").strip())
+    deepseek_chat_model: str = field(
+        default_factory=lambda: os.environ.get("DEEPSEEK_CHAT_MODEL", "deepseek-chat").strip()
+    )
+    gemini_api_key: str = field(
+        default_factory=lambda: (
+            os.environ.get("GEMINI_API_KEY", "").strip()
+            or os.environ.get("GOOGLE_API_KEY", "").strip()
+        )
+    )
+    gemini_chat_model: str = field(
+        default_factory=lambda: os.environ.get("GEMINI_CHAT_MODEL", "gemini-2.5-flash").strip()
+    )
 
     # Paths (all read-only except advisor_data_dir and skills_dir distillation)
     data_dir: Path = field(default_factory=_safe_writable_data_dir)
@@ -126,9 +159,13 @@ class AdvisorSettings:
     def has_standard_free_llm(self) -> bool:
         return bool(
             self.modelscope_api_key
+            or self.siliconflow_api_key
+            or self.zhipu_api_key
             or self.groq_api_key
             or self.cerebras_api_key
             or self.openrouter_api_key
+            or self.deepseek_api_key
+            or self.gemini_api_key
         )
 
 

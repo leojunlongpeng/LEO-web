@@ -15,7 +15,7 @@ class ChatRequest(BaseModel):
     scenario: str = Field(default="auto", max_length=40)
     enable_thinking: Optional[bool] = None
     red_team_mode: Optional[bool] = None
-    high_privacy_lock: bool = True
+    high_privacy_lock: bool = False
     confirm_non_zdr_fallback: bool = False
 
 

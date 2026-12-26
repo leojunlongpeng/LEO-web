@@ -54,8 +54,23 @@ def test_full_site_and_advisor_e2e_matrix(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "")
     monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.setenv("MODELSCOPE_API_KEY", "")
+    monkeypatch.setenv("SILICONFLOW_API_KEY", "")
+    monkeypatch.setenv("ZHIPU_API_KEY", "")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GOOGLE_API_KEY", "")
     monkeypatch.setenv("CEREBRAS_API_KEY", "")
     monkeypatch.setenv("OPENROUTER_API_KEY", "")
+
+    def _fake_stream(**kwargs):
+        yield {"type": "engine", "tier": "track_a_ollama", "label": "🟢 LeoBiz 本地专属模型", "privacy": "local_private"}
+        sc = kwargs["scenario"]
+        if sc == "quant_review":
+            yield {"type": "chunk", "text": "基于 LeoQuant 2 只读快照，当前敞口与风控边界清晰。"}
+        else:
+            yield {"type": "chunk", "text": "收到，我来自然接话并给出明确思路。"}
+
+    monkeypatch.setattr("business_ai.backend.service.stream_llm_response", _fake_stream)
 
     from backend.app import app as flask_app
 

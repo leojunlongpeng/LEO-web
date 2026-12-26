@@ -2,7 +2,8 @@
   const TOKEN_KEY = "leobiz_advisor_token";
   let token = sessionStorage.getItem(TOKEN_KEY) || "";
   let currentSessionId = null;
-  let currentScenario = "negotiation";
+  let currentScenario = "casual";
+  let currentEngineMeta = null;
   let isStreaming = false;
   let pendingRetryPayload = null;
 
@@ -118,6 +119,7 @@
     const res = await apiFetch("/api/advisor/status");
     const data = await res.json();
     if (!data.ok) return;
+    currentEngineMeta = data.engine || null;
     $("advEngineStatus").textContent = data.engine.label;
     $("kpiBooks").textContent = data.knowledge.books_count;
     $("kpiSkills").textContent = data.knowledge.skills_count;
@@ -166,7 +168,7 @@
         ui.mdEl.innerHTML = renderMarkdown(m.content);
         ui.rawContent = m.content;
         if (m.meta && m.meta.citations) {
-          renderSourcesCard(ui.sourcesEl, m.meta.citations);
+          renderSourcesCard(ui, m.meta.citations);
         }
         bindMessageActions(ui);
       }
@@ -201,7 +203,7 @@
       <div class="adv-bubble adv-md"></div>
       <div class="adv-msg-actions">
         <button type="button" class="adv-action-btn adv-copy-full">📋 复制全文</button>
-        <button type="button" class="adv-action-btn adv-distill-btn">✨ 提炼为元认知技能卡</button>
+        <button type="button" class="adv-action-btn adv-distill-btn" hidden>✨ 提炼为元认知技能卡</button>
       </div>
       <details class="adv-sources" hidden></details>
     `;
@@ -213,19 +215,33 @@
       thinkWrap: el.querySelector(".adv-think"),
       thinkBody: el.querySelector(".adv-think-body"),
       mdEl: el.querySelector(".adv-md"),
+      actionsEl: el.querySelector(".adv-msg-actions"),
+      distillBtn: el.querySelector(".adv-distill-btn"),
       sourcesEl: el.querySelector(".adv-sources"),
       rawContent: "",
     };
   }
 
-  function renderSourcesCard(container, citations) {
-    if (!citations) return;
+  function renderSourcesCard(ui, citations) {
+    if (!ui || !citations) return;
+    const container = ui.sourcesEl;
     const guard = citations.guard || {};
     const ok = guard.status === "verified";
     const books = citations.books || [];
     const paths = citations.ppr_paths || [];
     const skills = citations.skills || [];
     const lq = citations.leoquant_source;
+    const hasCitations = Boolean(
+      citations.has_citations !== undefined
+        ? citations.has_citations
+        : (books.length || paths.length || skills.length || (lq && lq.available))
+    );
+    if (!hasCitations) {
+      container.hidden = true;
+      if (ui.distillBtn) ui.distillBtn.hidden = true;
+      return;
+    }
+    if (ui.distillBtn) ui.distillBtn.hidden = false;
     let bodyHtml = "";
     if (books.length) {
       bodyHtml += `<div><strong>参考书库切片：</strong>${books.map((b) => `《${escapeHtml(b.book_title)}》（${escapeHtml(b.chapter || "")} · ${escapeHtml(b.retriever)}）`).join("、")}</div>`;
@@ -238,9 +254,6 @@
     }
     if (lq && lq.available) {
       bodyHtml += `<div><strong>LeoQuant 2 只读快照：</strong>信号日 <code>${escapeHtml(lq.signal_date)}</code>（${escapeHtml(lq.source_mode)}）</div>`;
-    }
-    if (!bodyHtml) {
-      bodyHtml = `<div>本次为自然交流模式，未触发商业书库检索。</div>`;
     }
     container.innerHTML = `
       <summary>
@@ -346,6 +359,7 @@
           if (evName === "meta") {
             currentSessionId = obj.session_id || currentSessionId;
           } else if (evName === "engine") {
+            currentEngineMeta = obj;
             ui.engineTag.textContent = obj.label || "LeoBiz";
             $("advEngineStatus").textContent = obj.label || $("advEngineStatus").textContent;
           } else if (evName === "privacy_gate") {
@@ -356,10 +370,8 @@
             return;
           } else if (evName === "thinking_delta") {
             rawThink += obj.delta || "";
-            if ($("advThinkingToggle").checked) {
-              ui.thinkWrap.hidden = false;
-              ui.thinkBody.textContent = rawThink;
-            }
+            ui.thinkWrap.hidden = false;
+            ui.thinkBody.textContent = rawThink;
           } else if (evName === "content_delta") {
             rawBody += obj.delta || "";
             ui.rawContent = rawBody;
@@ -367,9 +379,12 @@
             bindMessageActions(ui);
             scrollBottom();
           } else if (evName === "citations") {
-            renderSourcesCard(ui.sourcesEl, obj);
+            renderSourcesCard(ui, obj);
           } else if (evName === "error") {
-            ui.mdEl.textContent = obj.error || "发生错误";
+            ui.engineTag.textContent = "🔴 未连接模型引擎";
+            ui.mdEl.innerHTML = `<div class="adv-error">${escapeHtml(obj.error || "发生错误")}</div>`;
+            if (ui.actionsEl) ui.actionsEl.hidden = true;
+            if (ui.sourcesEl) ui.sourcesEl.hidden = true;
           }
         }
       }
@@ -413,6 +428,15 @@
       setScenario(btn.dataset.sc);
       sendMessage(btn.dataset.q);
     });
+  });
+
+  $("advPrivacyLock").addEventListener("change", (e) => {
+    if (e.target.checked) {
+      const tier = currentEngineMeta && currentEngineMeta.tier;
+      if (tier !== "track_a_ollama" && tier !== "track_b_cf_zdr") {
+        toast("提示：开启高敏私密锁需启动本机 Ollama 隧道或配置 CF 零留存端点");
+      }
+    }
   });
 
   $("advSidebarToggle").addEventListener("click", () => shell.classList.toggle("is-collapsed"));

@@ -287,7 +287,7 @@ def stream_chat_sse(
 
     session_id = str(payload.get("session_id") or "").strip() or f"s-{uuid.uuid4().hex[:12]}"
     requested_scenario = str(payload.get("scenario") or "auto")
-    high_privacy_lock = bool(payload.get("high_privacy_lock", True))
+    high_privacy_lock = bool(payload.get("high_privacy_lock", False))
     confirm_non_zdr = bool(payload.get("confirm_non_zdr_fallback", False))
 
     scenario, enable_thinking, red_team_mode, needs_rag = resolve_controls(
@@ -321,7 +321,8 @@ def stream_chat_sse(
     )
 
     messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
-    for hm in history_rows[-6:]:
+    # Carry up to 12 full turns (24 messages) so multi-turn memory never drops context
+    for hm in history_rows[-24:]:
         if hm["role"] in {"user", "assistant"}:
             messages.append({"role": hm["role"], "content": hm["content"]})
     messages.append({"role": "user", "content": query})
@@ -378,6 +379,16 @@ def stream_chat_sse(
                 },
             )
             return
+        elif etype == "engine_unavailable":
+            yield _format_sse(
+                "error",
+                {
+                    "error": ev.get("error", "未连接任何实时大模型引擎。"),
+                    "provider_errors": ev.get("provider_errors", []),
+                    "missing_env_hints": ev.get("missing_env_hints", []),
+                },
+            )
+            return
         elif etype == "chunk":
             tok = ev.get("text", "")
             raw_acc += tok
@@ -420,7 +431,9 @@ def stream_chat_sse(
         extra_known_books=rag.study_book_titles if scenario == "casual" else None,
     )
 
+    has_citations = bool(chunks or ppr_paths or skill_cards or lq_snap.get("available"))
     citations_payload = {
+        "has_citations": has_citations,
         "books": [
             {
                 "chunk_id": c.get("chunk_id"),
@@ -459,8 +472,12 @@ def stream_chat_sse(
         },
     }
 
-    final_stored = guard["annotated_text"] if guard["status"] != "verified" else visible_final
-    if guard["status"] != "verified" and final_stored != visible_final:
+    final_stored = (
+        guard["annotated_text"]
+        if (has_citations and guard["status"] != "verified")
+        else visible_final
+    )
+    if has_citations and guard["status"] != "verified" and final_stored != visible_final:
         extra_note = final_stored[len(visible_final) :]
         if extra_note:
             yield _format_sse("content_delta", {"delta": extra_note})

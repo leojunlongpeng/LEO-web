@@ -43,25 +43,31 @@ SCENARIOS: Dict[str, Dict[str, Any]] = {
     },
 }
 
+_PRO_PIVOT_MAP: List[Tuple[str, Tuple[str, ...]]] = [
+    ("quant_review", ("leoquant", "量化", "敞口", "回撤", "选股", "持仓", "qqq", "ndx", "sortino")),
+    ("financial", ("财报", "毛利", "现金流", "应收", "资产负债", "营收", "净利", "估值", "sec", "10-k")),
+    ("high_eq", ("三档话术", "催款", "婉拒", "怎么回", "高情商回复", "微信回复", "邮件回复")),
+    ("proposal", ("提案", "方案书", "立项", "pitch", "报价单")),
+    ("negotiation", ("谈判", "压价", "砍价", "甲方", "签约", "合同", "排他", "条款", "违约金", "免费加功能", "降价", "batna", "报价")),
+]
+
 
 def detect_scenario(query: str, requested: str = "auto") -> str:
     req = (requested or "auto").strip().lower()
+    q = (query or "").lower()
+
+    # Smart auto-pivot: even in "casual" mode, explicit business/deal/finance/quant questions activate pro mode
+    if req in {"auto", "casual", ""}:
+        for sc_name, keywords in _PRO_PIVOT_MAP:
+            if any(k in q for k in keywords):
+                return sc_name
+        if req == "casual":
+            return "casual"
+        return "casual"
+
     if req in SCENARIOS:
         return req
-    q = (query or "").lower()
-    if any(k in q for k in ["leoquant", "量化", "敞口", "回撤", "选股", "持仓", "qqq", "ndx", "sortino"]):
-        return "quant_review"
-    if any(k in q for k in ["财报", "毛利", "现金流", "应收", "资产负债", "营收", "净利", "估值", "sec", "10-k"]):
-        return "financial"
-    if any(k in q for k in ["微信", "邮件", "怎么回", "高情商", "催款", "婉拒", "软硬", "话术"]):
-        return "high_eq"
-    if any(k in q for k in ["提案", "方案书", "立项", "pitch", "报价单"]):
-        return "proposal"
-    if any(k in q for k in ["谈判", "压价", "砍价", "甲方", "合同", "排他", "条款", "违约金", "免费加功能", "降价", "batna"]):
-        return "negotiation"
-    if any(k in q for k in ["累", "吃饭", "电影", "放松", "周末", "聊聊", "状态不错", "你好", "hi", "hello", "嗨"]):
-        return "casual"
-    return "negotiation"
+    return "casual"
 
 
 def resolve_controls(
@@ -70,10 +76,22 @@ def resolve_controls(
     enable_thinking: bool | None = None,
     red_team_mode: bool | None = None,
 ) -> Tuple[str, bool, bool, bool]:
-    resolved_sc = detect_scenario(query, scenario)
+    req = (scenario or "auto").strip().lower()
+    resolved_sc = detect_scenario(query, req)
     meta = SCENARIOS[resolved_sc]
-    thinking = meta["default_thinking"] if enable_thinking is None else bool(enable_thinking)
-    red_team = meta["default_red_team"] if red_team_mode is None else bool(red_team_mode)
+
+    # When smart-pivoting from casual -> pro, activate that pro scenario's defaults automatically
+    pivoted = req == "casual" and resolved_sc != "casual"
+    if resolved_sc == "casual":
+        thinking = False
+        red_team = False
+    elif pivoted:
+        thinking = bool(meta["default_thinking"])
+        red_team = bool(meta["default_red_team"])
+    else:
+        thinking = meta["default_thinking"] if enable_thinking is None else bool(enable_thinking)
+        red_team = meta["default_red_team"] if red_team_mode is None else bool(red_team_mode)
+
     needs_rag = bool(meta["needs_rag"])
     return resolved_sc, thinking, red_team, needs_rag
 
@@ -100,21 +118,25 @@ def build_system_prompt(
     leoquant_context: str = "",
     settings: AdvisorSettings | None = None,
 ) -> str:
-    """Construct anti-sycophancy, evidence-grounded system prompt following MIT 2026.02 + SYCON-Bench."""
+    """Construct natural friend prompt for casual chat, or anti-sycophancy pro prompt for business."""
     if scenario == "casual":
         return (
-            "你是 LeoBiz，一位聪明、真诚、松弛的商业与生活挚友。"
-            "当前是【自然日常交流】模式：请像真人朋友一样自然聊天，简洁温暖、幽默克制，"
-            "严禁套用商务八股模板、不要输出 <think> 标签、不要说“赋能/抓手/总而言之/值得注意的是”。"
+            "你是 LeoBiz，像一个脑子很灵、说话松弛有分寸的老朋友（类似平时微信聊天或豆包自然对话的松弛感）。\n"
+            "必须遵守的说话方式：\n"
+            "1. 像真人一样自然接话，简洁有温度、可以带点轻幽默；\n"
+            "2. 回复长度随对方的话自然匹配：对方发“你好”，你就简短自然回一两句（比如“哈喽，刚忙完还是摸鱼中？”）；对方吐槽，你就先共情接梗自然聊下去；\n"
+            "3. 被问“你是谁”时，用轻松自然的口气介绍自己是 LeoBiz（平时陪聊、遇到商务/投资正事再帮你拆解）；\n"
+            "4. 严禁自称“作为 AI 助手”，严禁动不动列 1. 2. 3. 条目，严禁结尾问“请问有什么我可以帮您的？”，严禁使用“值得注意的是 / 总而言之 / 赋能 / 抓手 / 双刃剑”；\n"
+            "5. 闲聊时严禁强行扯工作、商业理论或书名引用，也不要输出 <think> 标签。"
         )
 
     constraints = load_objective_constraints(settings)
     parts = [
         "你是 LeoBiz v3.5（个人专属商业博弈与投研参谋）。",
         "核心纪律：",
-        "1. 结论先于铺垫，语言精炼锋利，严禁 AI 八股腔（禁用“值得注意的是”“赋能抓手”“总而言之”“双刃剑”）。",
+        "1. 干脆利落说人话，结论先于铺垫，不打官腔，严禁 AI 八股腔（禁用“值得注意的是”“赋能抓手”“总而言之”“双刃剑”）。",
         "2. 忠实引用与拒答校准（OpenAI 2025.09）：所有《书名》引用与财务数值必须严格来自下方检索切片或只读快照；证据不足时直接声明“现有证据不足，需核实以下信息”，严禁编造。",
-        "3. 涉及合同/法律风险时附注“非正式法律意见”；涉及投研分析时附注“不构成投资建议”。",
+        "3. 涉及合同/法律风险时简短附注“非正式法律意见”；涉及投研分析时简短附注“不构成投资建议”。",
         f"\n【当前场景】：{SCENARIOS.get(scenario, {}).get('label', scenario)}",
     ]
 

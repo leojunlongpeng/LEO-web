@@ -123,6 +123,11 @@ def test_fastapi_auth_rate_limit_and_sse_flows(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "")
     monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.setenv("MODELSCOPE_API_KEY", "")
+    monkeypatch.setenv("SILICONFLOW_API_KEY", "")
+    monkeypatch.setenv("ZHIPU_API_KEY", "")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GOOGLE_API_KEY", "")
     monkeypatch.setenv("CEREBRAS_API_KEY", "")
     monkeypatch.setenv("OPENROUTER_API_KEY", "")
     monkeypatch.setenv("ADVISOR_RATE_LIMIT_RPM", "12")
@@ -151,43 +156,72 @@ def test_fastapi_auth_rate_limit_and_sse_flows(monkeypatch):
     assert st.json()["knowledge"]["books_count"] == 30
     assert st.json()["knowledge"]["skills_count"] >= 14
 
-    # 1. Casual flow (no <think>, no RAG)
+    # 0. When NO engine is online -> honest SSE error (NEVER fake parrot replies!)
+    r_off = client.post(
+        "/api/advisor/chat/stream",
+        headers=headers,
+        json={"message": "你好", "scenario": "casual"},
+    )
+    assert r_off.status_code == 200
+    off_evs = _parse_sse(r_off.text)
+    assert "error" in [e[0] for e in off_evs]
+    assert "刚开完会" not in r_off.text
+
+    # Mock a live LLM stream to verify routing, history memory, auto-pivot, and UI flags
+    captured_calls = []
+    def _fake_stream(**kwargs):
+        captured_calls.append(kwargs)
+        yield {"type": "engine", "tier": "track_a_ollama", "label": "🟢 LeoBiz 本地专属模型", "privacy": "local_private"}
+        if kwargs["scenario"] == "casual":
+            yield {"type": "chunk", "text": "哈喽，刚忙完还是摸鱼中？"}
+        else:
+            yield {"type": "chunk", "text": "<think>\n第三人称红队审计：检查对方压价逻辑与底线。\n</think>\n\n先锁范围与付款节点，绝不无条件降价。"}
+
+    monkeypatch.setattr("business_ai.backend.service.stream_llm_response", _fake_stream)
+
+    # 1. Casual flow (no <think>, no RAG, has_citations=False)
     r_cas = client.post(
         "/api/advisor/chat/stream",
         headers=headers,
-        json={"message": "今天状态不错，想放松聊两句", "scenario": "casual"},
+        json={"message": "你好", "scenario": "casual"},
     )
     assert r_cas.status_code == 200
     cas_evs = _parse_sse(r_cas.text)
     cas_names = [e[0] for e in cas_evs]
     assert "meta" in cas_names and "content_delta" in cas_names and "done" in cas_names
     assert "thinking_delta" not in cas_names
+    cas_cit = next(d for n, d in cas_evs if n == "citations")
+    assert cas_cit["has_citations"] is False
+    cas_sid = next(d for n, d in cas_evs if n == "meta")["session_id"]
 
-    # 2. Negotiation Red-Team SPT flow (with <think>, PPR, citations)
+    # 2. Auto-pivot from casual -> negotiation + multi-turn history preserved!
     r_neg = client.post(
         "/api/advisor/chat/stream",
         headers=headers,
         json={
-            "message": "甲方压价 30% 并要求免费加功能，我想直接答应先签单，你怎么看？",
-            "scenario": "negotiation",
-            "red_team_mode": True,
-            "enable_thinking": True,
+            "message": "顺便帮我看个事，甲方刚发消息要我们降价 20% 才签约",
+            "session_id": cas_sid,
+            "scenario": "casual",
         },
     )
     assert r_neg.status_code == 200
     neg_evs = _parse_sse(r_neg.text)
     neg_names = [e[0] for e in neg_evs]
     assert "thinking_delta" in neg_names and "citations" in neg_names and "done" in neg_names
+    neg_meta = next(d for n, d in neg_evs if n == "meta")
+    assert neg_meta["scenario"] == "negotiation"
+    assert neg_meta["high_privacy_lock"] is False
+    # Verify prior turn ("你好") was passed to the LLM
+    assert any("你好" in m.get("content", "") for m in captured_calls[-1]["messages"])
     think_txt = "".join(d.get("delta", "") for n, d in neg_evs if n == "thinking_delta")
     assert "第三人称红队" in think_txt
     cit_payload = next(d for n, d in neg_evs if n == "citations")
+    assert cit_payload["has_citations"] is True
     assert cit_payload["guard"]["status"] == "verified"
     assert len(cit_payload["ppr_paths"]) >= 1
 
     # Clean up test sessions
-    for ev_n, ev_d in cas_evs + neg_evs:
-        if ev_n == "meta" and ev_d.get("session_id"):
-            client.delete(f"/api/advisor/sessions/{ev_d['session_id']}", headers=headers)
+    client.delete(f"/api/advisor/sessions/{cas_sid}", headers=headers)
 
     # Burst rate limiter triggers 429
     statuses = [client.get("/api/advisor/status", headers=headers).status_code for _ in range(15)]
