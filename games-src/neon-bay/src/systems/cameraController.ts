@@ -3,77 +3,109 @@ import { CameraMode } from '../store/gameStore';
 
 export class CameraController {
   private camera: THREE.PerspectiveCamera;
-  private smoothPos = new THREE.Vector3(0, 6, 152);
-  private smoothLook = new THREE.Vector3(0, 1.5, 136);
+  private smoothPos = new THREE.Vector3(-126, 4.5, -4.2);
+  private smoothLook = new THREE.Vector3(-106, 1.5, -4.2);
   private orbitYaw = 0;
-  private orbitPitch = 0.24;
+  private orbitPitch = 0.22;
+  private walkYaw = -Math.PI * 0.5;
   private lastDragAt = 0;
   private shakeAmp = 0;
-  private currentFov = 60;
+  private currentFov = 58;
 
   constructor(camera: THREE.PerspectiveCamera) {
     this.camera = camera;
   }
 
-  addOrbit(dx: number, dy: number): void {
-    this.orbitYaw -= dx * 0.0055;
-    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.004, 0.06, 0.95);
-    this.lastDragAt = performance.now();
+  public addOrbit(dx: number, dy: number, onFoot: boolean): void {
+    if (onFoot) {
+      this.walkYaw -= dx * 0.006;
+    } else {
+      this.orbitYaw -= dx * 0.0055;
+      this.lastDragAt = performance.now();
+    }
+    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.004, 0.05, 0.88);
   }
 
-  triggerShake(amount: number): void {
-    this.shakeAmp = Math.max(this.shakeAmp, Math.min(1.4, amount));
+  public syncWalkYaw(heading: number): void {
+    this.walkYaw = heading;
   }
 
-  update(
+  public getWalkYaw(): number {
+    return this.walkYaw;
+  }
+
+  public triggerShake(amount: number): void {
+    this.shakeAmp = Math.max(this.shakeAmp, Math.min(1.2, amount));
+  }
+
+  updateDriving(
     dt: number,
     carPos: THREE.Vector3,
     carQuat: THREE.Quaternion,
     heading: number,
     speedKmh: number,
     nitroActive: boolean,
-    mode: CameraMode
+    mode: CameraMode,
+    isTall: boolean
   ): void {
-    // Auto-recenter mouse orbit gently after 2.2s idle
-    if (performance.now() - this.lastDragAt > 2200) {
+    if (performance.now() - this.lastDragAt > 2400) {
       this.orbitYaw = THREE.MathUtils.lerp(this.orbitYaw, 0, Math.min(1, dt * 3.0));
-      this.orbitPitch = THREE.MathUtils.lerp(this.orbitPitch, 0.24, Math.min(1, dt * 2.2));
+      this.orbitPitch = THREE.MathUtils.lerp(this.orbitPitch, isTall ? 0.24 : 0.20, Math.min(1, dt * 2.2));
     }
 
-    // Dynamic GTA speed/nitro FOV kick (60 -> 78 deg)
-    const targetFov = THREE.MathUtils.clamp(60 + (speedKmh / 240) * 12 + (nitroActive ? 7 : 0), 58, 79);
+    const targetFov = THREE.MathUtils.clamp(56 + (speedKmh / 240) * 12 + (nitroActive ? 6 : 0), 54, 74);
     this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, Math.min(1, dt * 6));
     if (Math.abs(this.camera.fov - this.currentFov) > 0.05) {
       this.camera.fov = this.currentFov;
       this.camera.updateProjectionMatrix();
     }
 
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(carQuat).normalize();
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(carQuat).normalize();
     const desiredPos = new THREE.Vector3();
     const desiredLook = new THREE.Vector3();
 
     if (mode === 'hood') {
-      desiredPos.copy(carPos).addScaledVector(forward, 0.9).add(new THREE.Vector3(0, 1.15, 0));
-      desiredLook.copy(carPos).addScaledVector(forward, 24).add(new THREE.Vector3(0, 0.85, 0));
+      desiredPos.copy(carPos).addScaledVector(fwd, isTall ? 2.8 : 1.0).add(new THREE.Vector3(0, isTall ? 2.4 : 1.25, 0));
+      desiredLook.copy(carPos).addScaledVector(fwd, 28).add(new THREE.Vector3(0, isTall ? 2.0 : 0.9, 0));
       this.smoothPos.lerp(desiredPos, Math.min(1, dt * 22));
       this.smoothLook.lerp(desiredLook, Math.min(1, dt * 24));
     } else {
-      const dist = mode === 'far' ? 12.8 : 8.6;
-      const height = mode === 'far' ? 4.8 : 3.2;
-      const totalYaw = heading + this.orbitYaw;
+      const dist = isTall ? (mode === 'far' ? 18.5 : 14.2) : mode === 'far' ? 13.5 : 9.4;
+      const height = isTall ? 6.2 : mode === 'far' ? 4.8 : 3.1;
+      const yaw = heading + this.orbitYaw;
       desiredPos.set(
-        carPos.x + Math.sin(totalYaw) * dist * Math.cos(this.orbitPitch),
-        Math.max(1.4, carPos.y + height + Math.sin(this.orbitPitch) * dist * 0.55),
-        carPos.z + Math.cos(totalYaw) * dist * Math.cos(this.orbitPitch)
+        carPos.x + Math.sin(yaw) * dist * Math.cos(this.orbitPitch),
+        Math.max(1.4, carPos.y + height + Math.sin(this.orbitPitch) * dist * 0.52),
+        carPos.z + Math.cos(yaw) * dist * Math.cos(this.orbitPitch)
       );
-      desiredLook.set(carPos.x, carPos.y + 1.15, carPos.z).addScaledVector(forward, 4.2);
-      const posRate = Math.min(1, dt * 8.5);
-      const lookRate = Math.min(1, dt * 12);
-      this.smoothPos.lerp(desiredPos, posRate);
-      this.smoothLook.lerp(desiredLook, lookRate);
+      desiredLook.set(carPos.x, carPos.y + (isTall ? 2.0 : 1.1), carPos.z).addScaledVector(fwd, 5.2);
+      this.smoothPos.lerp(desiredPos, Math.min(1, dt * 8.5));
+      this.smoothLook.lerp(desiredLook, Math.min(1, dt * 12));
+    }
+    this.applyWithShake(dt);
+  }
+
+  updateOnFoot(dt: number, playerPos: THREE.Vector3): void {
+    const targetFov = 58;
+    this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, Math.min(1, dt * 6));
+    if (Math.abs(this.camera.fov - this.currentFov) > 0.05) {
+      this.camera.fov = this.currentFov;
+      this.camera.updateProjectionMatrix();
     }
 
-    // Screen shake decay
+    const dist = 5.4;
+    const desiredPos = new THREE.Vector3(
+      playerPos.x + Math.sin(this.walkYaw) * dist * Math.cos(this.orbitPitch),
+      Math.max(1.2, playerPos.y + 1.45 + Math.sin(this.orbitPitch) * dist * 0.55),
+      playerPos.z + Math.cos(this.walkYaw) * dist * Math.cos(this.orbitPitch)
+    );
+    const desiredLook = new THREE.Vector3(playerPos.x, playerPos.y + 0.95, playerPos.z);
+    this.smoothPos.lerp(desiredPos, Math.min(1, dt * 10));
+    this.smoothLook.lerp(desiredLook, Math.min(1, dt * 12));
+    this.applyWithShake(dt);
+  }
+
+  private applyWithShake(dt: number): void {
     let sx = 0;
     let sy = 0;
     if (this.shakeAmp > 0.01) {
@@ -83,7 +115,6 @@ export class CameraController {
     } else {
       this.shakeAmp = 0;
     }
-
     this.camera.position.set(this.smoothPos.x + sx, this.smoothPos.y + sy, this.smoothPos.z);
     this.camera.lookAt(this.smoothLook);
   }

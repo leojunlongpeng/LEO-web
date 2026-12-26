@@ -1,15 +1,14 @@
 import { useEffect, useRef } from 'react';
-import {
-  BEACH_START_X,
-  OCEAN_START_X,
-  PAY_N_SPRAYS,
-  ROAD_WIDTH,
-  ROAD_X,
-  ROAD_Z,
-  STUNT_RAMPS,
-  WORLD_HALF,
-} from '../world/cityConfig';
 import { MinimapSnapshot } from '../store/gameStore';
+import {
+  HK_HARBOUR_EDGE_Z,
+  HK_PEAK_START_Z,
+  HK_ROAD_WIDTH,
+  HK_ROAD_X,
+  HK_ROAD_Z,
+  HK_WHEEL_POS,
+  HK_WORLD_HALF_X,
+} from '../world/hongkong/hkMapData';
 
 interface MinimapProps {
   targetRef: React.MutableRefObject<MinimapSnapshot | null>;
@@ -30,8 +29,8 @@ export function Minimap({ targetRef }: MinimapProps) {
 
       const size = canvas.width;
       const half = size * 0.5;
-      // GTA-style dynamic speed zoom out
-      const zoom = 0.52 - Math.min(0.2, (snap.speedKmh / 240) * 0.2);
+      // Smooth GTA-style speed zoom out
+      const zoom = 0.55 - Math.min(0.22, (snap.speedKmh / 220) * 0.22);
 
       ctx.clearRect(0, 0, size, size);
       ctx.save();
@@ -39,65 +38,78 @@ export function Minimap({ targetRef }: MinimapProps) {
       ctx.arc(half, half, half - 3, 0, Math.PI * 2);
       ctx.clip();
 
-      // Radar ocean base
-      ctx.fillStyle = '#072238';
+      // Victoria Harbour deep cobalt water backdrop
+      ctx.fillStyle = '#072a45';
       ctx.fillRect(0, 0, size, size);
 
-      // Translate + rotate world around player facing UP
       ctx.translate(half, half);
       ctx.rotate(snap.heading);
       ctx.scale(zoom, zoom);
       ctx.translate(-snap.x, -snap.z);
 
-      // City island land mass
-      ctx.fillStyle = '#192231';
-      ctx.fillRect(-WORLD_HALF, -WORLD_HALF, OCEAN_START_X + WORLD_HALF, WORLD_HALF * 2);
+      // Central Island land & green Victoria Peak foothills
+      ctx.fillStyle = '#1b2432';
+      ctx.fillRect(-HK_WORLD_HALF_X - 60, HK_HARBOUR_EDGE_Z, HK_WORLD_HALF_X * 2 + 120, HK_PEAK_START_Z - HK_HARBOUR_EDGE_Z);
+      ctx.fillStyle = '#183829';
+      ctx.fillRect(-HK_WORLD_HALF_X - 60, HK_PEAK_START_Z, HK_WORLD_HALF_X * 2 + 120, 260);
 
-      // Beachfront strip
-      ctx.fillStyle = '#75624a';
-      ctx.fillRect(BEACH_START_X, -WORLD_HALF, OCEAN_START_X - BEACH_START_X, WORLD_HALF * 2);
+      // Waterfront promenade strip
+      ctx.fillStyle = '#364152';
+      ctx.fillRect(-HK_WORLD_HALF_X, HK_HARBOUR_EDGE_Z, HK_WORLD_HALF_X * 2, 50);
 
-      // Harbor yard highlight
-      ctx.fillStyle = '#252d3c';
-      ctx.fillRect(-160, 160, 160, 160);
-
-      // Central Plaza green park
-      ctx.fillStyle = '#173e30';
-      ctx.fillRect(-140, -140, 120, 120);
-
-      // Arterial roads
-      ctx.fillStyle = '#475569';
-      for (const rx of ROAD_X) {
-        ctx.fillRect(rx - ROAD_WIDTH * 0.5, -WORLD_HALF + 20, ROAD_WIDTH, WORLD_HALF * 2 - 40);
+      // Central road network
+      ctx.fillStyle = '#526074';
+      for (const rz of HK_ROAD_Z) {
+        ctx.fillRect(-HK_WORLD_HALF_X, rz - HK_ROAD_WIDTH * 0.5, HK_WORLD_HALF_X * 2, HK_ROAD_WIDTH);
       }
-      for (const rz of ROAD_Z) {
-        ctx.fillRect(-WORLD_HALF + 20, rz - ROAD_WIDTH * 0.5, OCEAN_START_X + WORLD_HALF - 40, ROAD_WIDTH);
+      for (const rx of HK_ROAD_X) {
+        ctx.fillRect(rx - HK_ROAD_WIDTH * 0.5, -118, HK_ROAD_WIDTH, 360);
       }
 
-      // 6 Yellow Stunt Ramps
-      ctx.fillStyle = '#facc15';
-      for (const sr of STUNT_RAMPS) {
+      // Landmark markers
+      ctx.fillStyle = '#d4af68';
+      ctx.font = 'bold 14px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('IFC', -75, -52);
+      ctx.fillText('BOC', 225, 165);
+      ctx.fillText('HSBC', 75, 165);
+      ctx.fillText('摩天輪', HK_WHEEL_POS.x, HK_WHEEL_POS.z);
+
+      // Live HK traffic dots (red = taxi, gold = bus, green = tram, silver = MPV)
+      for (const dot of snap.traffic) {
+        ctx.fillStyle =
+          dot.kind === 'hk_taxi'
+            ? '#ef4444'
+            : dot.kind === 'hk_bus'
+              ? '#f59e0b'
+              : dot.kind === 'hk_tram'
+                ? '#10b981'
+                : '#cbd5e1';
         ctx.beginPath();
-        ctx.arc(sr.x, sr.z, 7, 0, Math.PI * 2);
+        ctx.arc(dot.x, dot.z, 5.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // 2 Green Pay 'n' Spray Garages
-      for (const pns of PAY_N_SPRAYS) {
-        ctx.fillStyle = '#10b981';
-        ctx.fillRect(pns.x - 10, pns.z - 10, 20, 20);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(pns.x - 10, pns.z - 10, 20, 20);
+      // Parked Rolls-Royce marker
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(snap.rrX - 6, snap.rrZ - 6, 12, 12);
+
+      // Witness alert red pulse dot
+      if (snap.witnessPos) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(snap.witnessPos.x, snap.witnessPos.z, 18, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       ctx.restore();
 
-      // Player heading arrow pinned at center
+      // Player heading arrow
       ctx.save();
       ctx.translate(half, half);
-      ctx.fillStyle = '#ff2e93';
-      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = snap.mode === 'driving' ? '#d4af68' : '#38bdf8';
+      ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, -10);
@@ -109,21 +121,21 @@ export function Minimap({ targetRef }: MinimapProps) {
       ctx.stroke();
       ctx.restore();
 
-      // Crisp neon outer ring
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.72)';
+      // Outer champagne gold ring
+      ctx.strokeStyle = 'rgba(212, 175, 104, 0.78)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(half, half, half - 3, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Rotating 'N' north compass marker
+      // Rotating 'N' (Victoria Harbour) marker
       const nx = half + Math.sin(snap.heading) * (half - 12);
       const ny = half - Math.cos(snap.heading) * (half - 12);
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.arc(nx, ny, 8.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#00e5ff';
+      ctx.fillStyle = '#d4af68';
       ctx.font = 'bold 10px -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -135,10 +147,12 @@ export function Minimap({ targetRef }: MinimapProps) {
 
   return (
     <div className="nb-minimap-wrap">
-      <canvas ref={canvasRef} width={164} height={164} className="nb-minimap" />
+      <canvas ref={canvasRef} width={168} height={168} className="nb-minimap" />
       <div className="nb-minimap-legend">
-        <span><i style={{ background: '#facc15' }} />跳台</span>
-        <span><i style={{ background: '#10b981' }} />喷漆站</span>
+        <span><i style={{ background: '#ef4444' }} />红的</span>
+        <span><i style={{ background: '#f59e0b' }} />巴士</span>
+        <span><i style={{ background: '#10b981' }} />电车</span>
+        <span><i style={{ background: '#38bdf8' }} />幻影</span>
       </div>
     </div>
   );

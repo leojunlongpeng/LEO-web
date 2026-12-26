@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { NeonBayGame } from './engine/NeonBayGame';
+import type { HongKongGame } from './engine/HongKongGame';
 import { MinimapSnapshot, useGameStore } from './store/gameStore';
 import { HudOverlay } from './ui/HudOverlay';
 
 export function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const gameRef = useRef<NeonBayGame | null>(null);
+  const gameRef = useRef<HongKongGame | null>(null);
   const minimapRef = useRef<MinimapSnapshot | null>(null);
   const ready = useGameStore((s) => s.ready);
   const loadingText = useGameStore((s) => s.loadingText);
@@ -14,17 +14,26 @@ export function App() {
   useEffect(() => {
     const el = mountRef.current;
     if (!el) return;
-    const game = new NeonBayGame(el);
-    gameRef.current = game;
-    minimapRef.current = game.minimapRef;
+    let cancelled = false;
 
-    game.init().catch((err) => {
-      console.error('Neon Bay init failed:', err);
-      setInitError(String(err?.message || err));
-    });
+    // Code-split dynamic import of Three.js + Rapier3D + HongKongGame engine!
+    void import('./engine/HongKongGame')
+      .then(async ({ HongKongGame }) => {
+        if (cancelled) return;
+        const game = new HongKongGame(el);
+        gameRef.current = game;
+        minimapRef.current = game.minimapRef;
+        await game.init();
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Hong Kong Harbour init failed:', err);
+        setInitError(String(err?.message || err));
+      });
 
     return () => {
-      game.dispose();
+      cancelled = true;
+      gameRef.current?.dispose();
       gameRef.current = null;
     };
   }, []);
@@ -36,14 +45,14 @@ export function App() {
       {!ready && (
         <div className="nb-loader">
           <div className="nb-loader-box">
-            <div className="nb-loader-title">NEON BAY</div>
-            <div className="nb-loader-sub">霓虹湾 · 3D 开放世界都市沙盒</div>
+            <div className="nb-loader-title">HONG KONG</div>
+            <div className="nb-loader-sub">维多利亚港 · 劳斯莱斯幻影 VIII</div>
             {initError ? (
               <div className="nb-loader-err">初始化失败：{initError}</div>
             ) : (
               <>
                 <div className="nb-loader-bar"><span /></div>
-                <p>{loadingText || '加载中…'}</p>
+                <p>{loadingText || '正在载入维港实景…'}</p>
               </>
             )}
           </div>
@@ -53,8 +62,8 @@ export function App() {
       {ready && (
         <HudOverlay
           minimapRef={minimapRef}
-          onSwitchCar={(p) => gameRef.current?.switchVehicle(p)}
-          onSetColor={(c) => gameRef.current?.setPaintColor(c)}
+          onToggleMode={() => gameRef.current?.toggleEnterExit()}
+          onSummonRR={() => void gameRef.current?.summonRollsRoyce()}
           onResetCar={() => gameRef.current?.resetVehicle()}
           onHorn={() => gameRef.current?.triggerHorn()}
           onToggleMute={() => gameRef.current?.toggleMute()}

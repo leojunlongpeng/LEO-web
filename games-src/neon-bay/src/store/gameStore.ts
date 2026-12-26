@@ -1,33 +1,45 @@
 import { create } from 'zustand';
 
-export type WeatherMode = 'clear' | 'sunset' | 'rain';
-export type VehiclePresetId = 'supercar' | 'muscle' | 'police' | 'suv' | 'taxi';
+export type LightingPreset = 'bluehour' | 'sunset' | 'day';
+export type QualityTier = 'balanced' | 'ultra';
+export type PlayMode = 'driving' | 'on_foot';
+export type DrivableVehicleKind = 'rolls_royce' | 'hk_taxi' | 'hk_bus' | 'hk_mpv' | 'hk_tram';
 export type CameraMode = 'chase' | 'far' | 'hood';
 
 export interface ToastMessage {
   id: number;
   title: string;
   subtitle?: string;
-  accent?: 'cyan' | 'pink' | 'amber' | 'green';
+  accent?: 'gold' | 'cyan' | 'red' | 'green';
 }
 
-export interface StuntStats {
-  bestDistance: number;
-  totalCashEarned: number;
-  lastAirTime: number;
-  lastDistance: number;
+export interface MinimapVehicleDot {
+  x: number;
+  z: number;
+  kind: DrivableVehicleKind;
 }
 
 export interface MinimapSnapshot {
   x: number;
   z: number;
-  heading: number; // radians, 0 = -Z (north)
+  heading: number; // radians, 0 = -Z (north / Victoria Harbour)
   speedKmh: number;
+  mode: PlayMode;
+  rrX: number;
+  rrZ: number;
+  traffic: MinimapVehicleDot[];
+  witnessPos: { x: number; z: number } | null;
 }
 
 export interface GameState {
   ready: boolean;
   loadingText: string;
+  mode: PlayMode;
+  activeVehicleKind: DrivableVehicleKind;
+  vehicleLabel: string;
+  rollsRoyceGlbLoaded: boolean;
+  hkOsmLoaded: boolean;
+
   speedKmh: number;
   gear: string;
   rpm: number; // 0..1
@@ -36,32 +48,31 @@ export interface GameState {
   isDrifting: boolean;
   isAirborne: boolean;
   cash: number;
-  district: string;
-  districtEn: string;
-  timeOfDay: number; // 0..24 hours
-  autoCycle: boolean;
-  weather: WeatherMode;
-  vehiclePreset: VehiclePresetId;
-  vehicleColor: string;
+  streetName: string;
+  streetEn: string;
+
+  lightingPreset: LightingPreset;
+  rainEnabled: boolean;
+  quality: QualityTier;
   cameraMode: CameraMode;
   muted: boolean;
   fps: number;
-  toast: ToastMessage | null;
-  stuntStats: StuntStats;
   helpOpen: boolean;
 
+  interactPrompt: string | null;
+  witnessAlert: { active: boolean; progress: number };
+  trafficCount: number;
+  pedCount: number;
+  toast: ToastMessage | null;
+
   setReady: (ready: boolean, loadingText?: string) => void;
-  setTelemetry: (patch: Partial<Pick<GameState, 'speedKmh' | 'gear' | 'rpm' | 'nitro' | 'durability' | 'isDrifting' | 'isAirborne' | 'district' | 'districtEn' | 'timeOfDay' | 'fps'>>) => void;
-  setWeather: (weather: WeatherMode) => void;
-  setTimeOfDay: (hour: number) => void;
-  setAutoCycle: (on: boolean) => void;
-  setVehiclePreset: (preset: VehiclePresetId) => void;
-  setVehicleColor: (color: string) => void;
+  setTelemetry: (patch: Partial<GameState>) => void;
+  setLightingPreset: (preset: LightingPreset) => void;
+  setRainEnabled: (on: boolean) => void;
+  setQuality: (q: QualityTier) => void;
   setCameraMode: (mode: CameraMode) => void;
   setMuted: (muted: boolean) => void;
   setHelpOpen: (open: boolean) => void;
-  addCash: (amount: number) => void;
-  recordStunt: (distance: number, airTime: number, reward: number) => void;
   pushToast: (title: string, subtitle?: string, accent?: ToastMessage['accent']) => void;
   clearToast: () => void;
 }
@@ -70,7 +81,13 @@ let toastSeq = 1;
 
 export const useGameStore = create<GameState>((set) => ({
   ready: false,
-  loadingText: '正在初始化 Rapier3D 物理引擎…',
+  loadingText: '正在初始化维多利亚港实景引擎…',
+  mode: 'driving',
+  activeVehicleKind: 'rolls_royce',
+  vehicleLabel: '劳斯莱斯幻影 Phantom VIII',
+  rollsRoyceGlbLoaded: false,
+  hkOsmLoaded: false,
+
   speedKmh: 0,
   gear: 'N',
   rpm: 0,
@@ -78,48 +95,33 @@ export const useGameStore = create<GameState>((set) => ({
   durability: 100,
   isDrifting: false,
   isAirborne: false,
-  cash: 12500,
-  district: '中心广场',
-  districtEn: 'CENTRAL PLAZA',
-  timeOfDay: 18.6, // signature Vice-City golden-pink sunset on entry!
-  autoCycle: true,
-  weather: 'sunset',
-  vehiclePreset: 'supercar',
-  vehicleColor: '#ff2e93',
+  cash: 168000,
+  streetName: '干諾道中',
+  streetEn: 'CONNAUGHT RD CENTRAL',
+
+  lightingPreset: 'bluehour', // 默认推荐：蓝调时刻·东方之珠夜景
+  rainEnabled: false,
+  quality: 'balanced',
   cameraMode: 'chase',
   muted: false,
   fps: 60,
-  toast: null,
-  stuntStats: {
-    bestDistance: 0,
-    totalCashEarned: 0,
-    lastAirTime: 0,
-    lastDistance: 0,
-  },
   helpOpen: false,
+
+  interactPrompt: null,
+  witnessAlert: { active: false, progress: 0 },
+  trafficCount: 0,
+  pedCount: 0,
+  toast: null,
 
   setReady: (ready, loadingText = '') => set({ ready, loadingText }),
   setTelemetry: (patch) => set(patch),
-  setWeather: (weather) => set({ weather }),
-  setTimeOfDay: (hour) => set({ timeOfDay: ((hour % 24) + 24) % 24 }),
-  setAutoCycle: (autoCycle) => set({ autoCycle }),
-  setVehiclePreset: (vehiclePreset) => set({ vehiclePreset }),
-  setVehicleColor: (vehicleColor) => set({ vehicleColor }),
+  setLightingPreset: (lightingPreset) => set({ lightingPreset }),
+  setRainEnabled: (rainEnabled) => set({ rainEnabled }),
+  setQuality: (quality) => set({ quality }),
   setCameraMode: (cameraMode) => set({ cameraMode }),
   setMuted: (muted) => set({ muted }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
-  addCash: (amount) => set((s) => ({ cash: s.cash + amount })),
-  recordStunt: (distance, airTime, reward) =>
-    set((s) => ({
-      cash: s.cash + reward,
-      stuntStats: {
-        bestDistance: Math.max(s.stuntStats.bestDistance, distance),
-        totalCashEarned: s.stuntStats.totalCashEarned + reward,
-        lastAirTime: airTime,
-        lastDistance: distance,
-      },
-    })),
-  pushToast: (title, subtitle, accent = 'cyan') =>
+  pushToast: (title, subtitle, accent = 'gold') =>
     set({ toast: { id: toastSeq++, title, subtitle, accent } }),
   clearToast: () => set({ toast: null }),
 }));

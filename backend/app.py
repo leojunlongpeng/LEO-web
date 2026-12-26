@@ -197,21 +197,40 @@ def fart_raft_game():
     return send_from_directory(str(FRONTEND_DIR / "games" / "fart-raft"), "index.html")
 
 
-# NEON BAY 霓虹灣 3D 開放世界都市沙盒（獨立 Vite+Three+Rapier3D 靜態包，與主站 CSS 100% 隔離）
+# 维港豪车 · 香港维多利亚港 3D 开放世界（原地升级复用 /neon-bay，新增 /hk-harbour 别名，与主站 CSS 100% 隔離）
 @app.route("/neon-bay")
 @app.route("/neon-bay/")
+@app.route("/hk-harbour")
+@app.route("/hk-harbour/")
 @app.route("/leo/neon-bay")
+@app.route("/leo/hk-harbour")
 def neon_bay_index():
     return send_from_directory(str(FRONTEND_DIR / "games" / "neon-bay"), "index.html")
 
 
+@app.route("/api/neon-bay/assets")
+def neon_bay_asset_manifest():
+    nb_dir = FRONTEND_DIR / "games" / "neon-bay"
+    return jsonify({
+        "ok": True,
+        "rollsRoyceGlb": (nb_dir / "models" / "rolls_royce_phantom.glb").is_file(),
+        "hkOsmMap": (nb_dir / "data" / "hk_central_map.json").is_file(),
+    })
+
+
 @app.route("/neon-bay/<path:subpath>")
+@app.route("/hk-harbour/<path:subpath>")
 def neon_bay_assets(subpath: str):
     nb_dir = FRONTEND_DIR / "games" / "neon-bay"
     target = nb_dir / subpath
     if target.is_file():
-        if subpath.lower().endswith(".wasm"):
+        low = subpath.lower()
+        if low.endswith(".wasm"):
             return send_from_directory(str(nb_dir), subpath, mimetype="application/wasm")
+        if low.endswith(".glb"):
+            return send_from_directory(str(nb_dir), subpath, mimetype="model/gltf-binary")
+        if low.endswith(".json"):
+            return send_from_directory(str(nb_dir), subpath, mimetype="application/json")
         return send_from_directory(str(nb_dir), subpath)
     return send_from_directory(str(nb_dir), "index.html")
 
