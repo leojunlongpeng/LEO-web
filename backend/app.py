@@ -67,6 +67,12 @@ from backend.buffett_service import (
     get_manifest as bf_get_manifest,
     search_library as bf_search_library,
 )
+from backend.study_service import (
+    get_book_chapter as st_get_book_chapter,
+    get_book_toc as st_get_book_toc,
+    get_catalog as st_get_catalog,
+    search_study as st_search_study,
+)
 
 app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 app.config["JSON_AS_ASCII"] = False
@@ -180,6 +186,14 @@ def fart_raft_game():
 @app.route("/leo/buffett")
 def buffett_library_page():
     return send_from_directory(str(FRONTEND_DIR / "buffett"), "index.html")
+
+
+# 【书房】综合价值投资经典书房（独立 CSS 100% 隔离）
+@app.route("/study")
+@app.route("/shufang")
+@app.route("/leo/study")
+def study_room_page():
+    return send_from_directory(str(FRONTEND_DIR / "study"), "index.html")
 
 
 @app.route("/leo/<path:unknown>")
@@ -865,6 +879,45 @@ def api_buffett_search():
     except ValueError:
         limit = 60
     return jsonify(bf_search_library(query=q, vol_id=vol, limit=limit))
+
+
+# ---------------------------------------------------------------------------
+# 【书房】跨书房价值投资经典 API
+# ---------------------------------------------------------------------------
+@app.route("/api/study/catalog", methods=["GET"])
+def api_study_catalog():
+    cat = st_get_catalog()
+    if cat.get("ok") is False:
+        return jsonify(cat), 503
+    return jsonify(cat)
+
+
+@app.route("/api/study/book/<book_id>/toc", methods=["GET"])
+def api_study_book_toc(book_id: str):
+    toc = st_get_book_toc(book_id)
+    if not toc:
+        return jsonify({"ok": False, "error": "未找到该书目录"}), 404
+    return jsonify({"ok": True, "toc": toc})
+
+
+@app.route("/api/study/book/<book_id>/chapter/<ch_id>", methods=["GET"])
+def api_study_book_chapter(book_id: str, ch_id: str):
+    ch = st_get_book_chapter(book_id, ch_id)
+    if not ch:
+        return jsonify({"ok": False, "error": "未找到该章节"}), 404
+    return jsonify({"ok": True, "chapter": ch})
+
+
+@app.route("/api/study/search", methods=["GET"])
+def api_study_search():
+    q = request.args.get("q", "")
+    book_id = request.args.get("book", "")
+    category = request.args.get("category", "")
+    try:
+        limit = int(request.args.get("limit", "80"))
+    except ValueError:
+        limit = 80
+    return jsonify(st_search_study(query=q, book_id=book_id, category=category, limit=limit))
 
 
 if __name__ == "__main__":

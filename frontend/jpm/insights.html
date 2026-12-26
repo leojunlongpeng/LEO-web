@@ -394,7 +394,7 @@
             <span>${esc(art.readTime)}</span>
           </div>
           <h3 class="mm-daily-title">${esc(art.title)}</h3>
-          <p class="mm-daily-intro" style="margin-top:8px">${esc(art.intro.slice(0, 155))}…</p>
+          <p class="mm-daily-intro" style="margin-top:8px">${esc(art.intro.replace(/\*\*/g, '').slice(0, 155))}…</p>
         </div>
         <ul class="mm-daily-bullets">
           ${bullets.map((b) => `<li><strong>${esc(b.title)}：</strong>${esc(b.detail)}</li>`).join('')}

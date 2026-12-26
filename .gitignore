@@ -35,3 +35,4 @@ data/logs/
 # Personal QA / temporary files
 frontend/assets/outfits/qa_contact_sheet.jpg
 scripts/export_cloud_snapshot.py
+tmp_books_import/

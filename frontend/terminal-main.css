@@ -199,6 +199,21 @@ body.scheme-hk .terminal-drawer {
   gap: 6px;
 }
 
+.terminal-main-page .snav-study-link {
+  border-color: var(--bt-amber);
+  background: var(--bt-amber-dim);
+  color: #FFCA7A;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 4px 11px;
+}
+
+.terminal-main-page .snav-study-link:hover {
+  background: var(--bt-amber);
+  color: #0A0B0E;
+  border-color: var(--bt-amber);
+}
+
 .terminal-main-page .sched-pill {
   padding: 4px 9px;
   border-radius: 2px;

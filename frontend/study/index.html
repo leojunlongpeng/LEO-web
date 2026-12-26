@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>书房 · 价值投资经典典藏 | LEO.QUANT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/study/study-room.css" />
+</head>
+<body class="study-room-page" data-paper="ivory" data-font="serif" data-size="md" data-leading="normal">
+  <!-- Minimal Sticky Topbar -->
+  <header class="sr-topbar" id="srTopbar">
+    <div class="sr-topbar-left">
+      <a href="/leo" class="sr-btn sr-btn-ghost">← 主站</a>
+      <button type="button" class="sr-btn sr-btn-ghost" id="btnBackHome" style="display:none">书房</button>
+      <button type="button" class="sr-btn sr-btn-ghost" id="btnToggleToc" style="display:none">目录</button>
+    </div>
+
+    <div class="sr-topbar-center">
+      <span class="sr-topbar-brand">STUDY ROOM</span>
+      <span class="sr-topbar-sep">·</span>
+      <span class="sr-topbar-cur" id="topbarCurLabel">书房 · 价值投资经典典藏</span>
+    </div>
+
+    <div class="sr-topbar-right">
+      <button type="button" class="sr-btn sr-btn-ghost" id="btnOpenSearch" title="跨书房全文秒搜 (快捷键 /)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="sr-hide-sm">跨书秒搜</span>
+      </button>
+      <div class="sr-popover-wrap">
+        <button type="button" class="sr-btn sr-btn-ghost" id="btnToggleType" title="护眼主题与排版">Aa</button>
+        <div class="sr-type-popover" id="typePopover" hidden>
+          <div class="sr-pop-group">
+            <div class="sr-pop-label">护眼纸张主题</div>
+            <div class="sr-paper-row">
+              <button type="button" class="sr-paper-chip" data-set-paper="ivory" style="background:#FAF8F5;color:#1B1918">象牙纸</button>
+              <button type="button" class="sr-paper-chip" data-set-paper="sepia" style="background:#F4ECD8;color:#2B2318">羊皮纸</button>
+              <button type="button" class="sr-paper-chip" data-set-paper="dark" style="background:#111317;color:#E7E5E0">暗黑</button>
+            </div>
+          </div>
+          <div class="sr-pop-group">
+            <div class="sr-pop-label">字体风格</div>
+            <div class="sr-seg-row">
+              <button type="button" class="sr-seg-btn" data-set-font="serif">典雅宋体</button>
+              <button type="button" class="sr-seg-btn" data-set-font="sans">现代黑体</button>
+            </div>
+          </div>
+          <div class="sr-pop-group">
+            <div class="sr-pop-label">字号大小</div>
+            <div class="sr-seg-row">
+              <button type="button" class="sr-seg-btn" data-set-size="sm">小</button>
+              <button type="button" class="sr-seg-btn" data-set-size="md">中</button>
+              <button type="button" class="sr-seg-btn" data-set-size="lg">大</button>
+              <button type="button" class="sr-seg-btn" data-set-size="xl">特大</button>
+            </div>
+          </div>
+          <div class="sr-pop-group">
+            <div class="sr-pop-label">阅读行距</div>
+            <div class="sr-seg-row">
+              <button type="button" class="sr-seg-btn" data-set-leading="compact">紧凑</button>
+              <button type="button" class="sr-seg-btn" data-set-leading="normal">舒适</button>
+              <button type="button" class="sr-seg-btn" data-set-leading="relaxed">疏朗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="sr-btn sr-btn-ghost" id="btnBookmarkCh" style="display:none">收藏</button>
+      <button type="button" class="sr-btn sr-btn-ghost" id="btnOpenNotes">
+        <span class="sr-hide-sm">金句本</span>
+        <span class="sr-count-pill" id="notesCountPill">0</span>
+      </button>
+    </div>
+
+    <div class="sr-progress-rail"><div class="sr-progress-fill" id="readProgressBar" style="width:0%"></div></div>
+  </header>
+
+  <!-- VIEW 1: Study Room Home -->
+  <main class="sr-home" id="studyHome">
+    <section class="sr-hero">
+      <div class="sr-container">
+        <div class="sr-eyebrow">PRIVATE STUDY ROOM · VALUE INVESTING ARCHIVE</div>
+        <h1 class="sr-h1">书房</h1>
+        <p class="sr-hero-sub">
+          珍藏价值投资经典原著——巴菲特、格雷厄姆、霍华德·马克斯、李录与但斌完整入库。支持跨全书房毫秒级全文穿透检索、三色护眼排版与金句摘录。
+        </p>
+
+        <div class="sr-stats">
+          <div class="sr-stat"><strong class="sr-num" id="statBooks">--</strong><span>经典藏书</span></div>
+          <div class="sr-stat"><strong class="sr-num" id="statChapters">--</strong><span>收录章节</span></div>
+          <div class="sr-stat"><strong class="sr-num" id="statWords">--</strong><span>完整字数</span></div>
+          <div class="sr-stat"><strong class="sr-num" id="statProgress">0%</strong><span>已读进度</span></div>
+        </div>
+
+        <form class="sr-hero-search" id="heroSearchForm">
+          <input type="search" id="heroSearchInput" placeholder="跨书房搜遍所有大师原著（繁简通用）：安全边际、护城河、市场先生、周期、现代化、时间的玫瑰…" />
+          <button type="submit" class="sr-btn sr-btn-primary">全文秒搜</button>
+        </form>
+        <div class="sr-quick-chips" id="quickChips">
+          <span>热门检索：</span>
+          <button type="button" data-q="安全边际">安全边际</button>
+          <button type="button" data-q="护城河">护城河</button>
+          <button type="button" data-q="市场先生">市场先生</button>
+          <button type="button" data-q="周期">周期</button>
+          <button type="button" data-q="现代化">现代化</button>
+          <button type="button" data-q="时间的玫瑰">时间的玫瑰</button>
+          <button type="button" data-q="回购">回购</button>
+          <button type="button" data-q="能力圈">能力圈</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="sr-container sr-home-body">
+      <!-- Resume Reading Bar -->
+      <div class="sr-resume-bar" id="resumeBar" hidden>
+        <div>
+          <div class="sr-resume-eyebrow">CONTINUE READING · 继续上次阅读</div>
+          <strong class="sr-resume-title" id="resumeTitle">--</strong>
+          <div class="sr-resume-meta" id="resumeMeta">--</div>
+        </div>
+        <button type="button" class="sr-btn sr-btn-primary" id="btnResumeRead">继续阅读 →</button>
+      </div>
+
+      <!-- C-Position Featured Hardcover Desk -->
+      <section class="sr-section" id="featuredSection">
+        <div class="sr-section-head">
+          <div>
+            <div class="sr-eyebrow" style="margin-bottom:4px">CORE COLLECTION · 镇馆核心典藏</div>
+            <h2 class="sr-h2">大师精装书台</h2>
+          </div>
+          <span class="sr-muted">五大投资经典全文置顶 · 点击封面即刻开读</span>
+        </div>
+
+        <div class="sr-featured-grid" id="featuredStage">
+          <div class="sr-loading">正在布置大师精装书台…</div>
+        </div>
+
+        <!-- Companion Banner to 10-volume Buffett Complete Works -->
+        <a href="/buffett" class="sr-buffett-banner">
+          <div>
+            <div class="sr-eyebrow" style="margin-bottom:3px">COMPLETE WORKS · 独立十卷专馆</div>
+            <strong>《沃伦·巴菲特全集·十卷本》（1951–2023 · 180 章 · 477 万字）</strong>
+            <p>完整收录合伙企业信、历年致股东信、1994–2020 股东大会现场问答全录及罕见报刊专栏，与本书房全文搜索互通。</p>
+          </div>
+          <span class="sr-btn sr-btn-outline">进入十卷专馆 →</span>
+        </a>
+      </section>
+
+      <!-- All Books Shelf -->
+      <section class="sr-section" id="allBooksSection">
+        <div class="sr-section-head">
+          <div>
+            <div class="sr-eyebrow" style="margin-bottom:4px">FULL ARCHIVE · 全部藏书</div>
+            <h2 class="sr-h2">全部藏书书架</h2>
+          </div>
+          <div class="sr-view-toggle">
+            <button type="button" class="active" data-view="grid">书封视图</button>
+            <button type="button" data-view="list">书单视图</button>
+          </div>
+        </div>
+
+        <div class="sr-cat-tabs" id="catTabs"></div>
+        <div class="sr-shelf-grid" id="shelfGrid"></div>
+      </section>
+    </div>
+
+    <footer class="sr-footer">
+      <div class="sr-container">
+        <span>LEO.QUANT 书房 · 全部经典均解析为轻量分章数据，仅供个人学习与长期价值研究。</span>
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <a href="/buffett">巴菲特全集·十卷本</a>
+          <a href="/leo/insights">深度洞见</a>
+          <a href="/leo">返回主站</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- VIEW 2: Immersive Book Reader -->
+  <div class="sr-reader-view" id="readerView" hidden>
+    <div class="sr-toc-backdrop" id="tocBackdrop"></div>
+    <aside class="sr-toc-sidebar" id="tocSidebar" aria-label="本书目录">
+      <div class="sr-toc-head">
+        <strong id="tocBookTitle">目录</strong>
+        <button type="button" class="sr-icon-btn" id="btnCloseToc">✕</button>
+      </div>
+      <div class="sr-toc-search">
+        <input type="search" id="tocFilterInput" placeholder="筛选章节标题…" />
+      </div>
+      <div class="sr-toc-list" id="tocList"></div>
+    </aside>
+
+    <main class="sr-book-main">
+      <article class="sr-book-article" id="bookArticle">
+        <div class="sr-loading">正在展开书页…</div>
+      </article>
+    </main>
+
+    <div class="sr-mobile-bottom">
+      <button type="button" class="sr-btn sr-btn-ghost" id="mobPrevCh">← 上一章</button>
+      <button type="button" class="sr-btn sr-btn-ghost" id="mobOpenToc">目录</button>
+      <button type="button" class="sr-btn sr-btn-ghost" id="mobNextCh">下一章 →</button>
+    </div>
+
+    <button type="button" class="sr-scroll-top" id="btnScrollTop" hidden>↑</button>
+  </div>
+
+  <!-- Cross-Book Grouped Search Modal -->
+  <div class="sr-modal-backdrop" id="searchModal" hidden>
+    <div class="sr-modal">
+      <div class="sr-modal-head">
+        <strong>跨书房全文穿透搜索</strong>
+        <button type="button" class="sr-icon-btn" id="btnCloseSearch">✕</button>
+      </div>
+      <form class="sr-modal-search-bar" id="modalSearchForm">
+        <input type="search" id="modalSearchInput" placeholder="输入关键词（支持繁简体与空格多词搜索）…" />
+        <select id="modalSearchBook">
+          <option value="">全部藏书</option>
+        </select>
+        <button type="submit" class="sr-btn sr-btn-primary">搜索</button>
+      </form>
+      <div class="sr-search-meta" id="searchMeta">一次搜索，穿透巴菲特、格雷厄姆、霍华德·马克斯、李录、但斌及全部藏书。</div>
+      <div class="sr-search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- Bookmarks & Golden Quotes Drawer -->
+  <div class="sr-drawer-backdrop" id="notesBackdrop" hidden></div>
+  <aside class="sr-notes-drawer" id="notesDrawer" aria-label="书房金句本与书签">
+    <div class="sr-toc-head">
+      <strong>书房金句本与书签</strong>
+      <button type="button" class="sr-icon-btn" id="btnCloseNotes">✕</button>
+    </div>
+    <div class="sr-notes-tabs">
+      <button type="button" class="active" data-ntab="quotes">金句摘录</button>
+      <button type="button" data-ntab="bookmarks">章节书签</button>
+    </div>
+    <div class="sr-notes-body" id="notesBody"></div>
+    <div class="sr-notes-foot">
+      <button type="button" class="sr-btn sr-btn-ghost" id="btnExportNotes">导出 Markdown 笔记</button>
+    </div>
+  </aside>
+
+  <div class="sr-toast" id="srToast" role="status" aria-live="polite"></div>
+
+  <script src="/study/study-reader.js"></script>
+</body>
+</html>
