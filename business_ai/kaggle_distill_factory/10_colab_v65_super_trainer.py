@@ -39,19 +39,22 @@ ADAPTER_DIR = DRIVE_OUT / "adapters"
 EXPORT_DIR = DRIVE_OUT / "exports"
 WORK_DIR = Path("/content/v65")
 BASE_MODEL = "unsloth/Qwen3-8B-unsloth-bnb-4bit"
-MAX_SEQ_LEN = 4096
-LORA_R = 64
-LORA_ALPHA = 64
+MAX_SEQ_LEN = int(os.environ.get("LEOBIZ_V65_MAX_SEQ", "4096"))
+LORA_R = int(os.environ.get("LEOBIZ_V65_LORA_R", "64"))
+LORA_ALPHA = LORA_R
 LR_STAGE1A = 1.5e-4
-WARMUP_STEPS = 100
-SDFT_STEPS = 300
+WARMUP_STEPS = int(os.environ.get("LEOBIZ_V65_WARMUP", "100"))
+SDFT_STEPS = int(os.environ.get("LEOBIZ_V65_SDFT_STEPS", "300"))
 SDFT_REPLAY_RATIO = 0.15
 KNOWNPATCH_LR = 2e-5
 SIMPO_LR = 5e-7
 SIMPO_BETA = 2.0
 SIMPO_GAMMA = 0.5
-RL_STEPS = 200
+RL_STEPS = int(os.environ.get("LEOBIZ_V65_RL_STEPS", "200"))
 RL_LORA_R = 8
+S1A_MAX_STEPS = int(os.environ.get("LEOBIZ_V65_S1A_STEPS", "0"))
+ONE_C_STEPS = int(os.environ.get("LEOBIZ_V65_1C_STEPS", "0"))
+SIMPO_MAX_STEPS = int(os.environ.get("LEOBIZ_V65_SIMPO_STEPS", "0"))
 MODEL_SOUP_ALPHAS = (0.6, 0.8, 1.0)
 GGUF_QUANT_PREFERRED = "q4_k_xl"
 GGUF_QUANT_FALLBACK = "q4_k_m"
@@ -365,6 +368,8 @@ def detect_gpu_profile() -> Dict[str, Any]:
     vram = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 0.0
     if "A100" in name.upper() or vram >= 38:
         profile, bs, ga = "A100", 2, 8
+    elif "T4" in name.upper() or vram < 18:
+        profile, bs, ga = "T4", 1, int(os.environ.get("LEOBIZ_V65_T4_GA", "8"))
     else:
         profile, bs, ga = "L4", 1, 16
     return {"profile": profile, "gpu_name": name, "vram_gb": round(vram, 1), "bs": bs, "grad_accum": ga}
@@ -486,15 +491,16 @@ def stage_1a(model: Any, tokenizer: Any, cfg: Dict[str, Any]) -> Any:
         "per_device_train_batch_size": int(cfg["bs"]),
         "gradient_accumulation_steps": int(cfg["grad_accum"]),
         "num_train_epochs": 1.0,
+        **({"max_steps": S1A_MAX_STEPS} if S1A_MAX_STEPS > 0 else {}),
         "learning_rate": LR_STAGE1A,
         "lr_scheduler_type": "cosine",
         "optim": "adamw_8bit",
         **_precision_kwargs(),
         "logging_steps": 20,
         "eval_strategy": "steps",
-        "eval_steps": 50,
+        "eval_steps": (25 if 0 < S1A_MAX_STEPS < 50 else 50),
         "save_strategy": "steps",
-        "save_steps": 50,
+        "save_steps": (25 if 0 < S1A_MAX_STEPS < 50 else 50),
         "save_total_limit": 4,
         "load_best_model_at_end": bool(ds_val is not None),
         "report_to": "none",
@@ -636,7 +642,7 @@ def stage_1c_knownpatch(model: Any, tokenizer: Any, stage1a_steps: int) -> Dict[
     ds_main = _map_messages_to_text(tokenizer, load_dataset("json", data_files=str(main_file), split="train"))
     replay = ds_main.shuffle(seed=2026).select(range(min(len(ds_main), len(ds_kp))))
     ds_1c = concatenate_datasets([ds_kp, replay]).shuffle(seed=2026)
-    steps = max(50, int(stage1a_steps * 0.10))
+    steps = ONE_C_STEPS if ONE_C_STEPS > 0 else max(50, int(stage1a_steps * 0.10))
     ckpt_dir = CKPT_DIR / "stage1c_knownpatch_v65"
     desired = {
         "output_dir": str(ckpt_dir),
@@ -686,6 +692,7 @@ def stage_2_simpo(model: Any, tokenizer: Any) -> Dict[str, Any]:
         "per_device_train_batch_size": 1,
         "gradient_accumulation_steps": 8,
         "num_train_epochs": 1.0,
+        **({"max_steps": SIMPO_MAX_STEPS} if SIMPO_MAX_STEPS > 0 else {}),
         "max_length": MAX_SEQ_LEN,
         "optim": "adamw_8bit",
         **_precision_kwargs(),
