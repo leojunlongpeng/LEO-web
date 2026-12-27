@@ -82,9 +82,14 @@ def chat_once(base: str, model: str, item: Dict[str, Any], timeout: int = 300, n
     r.raise_for_status()
     data = r.json()
     elapsed = time.time() - t0
-    content = str((data.get("message") or {}).get("content") or "")
+    msg = data.get("message") or {}
+    thinking = str(msg.get("thinking") or "")
+    content = str(msg.get("content") or "")
+    # Qwen3 on Ollama may emit reasoning in the separate `thinking` channel.
+    # Score the full generation (thinking + answer) to match the original raw-model eval protocol.
+    full = (thinking + "\n" + content).strip() if thinking else content
     eval_count = int(data.get("eval_count") or 0)
-    return {"response": content, "elapsed_sec": round(elapsed, 2), "eval_count": eval_count, "tokens_per_sec": round(eval_count / elapsed, 2) if elapsed > 0 and eval_count else None}
+    return {"response": full, "answer_content": content, "thinking": thinking, "done_reason": data.get("done_reason"), "elapsed_sec": round(elapsed, 2), "eval_count": eval_count, "tokens_per_sec": round(eval_count / elapsed, 2) if elapsed > 0 and eval_count else None}
 
 
 def run_eval(base: str, model: str, suite_path: Path, timeout: int = 300, max_questions: int = 0) -> Dict[str, Any]:
