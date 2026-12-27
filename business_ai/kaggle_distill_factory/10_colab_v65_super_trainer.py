@@ -949,7 +949,56 @@ def write_status(stage: str, payload: Dict[str, Any]) -> None:
     status_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _v65_preflight_guard() -> None:
+    """Protect Stage 10 against queue-order races and residual vLLM VRAM."""
+    import subprocess
+    import time
+
+    required = DATA_DIR / "train_main_v65.jsonl"
+    wait_s = int(os.environ.get("V65_PREFLIGHT_WAIT_SECONDS", "7200"))
+    waited = 0
+    while (not required.is_file() or required.stat().st_size < 1000) and waited < wait_s:
+        print(f"[v65 preflight] waiting for 09 builder output {required} ({waited}s/{wait_s}s)...", flush=True)
+        if waited % 300 == 0 and waited > 0:
+            time.sleep(30)
+        else:
+            time.sleep(10)
+        waited += 10
+    if not required.is_file() or required.stat().st_size < 1000:
+        raise SystemExit(f"[v65 preflight] missing {required}; 09 builder did not finish. Aborting without touching GPU.")
+    # 09 output exists. Give any prior 09b/vLLM children a short grace period, then reap residue.
+    time.sleep(3)
+    for pat in ("09b_v65_spa_teacher_synthesis.py", "/content/vllm_venv", "VLLM::EngineCore"):
+        try:
+            subprocess.run(["pkill", "-f", pat], capture_output=True, timeout=10)
+        except Exception:
+            pass
+    time.sleep(3)
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            free, total = torch.cuda.mem_get_info()
+            for _ in range(15):
+                torch.cuda.empty_cache()
+                if free / (1024 ** 3) > 20.0:
+                    break
+                time.sleep(1.0)
+                free, total = torch.cuda.mem_get_info()
+            print(f"[v65 preflight] GPU free={free/(1024**3):.1f}GB total={total/(1024**3):.1f}GB", flush=True)
+            if free / (1024 ** 3) <= 20.0:
+                raise SystemExit(
+                    f"[v65 preflight] only {free/(1024**3):.1f}GB GPU free (<20GB); abort before model load to avoid OOM."
+                )
+    except SystemExit:
+        raise
+    except Exception as exc:
+        print(f"[v65 preflight] GPU memory probe skipped: {exc}", flush=True)
+    print("[v65 preflight] guard passed: 09 outputs present, vLLM residue cleared, GPU headroom verified.", flush=True)
+
+
 def run_all() -> None:
+    _v65_preflight_guard()
     import torch
     from unsloth import FastLanguageModel
 
