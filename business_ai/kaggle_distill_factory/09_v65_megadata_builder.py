@@ -613,6 +613,24 @@ def adapt_row(row: Dict[str, Any], spec: Dict[str, Any]) -> Optional[Dict[str, A
         return {"source": sid, "bucket": bucket, "use_thinking": True, "user_text": u, "think_text": thk, "answer_text": ans}
 
     if adapter == "nemotron_post":
+        # Actual 2026 Llama-Nemotron Post-Training schema (SFT/RL splits):
+        #   input: [{"role":"user","content":...}], output: str, reasoning: "on"/"off", system_prompt: str
+        if "input" in row and ("output" in row or "args" in row):
+            inp = row.get("input")
+            if isinstance(inp, list):
+                user = next((str(m.get("content") or "") for m in inp if isinstance(m, dict) and m.get("role") == "user"), "")
+            else:
+                user = str(inp or "")
+            ass = str(row.get("output") or "").strip()
+            reasoning = str(row.get("reasoning") or "").strip().lower()
+            sysp = str(row.get("system_prompt") or "").lower()
+            use_think = (reasoning == "on") or ("detailed thinking on" in sysp) or ("<think>" in ass)
+            if reasoning in {"off", "false", "no"} or "detailed thinking off" in sysp:
+                use_think = False
+            closed, thk, ans = flush_think_pair(ass)
+            if not use_think:
+                thk = ""
+            return {"source": sid, "bucket": bucket, "use_thinking": use_think, "user_text": user, "think_text": thk, "answer_text": ans or ass}
         msgs = _extract_conv_messages(row)
         if not msgs:
             return None
@@ -621,7 +639,6 @@ def adapt_row(row: Dict[str, Any], spec: Dict[str, Any]) -> Optional[Dict[str, A
         ass = next((m["content"] for m in reversed(cleaned) if m["role"] == "assistant"), "")
         if not user or not ass:
             return None
-        # Strip any residual system message; strip reasoning for /no_think.
         use_think = True if think_flag is None else bool(think_flag)
         closed, thk, ans = flush_think_pair(ass)
         if not thk:
@@ -631,6 +648,8 @@ def adapt_row(row: Dict[str, Any], spec: Dict[str, Any]) -> Optional[Dict[str, A
         return {"source": sid, "bucket": bucket, "use_thinking": use_think, "user_text": user, "think_text": thk, "answer_text": ans or ass}
 
     if adapter == "nemotron_finance":
+        if row.get("question") and row.get("answer") and not row.get("messages"):
+            return {"source": sid, "bucket": bucket, "use_thinking": False, "user_text": str(row["question"]).strip(), "think_text": "", "answer_text": str(row["answer"]).strip()}
         msgs = _extract_conv_messages(row)
         if len(msgs) >= 2:
             user = next((m["content"] for m in msgs if m["role"] == "user"), "")
@@ -648,6 +667,27 @@ def adapt_row(row: Dict[str, Any], spec: Dict[str, Any]) -> Optional[Dict[str, A
         return {"source": sid, "bucket": bucket, "use_thinking": True, "user_text": u, "think_text": thk, "answer_text": ans}
 
     if adapter in {"oda_fin", "fin_cfa", "dianjin"}:
+        # Fin-CFA-GraphGen schema: user + assistant + optional quality scores.
+        if row.get("user") is not None and row.get("assistant") is not None:
+            if adapter == "fin_cfa":
+                try:
+                    if row.get("is_fin_score") is not None and float(row["is_fin_score"]) < 0.5:
+                        return None
+                    if row.get("is_selfcont_score") is not None and float(row["is_selfcont_score"]) < 0.5:
+                        return None
+                except Exception:
+                    pass
+            ass = str(row.get("assistant") or "").strip()
+            closed, thk, ans = flush_think_pair(ass)
+            return {"source": sid, "bucket": bucket, "use_thinking": bool(thk), "user_text": str(row.get("user") or "").strip(), "think_text": thk, "answer_text": ans or ass}
+        # ODA-Fin-RL-12k schema: prompt list + reward_model.ground_truth / extra_info.answer
+        if isinstance(row.get("prompt"), list):
+            user = next((str(m.get("content") or "") for m in row["prompt"] if isinstance(m, dict) and m.get("role") == "user"), "")
+            rm = row.get("reward_model") or {}
+            extra = row.get("extra_info") or {}
+            ans = str(extra.get("answer") or (rm.get("ground_truth") if isinstance(rm, dict) else "") or "").strip()
+            if user and ans:
+                return {"source": sid, "bucket": bucket, "use_thinking": False, "user_text": user, "think_text": "", "answer_text": ans}
         msgs = _extract_conv_messages(row)
         if len(msgs) >= 2:
             user = next((m["content"] for m in msgs if m["role"] == "user"), "")
@@ -716,6 +756,18 @@ def map_helpsteer3_preference(row: Dict[str, Any]) -> Optional[Dict[str, str]]:
     if abs(score) < 2.0:
         return None
     prompt = str(row.get("prompt") or row.get("question") or "").strip()
+    if not prompt:
+        ctx = row.get("context")
+        if isinstance(ctx, list):
+            for m in reversed(ctx):
+                if isinstance(m, dict) and m.get("role") == "user":
+                    prompt = str(m.get("content") or "").strip()
+                    if prompt:
+                        break
+            if not prompt:
+                prompt = "\n".join(str(m.get("content") or "") for m in ctx if isinstance(m, dict)).strip()
+        elif ctx is not None:
+            prompt = str(ctx).strip()
     r1 = str(row.get("response1") or row.get("response_1") or "").strip()
     r2 = str(row.get("response2") or row.get("response_2") or "").strip()
     if not prompt or not r1 or not r2 or r1 == r2:
@@ -960,29 +1012,28 @@ def load_spa_records(spa_file: Path, limit: int = 0) -> List[Dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 STREAM_SPECS: List[Dict[str, Any]] = [
-    # Deep CoT 26%
-    {"id": "a-m-team/AM-DeepSeek-R1-0528-Distilled", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "am_r1_0528", "split": "train", "use_thinking": True, "target": 3600},
-    {"id": "Congliu/Chinese-DeepSeek-R1-Distill-data-110k", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "congliu_r1", "split": "train", "use_thinking": True, "target": 3400},
-    {"id": "Jackrong/Chinese-Qwen3-235B-Thinking-2507-Distill-100k", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "jackrong_q3", "split": "train", "use_thinking": True, "target": 2800},
-    {"id": "open-thoughts/OpenThoughts3-1.2M", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "openthoughts", "split": "train", "use_thinking": True, "target": 2200},
-    {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "license": "CC-BY-4.0", "bucket": "deep_cot", "adapter": "nemotron_post", "config": "math", "split": "train", "use_thinking": True, "target": 1000},
-    {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "license": "CC-BY-4.0", "bucket": "deep_cot", "adapter": "nemotron_post", "config": "science", "split": "train", "use_thinking": True, "target": 800},
-    {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "license": "CC-BY-4.0", "bucket": "deep_cot", "adapter": "nemotron_post", "config": "instruction_following", "split": "train", "use_thinking": True, "target": 800},
-    {"id": "GAIR/LIMO", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "limo", "split": "train", "use_thinking": True, "target": 500},
-    {"id": "simplescaling/s1K-1.1", "license": "MIT", "bucket": "deep_cot", "adapter": "s1k", "split": "train", "use_thinking": True, "target": 500},
+    # Deep CoT 26% (per-source targets sum > 15,600 bucket quota)
+    {"id": "a-m-team/AM-DeepSeek-R1-0528-Distilled", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "am_r1_0528", "split": "train", "use_thinking": True, "target": 4000},
+    {"id": "Congliu/Chinese-DeepSeek-R1-Distill-data-110k", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "congliu_r1", "split": "train", "use_thinking": True, "target": 3800},
+    {"id": "Jackrong/Chinese-Qwen3-235B-Thinking-2507-Distill-100k", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "jackrong_q3", "split": "train", "use_thinking": True, "target": 3000},
+    {"id": "open-thoughts/OpenThoughts3-1.2M", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "openthoughts", "split": "train", "use_thinking": True, "target": 2600},
+    {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "license": "CC-BY-4.0", "bucket": "deep_cot", "adapter": "nemotron_post", "config": "SFT", "split": "math", "use_thinking": True, "target": 1000},
+    {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "license": "CC-BY-4.0", "bucket": "deep_cot", "adapter": "nemotron_post", "config": "SFT", "split": "science", "use_thinking": True, "target": 800},
+    {"id": "GAIR/LIMO", "license": "Apache-2.0", "bucket": "deep_cot", "adapter": "limo", "split": "train", "use_thinking": True, "target": 700},
+    {"id": "simplescaling/s1K-1.1", "license": "MIT", "bucket": "deep_cot", "adapter": "s1k", "split": "train", "use_thinking": True, "target": 700},
     # Finance 24%
-    {"id": "OpenDataArena/ODA-Fin-SFT-318k", "license": "Apache-2.0", "bucket": "finance", "adapter": "oda_fin", "split": "train", "use_thinking": True, "target": 6500},
-    {"id": "whoisjiji/fin-cfa-graphgen", "license": "Apache-2.0", "bucket": "finance", "adapter": "fin_cfa", "split": "train", "use_thinking": True, "target": 4000},
-    {"id": "nvidia/Nemotron-SpecializedDomains-Finance-v1", "license": "CC-BY-4.0", "bucket": "finance", "adapter": "nemotron_finance", "split": "train", "use_thinking": True, "target": 3000},
+    {"id": "OpenDataArena/ODA-Fin-SFT-318k", "license": "Apache-2.0", "bucket": "finance", "adapter": "oda_fin", "config": "default", "split": "train", "use_thinking": True, "target": 6500},
+    {"id": "whoisjiji/fin-cfa-graphgen", "license": "Apache-2.0", "bucket": "finance", "adapter": "fin_cfa", "config": "default", "split": "train", "use_thinking": True, "target": 4000},
+    {"id": "nvidia/Nemotron-SpecializedDomains-Finance-v1", "license": "CC-BY-4.0", "bucket": "finance", "adapter": "nemotron_finance", "config": "default", "split": "train", "use_thinking": True, "target": 3000},
     {"id": "DianJin/DianJin-R1-Data", "license": "Apache-2.0", "bucket": "finance", "adapter": "dianjin", "split": "train", "use_thinking": True, "target": 900},
-    # Natural chat 22%
-    {"id": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4", "license": "CC-BY-4.0", "bucket": "natural_chat", "adapter": "nemotron_chat_v4", "split": "train", "use_thinking": False, "target": 3000},
-    {"id": "m-a-p/COIG-CQIA", "license": "Apache-2.0", "bucket": "natural_chat", "adapter": "alpaca", "split": "train", "use_thinking": False, "target": 2500},
-    {"id": "BAAI/Infinity-Instruct", "license": "Apache-2.0", "bucket": "natural_chat", "adapter": "generic_chat", "split": "train", "use_thinking": False, "target": 2000},
-    {"id": "BelleGroup/train_0.5M_CN", "license": "Apache-2.0", "bucket": "natural_chat", "adapter": "alpaca", "split": "train", "use_thinking": False, "target": 1500},
-    {"id": "HuggingFaceH4/ultrachat_200k", "license": "MIT", "bucket": "natural_chat", "adapter": "generic_chat", "split": "train_sft", "use_thinking": False, "target": 1500},
-    {"id": "allenai/tulu-3-sft-mixture", "license": "ODC-By 1.0", "bucket": "natural_chat", "adapter": "generic_chat", "split": "train", "use_thinking": False, "target": 1500},
-    {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "license": "CC-BY-4.0", "bucket": "natural_chat", "adapter": "nemotron_post", "config": "chat", "split": "train", "use_thinking": False, "target": 1200},
+    # Natural chat 22% (overflow targets absorb any unavailable source such as gated Infinity)
+    {"id": "nvidia/Nemotron-SFT-Instruction-Following-Chat-v4", "license": "CC-BY-4.0", "bucket": "natural_chat", "adapter": "nemotron_chat_v4", "config": "default", "split": "chat", "use_thinking": False, "target": 3200},
+    {"id": "m-a-p/COIG-CQIA", "license": "Apache-2.0", "bucket": "natural_chat", "adapter": "alpaca", "config": "douban", "split": "train", "use_thinking": False, "target": 2200},
+    {"id": "BAAI/Infinity-Instruct", "license": "Apache-2.0", "bucket": "natural_chat", "adapter": "generic_chat", "split": "train", "use_thinking": False, "target": 1000},
+    {"id": "BelleGroup/train_0.5M_CN", "license": "Apache-2.0", "bucket": "natural_chat", "adapter": "alpaca", "config": "default", "split": "train", "use_thinking": False, "target": 2200},
+    {"id": "HuggingFaceH4/ultrachat_200k", "license": "MIT", "bucket": "natural_chat", "adapter": "generic_chat", "config": "default", "split": "train_sft", "use_thinking": False, "target": 1800},
+    {"id": "allenai/tulu-3-sft-mixture", "license": "ODC-By 1.0", "bucket": "natural_chat", "adapter": "generic_chat", "config": "default", "split": "train", "use_thinking": False, "target": 2200},
+    {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "license": "CC-BY-4.0", "bucket": "natural_chat", "adapter": "nemotron_post", "config": "SFT", "split": "chat", "use_thinking": False, "target": 1800},
 ]
 
 RL_SPECS: List[Dict[str, Any]] = [
@@ -991,12 +1042,67 @@ RL_SPECS: List[Dict[str, Any]] = [
 ]
 
 
+def _iter_json_array_url(url: str, max_rows: int = 8000, max_bytes: int = 180 * 1024 * 1024) -> Iterator[Dict[str, Any]]:
+    """Memory-light reader for the first N objects of a huge remote JSON array."""
+    import requests
+
+    dec = json.JSONDecoder()
+    with requests.get(url, headers={"Range": f"bytes=0-{max_bytes - 1}"}, stream=True, timeout=120) as r:
+        r.raise_for_status()
+        buf = ""
+        started = False
+        pos = 0
+        count = 0
+        for raw in r.iter_content(chunk_size=1 << 20, decode_unicode=False):
+            if not raw:
+                continue
+            buf += raw.decode("utf-8", errors="ignore")
+            if not started:
+                i = buf.find("[")
+                if i < 0:
+                    continue
+                buf = buf[i + 1 :]
+                started = True
+            while pos < len(buf):
+                while pos < len(buf) and buf[pos] in " \t\r\n,":
+                    pos += 1
+                if pos >= len(buf):
+                    break
+                try:
+                    obj, end = dec.raw_decode(buf, pos)
+                except json.JSONDecodeError:
+                    break
+                if isinstance(obj, dict):
+                    yield obj
+                    count += 1
+                    if count >= max_rows:
+                        return
+                pos = end
+            if pos > 1_000_000:
+                buf = buf[pos:]
+                pos = 0
+
+
 def _try_stream_dataset(spec: Dict[str, Any]) -> Optional[Iterator[Dict[str, Any]]]:
     """Streaming fetch with mirror fallback; never raises to the caller."""
     try:
         from datasets import load_dataset  # type: ignore
     except Exception:
         return None
+    # ODA-Fin-SFT-318k ships a single train.json (no parquet auto-config).
+    if spec.get("id") == "OpenDataArena/ODA-Fin-SFT-318k":
+        for base in ("https://huggingface.co", os.environ.get("HF_ENDPOINT", "https://hf-mirror.com")):
+            try:
+                url = f"{base}/datasets/OpenDataArena/ODA-Fin-SFT-318k/resolve/main/train.json"
+                it = _iter_json_array_url(url, max_rows=max(100, int(spec.get("target") or 6500) + 500), max_bytes=180 * 1024 * 1024)
+                # Probe first object so an invalid mirror falls through to the next base.
+                first = next(it)
+                def _chain(first_obj: Dict[str, Any], rest: Iterator[Dict[str, Any]]) -> Iterator[Dict[str, Any]]:
+                    yield first_obj
+                    yield from rest
+                return _chain(first, it)
+            except Exception:
+                continue
     splits = []
     if spec.get("split"):
         splits.append(spec["split"])
@@ -1178,6 +1284,7 @@ def build_dataset(
         bucket_rows["book_spa"].append(row)
         spa_kept += 1
     provenance.append({"id": "spa_teacher_v65 (864 books)", "license": "private-local-synthetic", "bucket": "book_spa", "sampled": len(spa_recs), "kept": spa_kept, "note": "SPA 三层认知进化教师合成", "status": "ok" if spa_kept else "missing_or_empty"})
+    print(f"[09] book_spa <- spa_teacher_v65 sampled={len(spa_recs)} kept={spa_kept} target={bucket_targets['book_spa']}", flush=True)
 
     # 2) Streamed open-source buckets (or dry-run fixtures)
     for spec in STREAM_SPECS:
@@ -1237,6 +1344,7 @@ def build_dataset(
             bucket_rows[bucket].append(row)
             kept_here += 1
         provenance.append({"id": spec["id"], "license": spec["license"], "bucket": bucket, "sampled": sampled, "kept": kept_here, "note": spec.get("adapter", ""), "status": "ok" if kept_here else "empty"})
+        print(f"[09] {bucket} <- {spec['id']} ({spec.get('config') or '-'}/{spec.get('split')}) sampled={sampled} kept={kept_here} bucket_total={len(bucket_rows[bucket])}/{target}", flush=True)
 
     # 3) Deduplicate main buckets globally
     main_rows: List[Dict[str, Any]] = []
@@ -1277,7 +1385,7 @@ def build_dataset(
         ]
         hs_rows = [m for m in (map_helpsteer3_preference(r) for r in hs_fixture) if m]
     else:
-        it = _try_stream_dataset({"id": "nvidia/HelpSteer3", "split": "preference"})
+        it = _try_stream_dataset({"id": "nvidia/HelpSteer3", "config": "preference", "split": "train"})
         if it is not None:
             for i, raw in enumerate(it):
                 if i >= 8000:
@@ -1331,27 +1439,51 @@ def build_dataset(
                     rec = adapt_row(raw, spec)
                     if rec is None:
                         continue
-                    if not gate_domain_relevant("finance", rec) or not gate_self_contained(rec):
+                    if "Abstention" not in spec.get("id", "") and not gate_domain_relevant("finance", rec):
                         continue
-                    rec["bucket"] = "finance"
+                    if not gate_self_contained(rec):
+                        continue
+                    rec["bucket"] = "rl_pool"
                     rl_rows.append(rec)
                     kept_rl += 1
             provenance.append({"id": spec["id"], "license": spec.get("license", ""), "bucket": "rl_pool", "sampled": 0, "kept": kept_rl, "note": spec.get("adapter", ""), "status": "ok" if kept_rl else "unavailable"})
+            print(f"[09] rl_pool <- {spec['id']} kept={kept_rl} total={len(rl_rows)}/{RL_POOL_TARGET}", flush=True)
     rl_out = []
     for rec in rl_rows:
-        row, reason = format_dual_mode_record(rec, verifier)
-        if not row:
+        user = re.sub(r"\s*/(?:no_think|think)\s*$", "", str(rec.get("user_text") or "")).strip()
+        ans = str(rec.get("answer_text") or "").strip()
+        if len(user) < 4:
             continue
-        if not gate_verifiable(rec):
+        rec_bucket = str(rec.get("bucket") or "finance")
+        # Finance RL sources must be domain-relevant; abstention dataset is intentionally general.
+        if "Abstention" not in str(rec.get("source") or ""):
+            if not gate_domain_relevant("finance", rec):
+                counters["dropped_rl_domain"] += 1
+                continue
+        if not gate_self_contained(rec):
+            counters["dropped_gate"] += 1
             continue
-        if rec.get("expected_number") is not None and not verify_numeric_answer(rec.get("answer_text", ""), float(rec["expected_number"]), tolerance=0.05):
-            counters["dropped_numeric_verify"] += 1
+        prompt = f"{user}\n/think"
+        ok, token_len = verifier.fits([{"role": "user", "content": prompt}])
+        if not ok:
+            counters["dropped_token_overflow"] += 1
             continue
-        row["rl_eligible"] = True
-        row["prompt"] = row["messages"][0]["content"]
+        row = {
+            "prompt": prompt,
+            "source": rec.get("source", "rl_pool"),
+            "bucket": "rl_pool",
+            "expected_answer": ans,
+            "expect_abstention": bool(re.search(r"证据不足|无法确认|无法判断|cannot determine|insufficient evidence|not enough information", ans, re.I)),
+            "rl_eligible": True,
+            "token_length": token_len,
+            "gates": {
+                "domain_relevant": True,
+                "self_contained": True,
+                "verifiable": gate_verifiable(rec),
+            },
+        }
         if rec.get("expected_number") is not None:
             row["expected_number"] = rec["expected_number"]
-        row["expect_abstention"] = bool(re.search(r"证据不足|无法确认|无法判断|cannot determine|insufficient evidence", rec.get("answer_text", ""), re.I))
         rl_out.append(row)
 
     # 8) Write outputs

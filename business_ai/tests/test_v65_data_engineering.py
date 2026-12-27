@@ -435,3 +435,46 @@ def test_09_rl_pool_schema_for_stage3(tmp_path: Path):
         assert r.get("rl_eligible") is True
         assert isinstance(r.get("prompt"), str) and r["prompt"].endswith("/think")
         assert "expected_number" in r or r.get("expect_abstention") in {True, False}
+
+
+def test_09_real_2026_dataset_schema_adapters():
+    # HelpSteer3 real schema uses context messages, not prompt.
+    hs = M09.map_helpsteer3_preference({
+        "context": [{"role": "user", "content": "Explain why receivables growth can hurt cash flow."}],
+        "response1": "Good evidence-based answer",
+        "response2": "Sycophantic wrong answer",
+        "overall_preference": -2,
+    })
+    assert hs is not None and hs["chosen"] == "Good evidence-based answer"
+    assert "receivables" in hs["prompt"]
+
+    spec_post = {"id": "nvidia/Llama-Nemotron-Post-Training-Dataset", "bucket": "deep_cot", "adapter": "nemotron_post"}
+    rec_on = M09.adapt_row({
+        "input": [{"role": "user", "content": "Why is correlation not causation?"}],
+        "output": "<think>第三变量与反向因果都可能造成相关，需要控制变量和机制检验。</think>\n相关性不等于因果性，可能存在第三变量或反向因果。",
+        "reasoning": "on",
+        "system_prompt": "detailed thinking on",
+    }, spec_post)
+    assert rec_on is not None and rec_on["use_thinking"] is True and rec_on["think_text"]
+    rec_off = M09.adapt_row({
+        "input": [{"role": "user", "content": "自然聊两句"}],
+        "output": "周末愉快，好好休息。",
+        "reasoning": "off",
+        "system_prompt": "detailed thinking off",
+    }, {**spec_post, "bucket": "natural_chat", "use_thinking": False})
+    assert rec_off is not None and rec_off["use_thinking"] is False
+
+    spec_cfa = {"id": "whoisjiji/fin-cfa-graphgen", "bucket": "finance", "adapter": "fin_cfa"}
+    rec_cfa = M09.adapt_row({
+        "user": "What is duration?",
+        "assistant": "Duration measures bond price sensitivity to interest rate changes.",
+        "is_fin_score": 0.99, "is_selfcont_score": 0.98,
+    }, spec_cfa)
+    assert rec_cfa is not None and "duration" in rec_cfa["user_text"].lower()
+
+    rec_rl = M09.adapt_row({
+        "prompt": [{"role": "user", "content": "A company has revenue 100 and cost 60. Gross margin?"}],
+        "reward_model": {"ground_truth": "40%"},
+        "extra_info": {"answer": "40%"},
+    }, {"id": "OpenDataArena/ODA-Fin-RL-12k", "bucket": "rl_pool", "adapter": "fin_cfa"})
+    assert rec_rl is not None and rec_rl["answer_text"] == "40%"
