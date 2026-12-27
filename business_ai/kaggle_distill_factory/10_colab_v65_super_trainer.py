@@ -54,6 +54,8 @@ RL_STEPS = int(os.environ.get("LEOBIZ_V65_RL_STEPS", "200"))
 RL_LORA_R = 8
 S1A_MAX_STEPS = int(os.environ.get("LEOBIZ_V65_S1A_STEPS", "0"))
 STOP_AFTER = os.environ.get("LEOBIZ_V65_STOP_AFTER", "").strip().lower()
+GA_OVERRIDE = int(os.environ.get("LEOBIZ_V65_GA", "0"))
+INIT_ADAPTER = os.environ.get("LEOBIZ_V65_INIT_ADAPTER", "").strip()
 ONE_C_STEPS = int(os.environ.get("LEOBIZ_V65_1C_STEPS", "0"))
 SIMPO_MAX_STEPS = int(os.environ.get("LEOBIZ_V65_SIMPO_STEPS", "0"))
 MODEL_SOUP_ALPHAS = (0.6, 0.8, 1.0)
@@ -373,6 +375,8 @@ def detect_gpu_profile() -> Dict[str, Any]:
         profile, bs, ga = "T4", 1, int(os.environ.get("LEOBIZ_V65_T4_GA", "8"))
     else:
         profile, bs, ga = "L4", 1, 16
+    if GA_OVERRIDE > 0:
+        ga = GA_OVERRIDE
     return {"profile": profile, "gpu_name": name, "vram_gb": round(vram, 1), "bs": bs, "grad_accum": ga}
 
 
@@ -391,6 +395,45 @@ def _make_sft_trainer(**kwargs: Any) -> Any:
         kwargs["processing_class"] = kwargs.pop("tokenizer")
     return SFTTrainer(**kwargs)
 
+
+
+def _maybe_load_init_adapter(model: Any) -> None:
+    """Optionally warm-start LoRA weights from a prior compatible PEFT adapter (e.g. v5.0)."""
+    if not INIT_ADAPTER:
+        return
+    p = Path(INIT_ADAPTER)
+    if not p.is_dir():
+        print(f"[init-adapter] not found: {p}; training from base", flush=True)
+        return
+    try:
+        import json as _json
+        from safetensors.torch import load_file
+        from peft import set_peft_model_state_dict
+
+        cfg_path = p / "adapter_config.json"
+        if cfg_path.is_file():
+            acfg = _json.loads(cfg_path.read_text(encoding="utf-8"))
+            print(f"[init-adapter] config r={acfg.get('r')} alpha={acfg.get('lora_alpha')} target={acfg.get('target_modules')}", flush=True)
+        state_file = p / "adapter_model.safetensors"
+        if not state_file.is_file():
+            print(f"[init-adapter] no adapter_model.safetensors in {p}; training from base", flush=True)
+            return
+        state = load_file(str(state_file))
+        # normalize prefix if needed
+        try:
+            res = set_peft_model_state_dict(model, state)
+        except Exception as exc:
+            print(f"[init-adapter] direct load failed ({exc}); retrying key prefix strip", flush=True)
+            cleaned = {}
+            for k, v in state.items():
+                nk = k
+                if nk.startswith("base_model.model."):
+                    nk = nk[len("base_model.model."):]
+                cleaned[nk] = v
+            res = set_peft_model_state_dict(model, cleaned)
+        print(f"[init-adapter] loaded warm-start weights from {p}: {res}", flush=True)
+    except Exception as exc:
+        print(f"[init-adapter] skipped ({type(exc).__name__}: {exc}); training from base", flush=True)
 
 def _load_sft_model(load_in_4bit: bool = True, prefer_fp16: bool = False) -> Tuple[Any, Any]:
     from unsloth import FastLanguageModel
@@ -434,6 +477,7 @@ def _load_sft_model(load_in_4bit: bool = True, prefer_fp16: bool = False) -> Tup
             use_gradient_checkpointing="unsloth",
             random_state=2026,
         )
+    _maybe_load_init_adapter(model)
     return model, tokenizer
 
 
