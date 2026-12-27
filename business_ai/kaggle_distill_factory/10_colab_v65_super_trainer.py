@@ -979,16 +979,20 @@ def _v65_preflight_guard() -> None:
 
         if torch.cuda.is_available():
             free, total = torch.cuda.mem_get_info()
+            free_gb, total_gb = free / (1024 ** 3), total / (1024 ** 3)
+            # L4/A100: require >20GB; smaller fallback GPUs (T4 15GB): require >= total-2GB.
+            required_gb = 20.0 if total_gb >= 21.0 else max(12.0, total_gb - 2.0)
             for _ in range(15):
                 torch.cuda.empty_cache()
-                if free / (1024 ** 3) > 20.0:
+                if free_gb > required_gb:
                     break
                 time.sleep(1.0)
                 free, total = torch.cuda.mem_get_info()
-            print(f"[v65 preflight] GPU free={free/(1024**3):.1f}GB total={total/(1024**3):.1f}GB", flush=True)
-            if free / (1024 ** 3) <= 20.0:
+                free_gb, total_gb = free / (1024 ** 3), total / (1024 ** 3)
+            print(f"[v65 preflight] GPU free={free_gb:.1f}GB total={total_gb:.1f}GB required>{required_gb:.1f}GB", flush=True)
+            if free_gb <= required_gb:
                 raise SystemExit(
-                    f"[v65 preflight] only {free/(1024**3):.1f}GB GPU free (<20GB); abort before model load to avoid OOM."
+                    f"[v65 preflight] only {free_gb:.1f}GB GPU free (<{required_gb:.1f}GB required for {total_gb:.1f}GB GPU); abort before model load."
                 )
     except SystemExit:
         raise
