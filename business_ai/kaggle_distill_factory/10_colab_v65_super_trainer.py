@@ -53,6 +53,7 @@ SIMPO_GAMMA = 0.5
 RL_STEPS = int(os.environ.get("LEOBIZ_V65_RL_STEPS", "200"))
 RL_LORA_R = 8
 S1A_MAX_STEPS = int(os.environ.get("LEOBIZ_V65_S1A_STEPS", "0"))
+STOP_AFTER = os.environ.get("LEOBIZ_V65_STOP_AFTER", "").strip().lower()
 ONE_C_STEPS = int(os.environ.get("LEOBIZ_V65_1C_STEPS", "0"))
 SIMPO_MAX_STEPS = int(os.environ.get("LEOBIZ_V65_SIMPO_STEPS", "0"))
 MODEL_SOUP_ALPHAS = (0.6, 0.8, 1.0)
@@ -1036,8 +1037,14 @@ def run_all() -> None:
     _smoke_test(model, tokenizer, DATA_DIR / "train_main_v65.jsonl")
     r1a = stage_1a(model, tokenizer, cfg)
     write_status("1a", r1a)
+    if STOP_AFTER == "1a":
+        print("[v6.5] STOP_AFTER=1a requested; exiting cleanly", flush=True)
+        return
     r1b = stage_1b_sdft(model, tokenizer)
     write_status("1b", r1b)
+    if STOP_AFTER == "1b":
+        print("[v6.5] STOP_AFTER=1b requested; exiting cleanly", flush=True)
+        return
     r1c = stage_1c_knownpatch(model, tokenizer, int(r1a.get("steps", 1500)))
     write_status("1c", r1c)
     r2 = stage_2_simpo(model, tokenizer)
