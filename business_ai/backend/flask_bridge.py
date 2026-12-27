@@ -20,9 +20,11 @@ from business_ai.backend.service import (
     get_session_messages,
     list_sessions,
     list_skills_summary,
+    reset_rag_cache,
     stream_chat_sse,
 )
 from business_ai.core.config import get_settings
+from business_ai.core.gear_rag import cold_pack_status, save_cold_pack_runtime
 
 advisor_bp = Blueprint("advisor_bp", __name__)
 
@@ -69,6 +71,28 @@ def api_advisor_health():
             "auth_required": cfg.require_auth,
         }
     )
+
+
+@advisor_bp.route("/api/advisor/cold-pack/status", methods=["GET"])
+def api_advisor_cold_pack_status():
+    err = _auth_error()
+    if err:
+        return err
+    return jsonify({"ok": True, **cold_pack_status()})
+
+
+@advisor_bp.route("/api/advisor/cold-pack/upload", methods=["POST"])
+def api_advisor_cold_pack_upload():
+    err = _auth_error()
+    if err:
+        return err
+    payload = request.get_json(silent=True)
+    try:
+        saved = save_cold_pack_runtime(payload)
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    reset_rag_cache()
+    return jsonify({"ok": True, **saved, "rag_reloaded": True})
 
 
 @advisor_bp.route("/api/advisor/register-tunnel", methods=["POST"])

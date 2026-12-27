@@ -62,7 +62,13 @@ restart_flask() {
   fi
   sleep 2
   cd "$ROOT_DIR"
-  DEPLOY_MODE=render_lite HOST=127.0.0.1 PORT=8880 ENABLE_SCHEDULER=0 \
+  # Local M5 backend uses the full hot book layer; Render render_lite uses the compact cold pack.
+  local hot_mode="${LEOBIZ_LOCAL_BOOK_RAG_MODE:-hot}"
+  local deploy_mode="${LEOBIZ_LOCAL_DEPLOY_MODE:-local}"
+  DEPLOY_MODE="$deploy_mode" HOST=127.0.0.1 PORT=8880 ENABLE_SCHEDULER=0 \
+    LEOBIZ_BOOK_RAG_MODE="$hot_mode" \
+    LEOBIZ_HOT_BOOK_CHUNKS="$ROOT_DIR/business_ai/data/harvested/baidu_group_chunks.jsonl" \
+    LEOBIZ_COLD_BOOK_PACK="$ROOT_DIR/business_ai/data/cold_books_pack.json" \
     nohup "$ROOT_DIR/.venv/bin/python" -m backend.app >/tmp/leobiz_flask.log 2>&1 &
   for _ in $(seq 1 20); do
     curl -sf http://127.0.0.1:8880/api/advisor/health >/dev/null 2>&1 && break

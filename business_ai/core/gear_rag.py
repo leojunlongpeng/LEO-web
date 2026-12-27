@@ -408,6 +408,50 @@ def build_cold_pack_from_chunks(
     return {"out": str(out_path), "bytes": out_path.stat().st_size, "books": len(books_out), "tier_counts": dict(tier_counts)}
 
 
+def cold_pack_path() -> Path:
+    return Path(os.environ.get("LEOBIZ_COLD_BOOK_PACK", str(DEFAULT_COLD_PACK)))
+
+
+def cold_pack_status() -> Dict[str, Any]:
+    import hashlib
+
+    p = cold_pack_path()
+    if not p.is_file():
+        return {"available": False, "path": str(p), "bytes": 0, "books": 0, "sha256": ""}
+    raw = p.read_bytes()
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        books = len(data.get("books") or [])
+        schema = str(data.get("schema") or "")
+    except Exception:
+        books, schema = 0, ""
+    return {
+        "available": True,
+        "path": str(p),
+        "bytes": len(raw),
+        "books": books,
+        "schema": schema,
+        "sha256": hashlib.sha256(raw).hexdigest(),
+    }
+
+
+def save_cold_pack_runtime(payload: Dict[str, Any], max_bytes: int = 8 * 1024 * 1024) -> Dict[str, Any]:
+    """Persist a compact macro-card cold pack uploaded at runtime (never committed to Git)."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("books"), list):
+        raise ValueError("cold pack payload must contain a books list")
+    if len(payload.get("books") or []) > 5000:
+        raise ValueError("cold pack too many books")
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(raw) > max_bytes:
+        raise ValueError(f"cold pack exceeds {max_bytes} bytes")
+    p = cold_pack_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_bytes(raw)
+    tmp.replace(p)
+    return cold_pack_status()
+
+
 def build_layered_rag_from_env(cfg: Any = None) -> Optional[Any]:
     """Factory used by DualModeRAGEngine: hot on M5, cold on render_lite."""
     mode = os.environ.get("LEOBIZ_BOOK_RAG_MODE", "cold").strip().lower()

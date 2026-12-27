@@ -287,3 +287,21 @@ def test_v70_data_factory_and_trainer_dry_run(tmp_path: Path):
         expect_abstention=[False, False, True], is_simple=[False, True, False], used_python=[True, False, False], faked_tool_output=[False, False, False],
     )
     assert rr[0] > 0.5 and rr[1] < 0 and rr[2] >= 1.0
+
+
+def test_cold_pack_runtime_save_and_status(tmp_path: Path, monkeypatch):
+    from business_ai.core.gear_rag import cold_pack_status, save_cold_pack_runtime
+
+    target = tmp_path / "cold_books_pack.json"
+    monkeypatch.setenv("LEOBIZ_COLD_BOOK_PACK", str(target))
+    payload = {
+        "schema": "leobiz_v65_cold_book_pack",
+        "books": [{"book_id": "b1", "book_title": "测试书", "tier": "S", "category": "投资", "principles": ["现金流优先"]}],
+    }
+    saved = save_cold_pack_runtime(payload)
+    assert saved["available"] is True and saved["books"] == 1 and len(saved["sha256"]) == 64
+    assert target.is_file()
+    st = cold_pack_status()
+    assert st["sha256"] == saved["sha256"] and st["bytes"] == saved["bytes"]
+    with pytest.raises(ValueError):
+        save_cold_pack_runtime({"books": "not-a-list"})

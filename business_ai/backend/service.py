@@ -44,6 +44,13 @@ def get_rag(settings: AdvisorSettings | None = None) -> DualModeRAGEngine:
         return _RAG_SINGLETON
 
 
+def reset_rag_cache() -> None:
+    """Invalidate the in-process RAG singleton after cold-pack hot reload."""
+    global _RAG_SINGLETON
+    with _DB_LOCK:
+        _RAG_SINGLETON = None
+
+
 def _db_path(settings: AdvisorSettings | None = None) -> Path:
     cfg = settings or get_settings()
     return cfg.data_dir / "advisor_sessions.db"
@@ -226,6 +233,8 @@ def get_dashboard_status(settings: AdvisorSettings | None = None) -> Dict[str, A
             "embedding_model": rag_stats["embedding_model"],
             "vector_backend": rag_stats["vector_backend"],
             "zero_torch_verified": rag_stats["zero_torch_verified"],
+            "book_rag_mode": rag_stats.get("book_rag_mode", "disabled"),
+            "book_rag_books": rag_stats.get("book_rag_books", 0),
         },
         "leoquant": {
             "available": lq["available"],
