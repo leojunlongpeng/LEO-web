@@ -492,7 +492,7 @@ def stage_1a(model: Any, tokenizer: Any, cfg: Dict[str, Any]) -> Any:
         **_precision_kwargs(),
         "logging_steps": 20,
         "eval_strategy": "steps",
-        "eval_steps": 100,
+        "eval_steps": 50,
         "save_strategy": "steps",
         "save_steps": 50,
         "save_total_limit": 4,
