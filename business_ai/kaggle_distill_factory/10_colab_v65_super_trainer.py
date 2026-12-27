@@ -78,6 +78,17 @@ def _filter_kwargs(callable_obj: Any, desired: Dict[str, Any]) -> Dict[str, Any]
     return {k: v for k, v in desired.items() if k in params}
 
 
+
+def _precision_kwargs() -> Dict[str, bool]:
+    """Use bf16 on Ampere+ (L4/A100); fall back to fp16 on T4/Turing."""
+    try:
+        import torch
+        if torch.cuda.is_available() and not torch.cuda.is_bf16_supported():
+            return {"bf16": False, "fp16": True}
+    except Exception:
+        pass
+    return {"bf16": True, "fp16": False}
+
 def _construct_config(cls: Any, desired: Dict[str, Any]) -> Any:
     """Construct a TRL/Transformers config even if SOTA fields are missing.
 
@@ -434,7 +445,7 @@ def _smoke_test(model: Any, tokenizer: Any, train_file: Path) -> None:
         "gradient_accumulation_steps": 2,
         "max_steps": 5,
         "learning_rate": LR_STAGE1A,
-        "bf16": True,
+        **_precision_kwargs(),
         "logging_steps": 1,
         "report_to": "none",
         **_length_kwarg_for(SFTConfig, MAX_SEQ_LEN),
@@ -478,7 +489,7 @@ def stage_1a(model: Any, tokenizer: Any, cfg: Dict[str, Any]) -> Any:
         "learning_rate": LR_STAGE1A,
         "lr_scheduler_type": "cosine",
         "optim": "adamw_8bit",
-        "bf16": True,
+        **_precision_kwargs(),
         "logging_steps": 20,
         "eval_strategy": "steps",
         "eval_steps": 100,
@@ -548,7 +559,7 @@ def stage_1b_sdft(model: Any, tokenizer: Any) -> Dict[str, Any]:
             "learning_rate": 1e-4,
             "per_device_train_batch_size": 1,
             "gradient_accumulation_steps": 8,
-            "bf16": True,
+            **_precision_kwargs(),
             "logging_steps": 10,
             "save_steps": 50,
             "save_total_limit": 3,
@@ -588,7 +599,7 @@ def stage_1b_sdft(model: Any, tokenizer: Any) -> Dict[str, Any]:
             "learning_rate": 1e-4,
             "per_device_train_batch_size": 1,
             "gradient_accumulation_steps": 8,
-            "bf16": True,
+            **_precision_kwargs(),
             "logging_steps": 10,
             "save_steps": 50,
             "save_total_limit": 3,
@@ -636,7 +647,7 @@ def stage_1c_knownpatch(model: Any, tokenizer: Any, stage1a_steps: int) -> Dict[
         "learning_rate": KNOWNPATCH_LR,
         "lr_scheduler_type": "linear",
         "optim": "adamw_8bit",
-        "bf16": True,
+        **_precision_kwargs(),
         "logging_steps": 10,
         "save_steps": max(20, steps),
         "save_total_limit": 2,
@@ -677,7 +688,7 @@ def stage_2_simpo(model: Any, tokenizer: Any) -> Dict[str, Any]:
         "num_train_epochs": 1.0,
         "max_length": MAX_SEQ_LEN,
         "optim": "adamw_8bit",
-        "bf16": True,
+        **_precision_kwargs(),
         "logging_steps": 10,
         "save_steps": 100,
         "save_total_limit": 3,
