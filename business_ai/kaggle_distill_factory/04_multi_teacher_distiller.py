@@ -465,7 +465,7 @@ def run_distillation(
     router = OpenSourceTeacherRouter()
     use_live = (not offline_demo) and router.has_live_api
 
-    chunks = _load_grounded_chunks(max_chunks=60)
+    chunks = _load_grounded_chunks(max_chunks=300)
     skills = _load_skills_cards(max_cards=20)
     rng = random.Random(20261226)
     done_ids = _load_done_ids(CHECKPOINT_PATH) if resume else set()
@@ -483,6 +483,14 @@ def run_distillation(
         "跨行业并购协同效应与整合沉没成本审计",
         "核心客户营收占比超过 60% 的议价权风险",
         "评估期权/对赌条款中回购触发条件与个人连带风险",
+        "应收账款增速连续三季大幅超过营收增速的造假排查",
+        "长期供货锁价协议遇原材料暴涨时的调价博弈",
+        "渠道代理商窜货压价导致直销毛利承压的应对策略",
+        "合资项目控制权僵局与退出回购定价机制设计",
+        "高毛利但复购极低的获客模型是否值得追加预算",
+        "大额商誉减值前夕如何评估真实自由现金流折现值",
+        "合作伙伴要求签署排他条款但未承诺最低保底采购量",
+        "团队核心骨干携关键客户资源提出加薪与股权诉求",
     ]
 
     counts = {"cot_raft": 0, "opcd": 0, "natural_zh": 0, "rejected_sampling_dropped": 0, "bcsft_stripped": 0}

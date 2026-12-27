@@ -5,11 +5,32 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 MODELS_DIR="$ROOT_DIR/business_ai/models"
 MLX_VENV="$HOME/.leobiz_mlx_venv"
+export PATH="$HOME/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+if [[ -z "${OLLAMA_BIN:-}" ]]; then
+  for cand in \
+    "$ROOT_DIR/business_ai/runtime/ollama/bin/ollama" \
+    "$(command -v ollama 2>/dev/null || true)" \
+    "$HOME/bin/ollama" \
+    "/opt/homebrew/bin/ollama" \
+    "/usr/local/bin/ollama" \
+    "$HOME/Applications/Ollama.app/Contents/Resources/ollama"; do
+    if [[ -n "$cand" && -x "$cand" ]]; then OLLAMA_BIN="$cand"; break; fi
+  done
+fi
+OLLAMA_BIN="${OLLAMA_BIN:-$HOME/bin/ollama}"
+OLLAMA_HOST="${OLLAMA_HOST:-127.0.0.1:11434}"
+OLLAMA_RUNTIME_DIR="$ROOT_DIR/business_ai/runtime/ollama"
+OLLAMA_MODELS="${OLLAMA_MODELS:-$OLLAMA_RUNTIME_DIR/models}"
+OLLAMA_HOME_DIR="${OLLAMA_HOME_DIR:-$OLLAMA_RUNTIME_DIR/home}"
+mkdir -p "$OLLAMA_MODELS" "$OLLAMA_HOME_DIR"
+export OLLAMA_HOST OLLAMA_MODELS
+export OLLAMA_FLASH_ATTENTION=1
+export OLLAMA_KV_CACHE_TYPE=q8_0
 
 mkdir -p "$MODELS_DIR"
 
 RAM_GB="$(sysctl -n hw.memsize | awk '{printf "%.1f", $1/1024/1024/1024}')"
-echo "🧠 本机内存: ${RAM_GB} GB（8B 4-bit 运行约占 5.2~5.8 GB，适合 16GB Apple M5）"
+echo "🧠 本机内存: ${RAM_GB} GB（8B 4-bit + q8_0 KV @16k 目标稳压 < 8.5GB，适合 16GB Apple M5）"
 
 INPUT_PATH="${1:-}"
 if [[ -z "$INPUT_PATH" ]]; then
@@ -24,8 +45,8 @@ if [[ -z "$INPUT_PATH" ]]; then
 fi
 
 if [[ -z "$INPUT_PATH" || ! -e "$INPUT_PATH" ]]; then
-  echo "❌ 未找到 8B 模型产物。请把从 Google Drive 下载的 LeoBiz-8B-UD-Q4_K_XL.gguf 或 MLX/HF 8B 文件夹作为参数传入："
-  echo "   bash business_ai/scripts/upgrade_to_8b_brain.sh ~/Downloads/LeoBiz-8B-UD-Q4_K_XL.gguf"
+  echo "❌ 未找到 8B 模型产物。请把从 Google Drive 下载的 LeoBiz-8B*.gguf 或 MLX/HF 8B 文件夹作为参数传入："
+  echo "   bash business_ai/scripts/upgrade_to_8b_brain.sh ~/Downloads/LeoBiz-8B-v65-Mega-UD-Q4_K_XL.gguf"
   exit 1
 fi
 
@@ -33,38 +54,95 @@ echo "📦 检测到待接入 8B 产物: $INPUT_PATH"
 
 restart_flask() {
   pkill -f "python -m backend.app" >/dev/null 2>&1 || true
-  sleep 1
+  pkill -f "Python -m backend.app" >/dev/null 2>&1 || true
+  if command -v lsof >/dev/null 2>&1; then
+    for pid in $(lsof -ti tcp:8880 2>/dev/null || true); do
+      kill "$pid" >/dev/null 2>&1 || true
+    done
+  fi
+  sleep 2
   cd "$ROOT_DIR"
   DEPLOY_MODE=render_lite HOST=127.0.0.1 PORT=8880 ENABLE_SCHEDULER=0 \
     nohup "$ROOT_DIR/.venv/bin/python" -m backend.app >/tmp/leobiz_flask.log 2>&1 &
-  sleep 2
+  for _ in $(seq 1 20); do
+    curl -sf http://127.0.0.1:8880/api/advisor/health >/dev/null 2>&1 && break
+    sleep 1
+  done
+}
+
+ensure_ollama_running() {
+  local bin="$1"
+  if [[ ! -x "$bin" && ! -x "$(command -v "$bin" 2>/dev/null || true)" ]]; then
+    echo "❌ 未找到官方 Ollama 可执行文件: $bin"
+    echo "   请先安装官方 macOS arm64 版 Ollama，并确保 ollama 位于 ~/bin、/opt/homebrew/bin 或 /usr/local/bin。"
+    return 1
+  fi
+  # Gracefully stop old local MLX server that occupies 11434.
+  if pgrep -f "leobiz_local_mlx_server.py" >/dev/null 2>&1; then
+    pkill -f "leobiz_local_mlx_server.py" >/dev/null 2>&1 || true
+    sleep 2
+  fi
+  if curl -sf "http://${OLLAMA_HOST}/api/tags" >/dev/null 2>&1; then
+    # If an existing non-optimized Ollama daemon is running, restart with required env.
+    if pgrep -x ollama >/dev/null 2>&1; then
+      pkill -x ollama >/dev/null 2>&1 || true
+      sleep 2
+    fi
+  fi
+  if ! curl -sf "http://${OLLAMA_HOST}/api/tags" >/dev/null 2>&1; then
+    echo "🚀 启动官方 Ollama（OLLAMA_FLASH_ATTENTION=1, OLLAMA_KV_CACHE_TYPE=q8_0, 16GB 内存优化）..."
+    nohup env HOME="$OLLAMA_HOME_DIR" OLLAMA_HOST="$OLLAMA_HOST" OLLAMA_MODELS="$OLLAMA_MODELS" \
+      OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 \
+      "$bin" serve >/tmp/ollama_leobiz.log 2>&1 &
+    for _ in $(seq 1 40); do
+      curl -sf "http://${OLLAMA_HOST}/api/tags" >/dev/null 2>&1 && break
+      sleep 1
+    done
+  fi
+  curl -sf "http://${OLLAMA_HOST}/api/tags" >/dev/null 2>&1
 }
 
 if [[ -f "$INPUT_PATH" && "$INPUT_PATH" == *.gguf ]]; then
+  INPUT_ABS="$(cd "$(dirname "$INPUT_PATH")" && pwd)/$(basename "$INPUT_PATH")"
   DST_GGUF="$MODELS_DIR/$(basename "$INPUT_PATH")"
-  [[ "$INPUT_PATH" != "$DST_GGUF" ]] && cp -f "$INPUT_PATH" "$DST_GGUF"
+  DST_ABS="$(cd "$MODELS_DIR" && pwd)/$(basename "$DST_GGUF")"
+  if [[ "$INPUT_ABS" != "$DST_ABS" ]]; then
+    cp -f "$INPUT_ABS" "$DST_GGUF"
+  fi
   SRC_DIR="$(dirname "$INPUT_PATH")"
-  if [[ -f "$SRC_DIR/Modelfile" ]]; then
-    cp -f "$SRC_DIR/Modelfile" "$MODELS_DIR/Modelfile.8b"
-    sed -i '' "s|^FROM .*|FROM $DST_GGUF|" "$MODELS_DIR/Modelfile.8b"
+  MODEFILE_OUT="$MODELS_DIR/Modelfile.8b"
+  if [[ -f "$SRC_DIR/Modelfile_v65" ]]; then
+    cp -f "$SRC_DIR/Modelfile_v65" "$MODEFILE_OUT"
+  elif [[ -f "$SRC_DIR/Modelfile" ]]; then
+    cp -f "$SRC_DIR/Modelfile" "$MODEFILE_OUT"
+  fi
+  # Always enforce local GGUF path + 16k context + non-greedy sampling.
+  if [[ -f "$MODEFILE_OUT" ]]; then
+    sed -i '' "s|^FROM .*|FROM $DST_GGUF|" "$MODEFILE_OUT"
   else
-    cat > "$MODELS_DIR/Modelfile.8b" <<EOF
+    cat > "$MODEFILE_OUT" <<EOF
 FROM $DST_GGUF
 PARAMETER temperature 0.6
 PARAMETER top_p 0.95
 PARAMETER top_k 20
+PARAMETER repeat_penalty 1.05
 PARAMETER stop "<|im_end|>"
 PARAMETER stop "<|endoftext|>"
 EOF
   fi
-  if command -v ollama >/dev/null 2>&1; then
-    echo "🚀 使用 Ollama 注册满血 8B 模型 leobiz ..."
-    pkill -f "leobiz_local_mlx_server.py" >/dev/null 2>&1 || true
-    ollama create leobiz -f "$MODELS_DIR/Modelfile.8b"
+  if ! grep -q '^PARAMETER num_ctx ' "$MODEFILE_OUT"; then
+    printf '\nPARAMETER num_ctx 16384\n' >> "$MODEFILE_OUT"
+  else
+    sed -i '' 's|^PARAMETER num_ctx .*|PARAMETER num_ctx 16384|' "$MODEFILE_OUT"
+  fi
+
+  if ensure_ollama_running "$OLLAMA_BIN"; then
+    echo "🚀 官方 Ollama 注册 leobiz:latest（num_ctx=16384, q8_0 KV cache）..."
+    "$OLLAMA_BIN" create leobiz -f "$MODEFILE_OUT"
     restart_flask
   else
-    echo "⚠️ 已将 8B GGUF 与 Modelfile.8b 就绪于 $MODELS_DIR，但本机尚未安装 ollama。"
-    echo "   若想直接用 Apple Silicon MLX 极速切换，请从 Colab 勾选 EXPORT_HF_FOR_MLX=True 导出 leobiz-8b-hf-for-mlx 文件夹后再次运行本脚本！"
+    echo "⚠️ 已将 8B GGUF 与 Modelfile.8b 就绪于 $MODELS_DIR，但 Ollama 尚未运行。"
+    echo "   请安装官方 Ollama macOS arm64 包（约 242MB），确保 ~/bin/ollama 或 /opt/homebrew/bin/ollama 可用后重跑本脚本。"
     exit 0
   fi
 elif [[ -d "$INPUT_PATH" ]]; then
@@ -96,6 +174,6 @@ else
 fi
 
 echo "=== 验货状态 ==="
-curl -sS http://127.0.0.1:11434/api/tags && echo ""
+curl -sS "http://${OLLAMA_HOST}/api/tags" && echo ""
 curl -sS http://127.0.0.1:8880/api/advisor/status | "$ROOT_DIR/.venv/bin/python" -c "import json,sys; print(json.load(sys.stdin)['engine'])"
 echo "✅ 已平滑升级完成！打开 http://127.0.0.1:8880/advisor 即可体验满血 LeoBiz 8B。"

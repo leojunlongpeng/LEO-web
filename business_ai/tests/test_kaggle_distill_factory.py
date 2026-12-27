@@ -256,3 +256,37 @@ def test_v50_high_iq_filter_and_schema_adapters():
     assert len(kept) == 2
     assert flt.verify_dual_mode_contract(kept) is True
 
+
+
+def test_v50_cloud_pipeline_sftconfig_compat_and_phase_c_resume():
+    """TRL 1.20 renamed SFTConfig.max_seq_length -> max_length.
+
+    Guard all SFTConfig calls in the v5.0 Colab pipeline and ensure Phase C can
+    be resumed without re-running Phase A/B.
+    """
+    import ast
+
+    path = ROOT / "business_ai" / "kaggle_distill_factory" / "08_colab_v50_cloud_pipeline.py"
+    src = path.read_text(encoding="utf-8")
+    tree = ast.parse(src)
+
+    sft_calls = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and (
+            (isinstance(node.func, ast.Name) and node.func.id == "SFTConfig")
+            or (isinstance(node.func, ast.Attribute) and node.func.attr == "SFTConfig")
+        ):
+            sft_calls.append(node)
+            kw_names = {k.arg for k in node.keywords if k.arg}
+            assert "max_seq_length" not in kw_names, "TRL 1.20 rejects SFTConfig(max_seq_length=...)"
+            assert "**_sft_length_kwargs" in ast.unparse(node) or "max_length" in kw_names
+
+    assert len(sft_calls) >= 3
+    assert "def _sft_length_kwargs" in src
+    assert "def _sft_warmup_kwargs" in src
+    assert "warmup_ratio=0.05" not in src
+    assert "def _make_sft_trainer" in src
+    assert "def _train_with_resume" in src
+    assert "max_prompt_length" not in src
+    assert '"--phase"' in src and '"c"' in src
+    assert "def _require_phase_c_inputs" in src

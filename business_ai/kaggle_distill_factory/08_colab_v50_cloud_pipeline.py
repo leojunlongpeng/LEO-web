@@ -12,6 +12,7 @@ Phases:
 """
 from __future__ import annotations
 
+import argparse
 import gc
 import importlib.util
 import json
@@ -417,6 +418,105 @@ def phase_b_harvest_filter_mix(cfg: Dict[str, Any], meta: Dict[str, Any]) -> Dic
     return summary
 
 
+def _sft_length_kwargs(limit: int) -> Dict[str, int]:
+    """Return the sequence-length keyword accepted by the installed TRL.
+
+    TRL 1.20 renamed ``SFTConfig.max_seq_length`` to ``max_length``.  Older
+    Colab runtimes may still expose the old name, so inspect the live
+    signature instead of hard-coding either one.
+    """
+    try:
+        import inspect
+        from trl import SFTConfig
+
+        params = inspect.signature(SFTConfig.__init__).parameters
+        if "max_length" in params:
+            return {"max_length": int(limit)}
+        if "max_seq_length" in params:
+            return {"max_seq_length": int(limit)}
+    except Exception:
+        pass
+    return {"max_length": int(limit)}
+
+
+def _make_sft_trainer(**kwargs: Any):
+    """Build SFTTrainer with the live TRL tokenizer/processing_class API.
+
+    TRL 1.20 removed the ``tokenizer=`` constructor argument in favour of
+    ``processing_class=``.  Keep the pipeline runnable on both old and new
+    Colab runtimes.
+    """
+    import inspect
+    from trl import SFTTrainer
+
+    params = inspect.signature(SFTTrainer.__init__).parameters
+    if "tokenizer" not in params and "processing_class" in params and "tokenizer" in kwargs:
+        kwargs["processing_class"] = kwargs.pop("tokenizer")
+    return SFTTrainer(**kwargs)
+
+
+def _latest_checkpoint(directory: Path) -> str | None:
+    """Return the newest Trainer ``checkpoint-<step>`` for mid-Phase-C resume."""
+    candidates = []
+    for path in directory.glob("checkpoint-*"):
+        try:
+            step = int(path.name.rsplit("-", 1)[1])
+        except (IndexError, ValueError):
+            continue
+        candidates.append((step, path))
+    if not candidates:
+        return None
+    return str(max(candidates, key=lambda item: item[0])[1])
+
+
+def _train_with_resume(trainer: Any, checkpoint_dir: Path):
+    ckpt = _latest_checkpoint(checkpoint_dir)
+    if ckpt:
+        print(f"[Resume] {checkpoint_dir.name}: resuming from {ckpt}", flush=True)
+    return trainer.train(resume_from_checkpoint=ckpt)
+
+
+def _sft_warmup_kwargs(ratio: float) -> Dict[str, float]:
+    """Return the warmup keyword accepted by the installed transformers/TRL.
+
+    transformers 5.x removed ``TrainingArguments.warmup_ratio``; the new
+    ``warmup_steps`` accepts a float < 1 as the same ratio.  Older runtimes
+    only know ``warmup_ratio``.
+    """
+    try:
+        import inspect
+        from trl import SFTConfig
+
+        params = inspect.signature(SFTConfig.__init__).parameters
+        if "warmup_ratio" in params:
+            return {"warmup_ratio": float(ratio)}
+        if "warmup_steps" in params:
+            return {"warmup_steps": float(ratio)}
+    except Exception:
+        pass
+    return {"warmup_steps": float(ratio)}
+
+
+def _require_phase_c_inputs() -> None:
+    required = [
+        DATA_OUT_DIR / "train_main.jsonl",
+        DATA_OUT_DIR / "val.jsonl",
+        DATA_OUT_DIR / "train_knownpatch.jsonl",
+        DATA_OUT_DIR / "simpo_pairs.jsonl",
+    ]
+    missing = [str(p) for p in required if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Phase C needs Phase A/B outputs. Missing:\n  - " + "\n  - ".join(missing)
+        )
+
+
+def _maybe_skip_install(enabled: bool) -> None:
+    if not enabled:
+        return
+    print("[Pipeline] --skip-install set: reusing already-installed packages.", flush=True)
+
+
 def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
     import torch
     from datasets import concatenate_datasets, load_dataset
@@ -455,14 +555,14 @@ def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
     ds_kp = load_dataset("json", data_files=str(DATA_OUT_DIR / "train_knownpatch.jsonl"), split="train").map(_fmt, batched=True)
 
     # Mandatory 5-step smoke test + label mask verification
-    smoke_trainer = SFTTrainer(
+    smoke_trainer = _make_sft_trainer(
         model=model,
         tokenizer=tokenizer,
         train_dataset=ds_main.select(range(min(16, len(ds_main)))),
         args=SFTConfig(
             output_dir="/tmp/leobiz_v50_smoke",
             dataset_text_field="text",
-            max_seq_length=int(cfg["max_seq_length"]),
+            **_sft_length_kwargs(int(cfg["max_seq_length"])),
             per_device_train_batch_size=1,
             gradient_accumulation_steps=2,
             max_steps=5,
@@ -491,32 +591,34 @@ def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
     sft_args = SFTConfig(
         output_dir=str(CKPT_DIR / "stage1a"),
         dataset_text_field="text",
-        max_seq_length=int(cfg["max_seq_length"]),
+        **_sft_length_kwargs(int(cfg["max_seq_length"])),
         packing=True,
         per_device_train_batch_size=int(cfg["bs"]),
         gradient_accumulation_steps=int(cfg["grad_accum"]),
         max_steps=int(cfg["max_steps_cap"]),
         learning_rate=float(cfg["lr_1a"]),
         lr_scheduler_type="cosine",
-        warmup_ratio=0.05,
+        **_sft_warmup_kwargs(0.05),
         optim="adamw_8bit",
         bf16=True,
         logging_steps=10,
         eval_strategy="steps",
         eval_steps=100,
         save_strategy="steps",
-        save_steps=150,
+        # transformers requires save_steps to be a round multiple of eval_steps
+        # whenever load_best_model_at_end=True (150 % 100 would raise).
+        save_steps=200,
         save_total_limit=2,
         load_best_model_at_end=True,
         report_to="none",
         seed=2026,
     )
-    t1a = SFTTrainer(
+    t1a = _make_sft_trainer(
         model=model, tokenizer=tokenizer, train_dataset=ds_main, eval_dataset=ds_val,
         args=sft_args, callbacks=[EarlyStoppingCallback(early_stopping_patience=3)],
     )
     t1a = train_on_responses_only(t1a, instruction_part="<|im_start|>user\n", response_part="<|im_start|>assistant\n")
-    r1a = t1a.train()
+    r1a = _train_with_resume(t1a, CKPT_DIR / "stage1a")
     model.save_pretrained(str(ADAPTER_DIR / "stage1a_best"))
     tokenizer.save_pretrained(str(ADAPTER_DIR / "stage1a_best"))
     print(f"[Stage 1A DONE] loss={r1a.training_loss:.4f} steps={t1a.state.global_step}", flush=True)
@@ -525,12 +627,12 @@ def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
     replay = ds_main.shuffle(seed=2026).select(range(min(len(ds_main), len(ds_kp))))
     ds_1b = concatenate_datasets([ds_kp, replay]).shuffle(seed=2026)
     anneal_steps = max(15, int(t1a.state.global_step * 0.10))
-    t1b = SFTTrainer(
+    t1b = _make_sft_trainer(
         model=model, tokenizer=tokenizer, train_dataset=ds_1b,
         args=SFTConfig(
             output_dir=str(CKPT_DIR / "stage1b_knownpatch"),
             dataset_text_field="text",
-            max_seq_length=int(cfg["max_seq_length"]),
+            **_sft_length_kwargs(int(cfg["max_seq_length"])),
             per_device_train_batch_size=int(cfg["bs"]),
             gradient_accumulation_steps=int(cfg["grad_accum"]),
             max_steps=anneal_steps,
@@ -544,7 +646,7 @@ def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
         ),
     )
     t1b = train_on_responses_only(t1b, instruction_part="<|im_start|>user\n", response_part="<|im_start|>assistant\n")
-    t1b.train()
+    _train_with_resume(t1b, CKPT_DIR / "stage1b_knownpatch")
     model.save_pretrained(str(ADAPTER_DIR / "stage1b_knownpatch"))
     print(f"[Stage 1B DONE] anneal_steps={anneal_steps}", flush=True)
 
@@ -563,7 +665,6 @@ def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
             gradient_accumulation_steps=8,
             num_train_epochs=1,
             max_length=min(2048, int(cfg["max_seq_length"])),
-            max_prompt_length=1024,
             optim="adamw_8bit",
             bf16=True,
             logging_steps=10,
@@ -574,22 +675,47 @@ def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
         train_dataset=ds_simpo,
         processing_class=tokenizer,
     )
-    r2 = t2.train()
+    r2 = _train_with_resume(t2, CKPT_DIR / "stage2_simpo")
     model.save_pretrained(str(ADAPTER_DIR / "stage2_simpo"))
     tokenizer.save_pretrained(str(ADAPTER_DIR / "stage2_simpo"))
     print(f"[Stage 2 SimPO DONE] loss={r2.training_loss:.4f}", flush=True)
 
     # Eval on locked 20-question suite
     FastLanguageModel.for_inference(model)
-    suite = [json.loads(l) for l in (V50_WORK / "eval_suite_v50_locked.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    suite_candidates = [
+        V50_WORK / "eval_suite_v50_locked.jsonl",
+        Path(__file__).resolve().parent / "eval_suite_v50_locked.jsonl",
+        DATA_OUT_DIR / "eval_suite_v50_locked.jsonl",
+    ]
+    suite_path = next((p for p in suite_candidates if p.is_file()), None)
+    if suite_path is None:
+        raise FileNotFoundError(f"eval_suite_v50_locked.jsonl not found in {[str(p) for p in suite_candidates]}")
+    suite = [json.loads(l) for l in suite_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     lines = ["# LeoBiz v5.0 满血 8B 验收报告 (eval_report_v50.md)", "", f"- GPU: `{cfg['gpu_name']}`", f"- Stage 1A loss: `{r1a.training_loss:.4f}` | SimPO loss: `{r2.training_loss:.4f}`", ""]
-    for q in suite[:8]:
+    for q in suite[:20]:
         is_t = q["mode"] != "casual"
-        inp = tokenizer.apply_chat_template(
+        enc = tokenizer.apply_chat_template(
             [{"role": "user", "content": q["question"] + ("\n/think" if is_t else "\n/no_think")}],
             tokenize=True, add_generation_prompt=True, return_tensors="pt",
-        ).to(model.device)
-        out = model.generate(inp, max_new_tokens=320 if is_t else 140, do_sample=True, temperature=0.6 if is_t else 0.7, top_p=0.95 if is_t else 0.8, top_k=20)
+        )
+        # transformers 5.x returns BatchEncoding for tokenize=True; older
+        # versions returned a bare Tensor. Normalize both.
+        if hasattr(enc, "keys"):
+            inp = enc["input_ids"].to(model.device)
+            attn = enc.get("attention_mask")
+            attn = attn.to(model.device) if attn is not None else None
+        else:
+            inp = enc.to(model.device)
+            attn = None
+        out = model.generate(
+            input_ids=inp,
+            attention_mask=attn,
+            max_new_tokens=320 if is_t else 140,
+            do_sample=True,
+            temperature=0.6 if is_t else 0.7,
+            top_p=0.95 if is_t else 0.8,
+            top_k=20,
+        )
         txt = tokenizer.decode(out[0][inp.shape[1] :], skip_special_tokens=True).strip()
         lines.append(f"### {q['id']} (`{q['dim']}`)\n{txt[:360]}\n")
     (EXPORT_DIR / "eval_report_v50.md").write_text("\n".join(lines), encoding="utf-8")
@@ -620,28 +746,59 @@ def phase_c_smoke_and_train(cfg: Dict[str, Any]) -> None:
     print(f"[EXPORT DONE] {EXPORT_DIR / fname}", flush=True)
 
 
-def main() -> None:
-    if len(sys.argv) > 1 and sys.argv[1] == "--worker-phase-a":
+def _parse_args(argv: List[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="LeoBiz v5.0 cloud pipeline")
+    parser.add_argument(
+        "--phase",
+        choices=["all", "a", "b", "c"],
+        default="all",
+        help="Run all phases (default), or only one phase. Use 'c' to resume after Phase A/B.",
+    )
+    parser.add_argument(
+        "--skip-install",
+        action="store_true",
+        help="Do not pip-install dependencies (useful when the Colab runtime is already prepared).",
+    )
+    parser.add_argument("--worker-phase-a", action="store_true", help=argparse.SUPPRESS)
+    return parser.parse_args(argv)
+
+
+def main(argv: List[str] | None = None) -> None:
+    args = _parse_args(sys.argv[1:] if argv is None else argv)
+
+    if args.worker_phase_a:
         meta = _unzip_essence()
         cfg = detect_gpu_profile()
         _phase_a_vllm_synth_worker(cfg, meta)
         return
 
-    meta = _unzip_essence()
     cfg = detect_gpu_profile()
-    print(f"=== LeoBiz v5.0 CLOUD PIPELINE START | GPU={cfg['gpu_name']} ({cfg['vram_gb']} GB) profile={cfg['profile']} ===", flush=True)
+    print(f"=== LeoBiz v5.0 CLOUD PIPELINE START | phase={args.phase} | GPU={cfg['gpu_name']} ({cfg['vram_gb']} GB) profile={cfg['profile']} ===", flush=True)
 
-    # Install vLLM first for Phase A isolated subprocess
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "vllm", "datasets>=3.4.1,<5.0.0", "transformers", "huggingface_hub"], check=False)
-    subprocess.run([sys.executable, "-u", __file__, "--worker-phase-a"], check=True)
-    gc.collect()
+    meta: Dict[str, Any] | None = None
+    if args.phase in ("all", "a", "b"):
+        meta = _unzip_essence()
 
-    # Phase B: Streaming harvest + 6-gate filter + dynamic boost
-    phase_b_harvest_filter_mix(cfg, meta)
+    if args.phase in ("all", "a"):
+        # Install vLLM first for Phase A isolated subprocess.
+        _maybe_skip_install(args.skip_install)
+        if not args.skip_install:
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "vllm", "datasets>=3.4.1,<5.0.0", "transformers", "huggingface_hub"], check=False)
+        subprocess.run([sys.executable, "-u", __file__, "--worker-phase-a"], check=True)
+        gc.collect()
 
-    # Install aligned unsloth + unsloth-zoo for Phase C
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", "unsloth", "unsloth-zoo", "datasets>=3.4.1,<5.0.0", "trl>=0.15.0", "peft", "bitsandbytes", "accelerate"], check=True)
-    phase_c_smoke_and_train(cfg)
+    if args.phase in ("all", "b"):
+        assert meta is not None
+        # Phase B: Streaming harvest + 6-gate filter + dynamic boost.
+        phase_b_harvest_filter_mix(cfg, meta)
+
+    if args.phase in ("all", "c"):
+        _require_phase_c_inputs()
+        # Install aligned unsloth + unsloth-zoo for Phase C.
+        _maybe_skip_install(args.skip_install)
+        if not args.skip_install:
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", "unsloth", "unsloth-zoo", "datasets>=3.4.1,<5.0.0", "trl>=0.15.0", "peft", "bitsandbytes", "accelerate"], check=True)
+        phase_c_smoke_and_train(cfg)
 
 
 if __name__ == "__main__":

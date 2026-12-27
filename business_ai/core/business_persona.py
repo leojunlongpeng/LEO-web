@@ -117,6 +117,7 @@ def build_system_prompt(
     skill_cards: List[Dict[str, Any]],
     leoquant_context: str = "",
     settings: AdvisorSettings | None = None,
+    gear_context: str = "",
 ) -> str:
     """Construct natural friend prompt for casual chat, or anti-sycophancy pro prompt for business."""
     if scenario == "casual":
@@ -160,6 +161,9 @@ def build_system_prompt(
                 f"- [{sk['behavior_id']}] {sk['title']} | 触发：{sk['trigger'][:120]} | 动作：{sk['steps'][:220]}"
             )
         parts.append("\n【已匹配元认知行为卡】：\n" + "\n".join(sk_lines))
+
+    if gear_context:
+        parts.append("\n" + gear_context[:2000])
 
     if retrieved_chunks:
         ck_lines = []

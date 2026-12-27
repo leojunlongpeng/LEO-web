@@ -15,6 +15,7 @@ from business_ai.core.business_persona import (
 )
 from business_ai.core.citation_guard import strip_thinking, verify_citations
 from business_ai.core.config import AdvisorSettings, get_settings
+from business_ai.core.gear_rag import build_gear_context
 from business_ai.core.leoquant_readonly import (
     format_leoquant_context,
     get_leoquant_readonly_snapshot,
@@ -308,6 +309,7 @@ def stream_chat_sse(
     skill_cards = retrieve_skills(query, scenario=scenario, top_k=3, settings=cfg) if needs_rag else []
     lq_snap = get_leoquant_readonly_snapshot(cfg) if scenario == "quant_review" else {"available": False}
     lq_ctx = format_leoquant_context(lq_snap) if lq_snap.get("available") else ""
+    gear_ctx = build_gear_context(query, scenario, chunks, skill_cards) if needs_rag else {"cards": [], "shots": [], "prompt_block": ""}
 
     system_prompt = build_system_prompt(
         scenario=scenario,
@@ -318,6 +320,7 @@ def stream_chat_sse(
         skill_cards=skill_cards,
         leoquant_context=lq_ctx,
         settings=cfg,
+        gear_context=gear_ctx.get("prompt_block", ""),
     )
 
     messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
@@ -337,6 +340,8 @@ def stream_chat_sse(
             "red_team_mode": red_team_mode,
             "high_privacy_lock": high_privacy_lock,
             "rag_mode": rag_res["mode"],
+            "book_rag_mode": rag_res.get("book_rag_mode", "disabled"),
+            "gear_cards": [c.get("id") for c in gear_ctx.get("cards", [])],
         },
     )
 

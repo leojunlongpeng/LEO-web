@@ -9,6 +9,7 @@ Runs inside ~/.leobiz_mlx_venv so the Render 512MB container & workspace .venv s
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import sys
@@ -17,6 +18,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List
+
+EPHEMERAL_MANIFEST = Path("/tmp/leobiz_v50_manifest.json")
+EPHEMERAL_LOG = Path("/tmp/leobiz_v50_drop_hits.log")
 
 ROOT = Path(__file__).resolve().parents[2]
 FUSED_DIR = ROOT / "business_ai" / "models" / "leobiz-mlx-4bit"
@@ -108,7 +112,61 @@ class OllamaCompatHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _resolve_ephemeral(self):
+        if not self.path.startswith("/_ephemeral/") or not EPHEMERAL_MANIFEST.is_file():
+            return None, None
+        parts = [p for p in self.path.split("?", 1)[0].split("/") if p]
+        if len(parts) != 3 or parts[0] != "_ephemeral":
+            return None, None
+        tok, fname = parts[1], parts[2]
+        try:
+            mf = json.loads(EPHEMERAL_MANIFEST.read_text(encoding="utf-8"))
+            if time.time() > float(mf.get("expires_at") or 0):
+                return None, None
+            expected = str(mf.get("token") or "")
+            if not expected or not hmac.compare_digest(tok, expected):
+                return None, None
+            fp_str = (mf.get("files") or {}).get(fname)
+            if not fp_str:
+                return None, None
+            fp = Path(fp_str)
+            if not fp.is_file():
+                return None, None
+            return fname, fp
+        except Exception:
+            return None, None
+
+    def do_HEAD(self) -> None:
+        fname, fp = self._resolve_ephemeral()
+        if not fp:
+            self.send_response(404)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Length", str(fp.stat().st_size))
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
     def do_GET(self) -> None:
+        if self.path.startswith("/_ephemeral/"):
+            fname, fp = self._resolve_ephemeral()
+            if not fp:
+                self._send_json(404, {"error": "not found"})
+                return
+            data = fp.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            try:
+                with EPHEMERAL_LOG.open("a", encoding="utf-8") as f:
+                    f.write(f"{time.strftime('%H:%M:%S')} DOWNLOADED {fname} ({len(data)} bytes)\n")
+            except Exception:
+                pass
+            return
         if self.path.startswith("/api/tags"):
             self._send_json(
                 200,

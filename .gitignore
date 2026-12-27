@@ -56,3 +56,12 @@ business_ai/data/distill_out/
 business_ai/data/lite_chunks.json
 business_ai/data/knowledge_graph_local.json
 business_ai/kaggle_distill_factory/data/
+
+# LeoBiz v6.5 layered RAG / private local artifacts
+business_ai/data/cold_books_pack.json
+business_ai/data/hot_book_index/
+business_ai/data/gear_*.json
+business_ai/data/v65_*.jsonl
+business_ai/kaggle_distill_factory/data/
+
+business_ai/runtime/ollama/

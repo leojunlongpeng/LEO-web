@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Tuple
 import httpx
 
 from business_ai.core.config import AdvisorSettings, get_settings
+from business_ai.core.gear_rag import build_layered_rag_from_env
 
 try:
     from rank_bm25 import BM25Okapi  # type: ignore
@@ -77,7 +78,12 @@ class DualModeRAGEngine:
         self.manifest_kg_edges = 0
         self.study_book_titles: List[str] = []
         self._bm25 = None
+        self.book_rag = None
         self._load_all()
+        try:
+            self.book_rag = build_layered_rag_from_env(self.cfg)
+        except Exception:
+            self.book_rag = None
 
     def _load_all(self) -> None:
         # 1. Read-only Study Room catalog metadata (30 classic books)
@@ -166,6 +172,12 @@ class DualModeRAGEngine:
                 else ("local_hybrid_bm25_ppr" if not self.cfg.is_render_lite else "render_lite_bm25_ppr")
             ),
             "zero_torch_verified": True,
+            "book_rag_mode": (
+                "hot_full"
+                if self.book_rag is not None and hasattr(self.book_rag, "chunks")
+                else ("cold_pack" if self.book_rag is not None else "disabled")
+            ),
+            "book_rag_books": len(getattr(self.book_rag, "books", []) or getattr(self.book_rag, "chunks", []) or []),
         }
 
     def _remote_embed_query(self, query: str) -> List[float] | None:
@@ -335,10 +347,18 @@ class DualModeRAGEngine:
                         ch["retriever"] = "bm25"
                         bm25_hits.append(ch)
 
+        # Optional layered 864-book corpus: hot full BM25 on M5 or cold compact cards on render_lite.
+        book_hits: List[Dict[str, Any]] = []
+        if self.book_rag is not None:
+            try:
+                book_hits = self.book_rag.search(query, top_k=top_k)
+            except Exception:
+                book_hits = []
+
         # Fuse deduplicated results preserving provenance
         fused: List[Dict[str, Any]] = []
         seen_ids = set()
-        for source_list in (qdrant_hits, ppr_chunks, bm25_hits):
+        for source_list in (qdrant_hits, book_hits, ppr_chunks, bm25_hits):
             for ch in source_list:
                 cid = ch.get("chunk_id")
                 if cid and cid not in seen_ids:
@@ -350,4 +370,5 @@ class DualModeRAGEngine:
             "chunks": fused[:top_k],
             "ppr_paths": ppr_paths[:top_k],
             "mode": self.get_stats()["vector_backend"],
+            "book_rag_mode": self.get_stats()["book_rag_mode"],
         }
