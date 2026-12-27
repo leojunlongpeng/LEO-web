@@ -177,7 +177,12 @@ class DualModeRAGEngine:
                 if self.book_rag is not None and hasattr(self.book_rag, "chunks")
                 else ("cold_pack" if self.book_rag is not None else "disabled")
             ),
-            "book_rag_books": len(getattr(self.book_rag, "books", []) or getattr(self.book_rag, "chunks", []) or []),
+            "book_rag_books": (
+                len(getattr(self.book_rag, "books", []) or [])
+                if getattr(self.book_rag, "books", None)
+                else len({c.get("book_title") for c in getattr(self.book_rag, "chunks", []) or [] if c.get("book_title")})
+            ),
+            "book_rag_chunks": len(getattr(self.book_rag, "chunks", []) or []),
         }
 
     def _remote_embed_query(self, query: str) -> List[float] | None:

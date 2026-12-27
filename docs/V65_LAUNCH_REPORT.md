@@ -1,7 +1,7 @@
 # LeoBiz v6.5 上线报告（2026-12-27）
 
 ## 数据与训练
-- 百度群书最终入库：667 本；原始切片 76,593；M5 hot RAG 载入 72,889 chunks；Render cold pack 667 本 / 1,995,701 bytes。
+- 百度群书最终入库：667 本；原始切片 76,593；M5 hot RAG 载入 630 本有效书 / 72,889 chunks（质量 C 过滤后）；Render cold pack 667 本 / 1,995,701 bytes。
 - v6.5 数据池：36,869 行（训练 36,255 + 验证 614）：
   - train_main_v65 19,855；val_v65 614；knownpatch 4,800；simpo_pairs 7,000；sdft_privileged 3,500；rl_pool 1,100。
 - 本轮 L4 预算内续训（v5 LoRA warm-start r=16；max_seq=2048；ga=8）：

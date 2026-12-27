@@ -121,7 +121,7 @@
     if (!data.ok) return;
     currentEngineMeta = data.engine || null;
     $("advEngineStatus").textContent = data.engine.label;
-    $("kpiBooks").textContent = data.knowledge.books_count;
+    $("kpiBooks").textContent = (data.knowledge.book_rag_books || data.knowledge.books_count);
     $("kpiSkills").textContent = data.knowledge.skills_count;
     $("kpiKgNodes").textContent = data.knowledge.kg_nodes;
     $("kpiKgEdges").textContent = data.knowledge.kg_edges;
@@ -195,7 +195,7 @@
     const el = document.createElement("div");
     el.className = "adv-msg adv-msg-ai";
     el.innerHTML = `
-      <div class="adv-msg-head"><span class="adv-engine-tag">${escapeHtml(labelText || "LeoBiz v3.5")}</span></div>
+      <div class="adv-msg-head"><span class="adv-engine-tag">${escapeHtml(labelText || "LeoBiz v6.5")}</span></div>
       <details class="adv-think" hidden>
         <summary>深度思考与第三人称红队审计（&lt;think&gt;）</summary>
         <div class="adv-think-body"></div>

@@ -216,13 +216,14 @@ def get_dashboard_status(settings: AdvisorSettings | None = None) -> Dict[str, A
                 "public_bench": ev.get("public_bench", "--"),
                 "hallucination_score": ev.get("hallucination_score", "--"),
                 "tof_resistance": ev.get("tof_resistance", "--"),
+                "note": ev.get("note", ""),
             }
         except Exception:
             pass
 
     return {
         "ok": True,
-        "version": "LeoBiz v3.5",
+        "version": "LeoBiz v6.5",
         "engine": engine,
         "knowledge": {
             "books_count": rag_stats["study_books_count"],
@@ -235,6 +236,7 @@ def get_dashboard_status(settings: AdvisorSettings | None = None) -> Dict[str, A
             "zero_torch_verified": rag_stats["zero_torch_verified"],
             "book_rag_mode": rag_stats.get("book_rag_mode", "disabled"),
             "book_rag_books": rag_stats.get("book_rag_books", 0),
+            "book_rag_chunks": rag_stats.get("book_rag_chunks", 0),
         },
         "leoquant": {
             "available": lq["available"],
