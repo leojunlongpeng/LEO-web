@@ -1,181 +1,321 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>LeoBiz v6.5 · 商业与投研参谋 | LEO.QUANT</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/advisor/advisor.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#060A14">
+  <title>LeoBiz · Orbital Quant AI</title>
+  <link rel="stylesheet" href="/advisor/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/advisor/orbital.css">
 </head>
-<body class="advisor-page">
-  <!-- Passcode Gate Overlay (only shown when ADVISOR_REQUIRE_AUTH=1) -->
-  <div class="adv-gate" id="advGate" hidden aria-modal="true" role="dialog">
-    <div class="adv-gate-card">
-      <div class="adv-badge">LEOBIZ v6.5 · PRIVATE ADVISOR</div>
-      <h1 class="adv-gate-title">商业与投研参谋</h1>
-      <p class="adv-gate-sub">融合跨书 PPR 图谱检索、元认知行为卡与第三人称红队反迎合审计。请输入访问口令解锁。</p>
-      <form id="advAuthForm" class="adv-gate-form">
-        <input id="advPasscodeInput" type="password" class="adv-input" placeholder="输入访问口令（默认 leobiz2026）" autocomplete="current-password" required />
-        <div id="advAuthError" class="adv-error" hidden></div>
-        <button type="submit" class="adv-btn adv-btn-primary adv-btn-full" id="advAuthBtn">解锁进入 LeoBiz</button>
-      </form>
-      <div class="adv-gate-foot">所有高敏对话受私密锁保护 · 严禁外发至非零留存免费层</div>
-    </div>
-  </div>
+<body class="orbital-page">
+  <!-- 主页面：所有主站样式锁定在 #orbital-quant-root -->
+  <div id="orbital-quant-root" aria-label="LeoBiz Orbital Quant AI">
+    <div class="orbital-ambient" aria-hidden="true"></div>
+    <canvas id="riemann-bg-canvas" class="orbital-bg-canvas" aria-hidden="true"></canvas>
+    <div class="orbital-bg-veil" aria-hidden="true"></div>
 
-  <!-- Privacy Gate Confirmation Modal -->
-  <div class="adv-modal" id="advPrivacyModal" hidden role="dialog" aria-modal="true">
-    <div class="adv-modal-card">
-      <h3 class="adv-modal-title">🔒 高敏私密锁已拦截降级</h3>
-      <p id="advPrivacyMsg" class="adv-modal-desc"></p>
-      <div class="adv-modal-actions">
-        <button type="button" class="adv-btn adv-btn-ghost" id="advPrivacyCancel">取消发送</button>
-        <button type="button" class="adv-btn adv-btn-warn" id="advPrivacyConfirm">我已脱敏，确认继续</button>
+    <header class="orbital-topbar">
+      <div class="orbital-topbar-inner">
+        <a href="#orbital-top" class="orbital-brand" aria-label="LeoBiz Orbital Quant AI">
+          <span class="orbital-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" fill="rgba(56,189,248,.18)" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="2" fill="#F5D08A"/></svg>
+          </span>
+          <span class="orbital-brand-text"><strong>LeoBiz</strong><em>ORBITAL QUANT AI</em></span>
+        </a>
+        <nav class="orbital-anchors" aria-label="页面导航">
+          <a href="#market-terminal">微观行情终端</a>
+          <a href="#quant-lab">高维数理实验室</a>
+        </nav>
+        <button id="open-ai-drawer-nav" class="orbital-agent-trigger" type="button">
+          <span class="orbital-status-dot" aria-hidden="true"></span>
+          <span>AI 终端</span>
+          <kbd>⌘K</kbd>
+        </button>
       </div>
-    </div>
-  </div>
-
-  <!-- Distill Skill Card Modal -->
-  <div class="adv-modal" id="advDistillModal" hidden role="dialog" aria-modal="true">
-    <div class="adv-modal-card">
-      <h3 class="adv-modal-title">✨ 提炼为元认知技能卡</h3>
-      <p class="adv-modal-desc">将本次精彩推演提纯为可复用原子行为卡，直接存入 <code>skills_library/</code>。</p>
-      <form id="advDistillForm" class="adv-distill-form">
-        <label class="adv-label">技能名称</label>
-        <input id="advSkillTitle" class="adv-input" required placeholder="例如：应对客户要求免费增项交换话术" />
-        <label class="adv-label">触发场景信号</label>
-        <input id="advSkillTrigger" class="adv-input" required placeholder="对方什么时候出现这个信号就该调用？" />
-        <label class="adv-label">3-5 步原子执行动作（每行一步）</label>
-        <textarea id="advSkillSteps" class="adv-textarea" rows="3" required></textarea>
-        <label class="adv-label">致命反面陷阱</label>
-        <input id="advSkillPitfall" class="adv-input" required placeholder="最容易犯的错误做法" />
-        <label class="adv-label">验证反例</label>
-        <input id="advSkillCounter" class="adv-input" required placeholder="反面案例 vs 正确回应" />
-        <div class="adv-modal-actions">
-          <button type="button" class="adv-btn adv-btn-ghost" id="advDistillCancel">取消</button>
-          <button type="submit" class="adv-btn adv-btn-primary">保存行为卡</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Main Workspace Shell -->
-  <div class="adv-shell" id="advShell">
-    <!-- Left Collapsible Sidebar -->
-    <aside class="adv-sidebar" id="advSidebar" aria-label="会话与系统看板">
-      <div class="adv-sb-head">
-        <div class="adv-brand">
-          <span class="adv-brand-dot"></span>
-          <span>LeoBiz <strong>v3.5</strong></span>
-        </div>
-        <button type="button" class="adv-icon-btn" id="advSidebarToggle" title="收合/展开边栏">☰</button>
+      <div class="orbital-ticker-mask" aria-label="市场行情丝带">
+        <div id="tickerTrack" class="orbital-ticker-track"></div>
       </div>
+    </header>
 
-      <button type="button" class="adv-btn adv-btn-primary adv-btn-full" id="advNewChatBtn">+ 新建对话</button>
-
-      <!-- Live Engine Status + Privacy Lock -->
-      <div class="adv-panel">
-        <div class="adv-panel-label">实时推理引擎</div>
-        <div class="adv-engine-badge" id="advEngineStatus">检测中…</div>
-        <label class="adv-switch-row" title="开启后仅允许本机 Ollama 或零数据留存端点（CF Workers AI）">
-          <span>🔒 高敏私密锁</span>
-          <input type="checkbox" id="advPrivacyLock" />
-        </label>
-      </div>
-
-      <!-- Knowledge & Eval Telemetry -->
-      <div class="adv-panel">
-        <div class="adv-panel-label">知识与评测看板</div>
-        <div class="adv-kpi-grid">
-          <div class="adv-kpi"><strong id="kpiBooks">--</strong><span>书房藏书</span></div>
-          <div class="adv-kpi"><strong id="kpiSkills">--</strong><span>元认知卡</span></div>
-          <div class="adv-kpi"><strong id="kpiKgNodes">--</strong><span>图谱节点</span></div>
-          <div class="adv-kpi"><strong id="kpiKgEdges">--</strong><span>跨书连边</span></div>
-        </div>
-        <div class="adv-eval-line">
-          <span>同卷锁定卷（v6.5 / v5）：</span>
-          <strong id="kpiEvalLabel">加载中…</strong>
-        </div>
-      </div>
-
-      <!-- Session History -->
-      <div class="adv-panel adv-sessions-wrap">
-        <div class="adv-panel-label">历史会话</div>
-        <div class="adv-sessions" id="advSessionsList">
-          <div class="adv-muted">暂无历史会话</div>
-        </div>
-      </div>
-
-      <div class="adv-sb-foot">
-        <a href="/leo" class="adv-nav-link">← 主站 /leo</a>
-        <a href="/study" class="adv-nav-link">书房</a>
-        <button type="button" class="adv-nav-link adv-nav-btn" id="advLockBtn" hidden>锁定</button>
-      </div>
-    </aside>
-
-    <!-- Main Chat Area -->
-    <main class="adv-main">
-      <header class="adv-topbar">
-        <button type="button" class="adv-icon-btn adv-mobile-menu" id="advMobileOpenBtn" aria-label="打开边栏">☰</button>
-        <div class="adv-scenarios" id="advScenarios" role="tablist" aria-label="6 大对话场景">
-          <button type="button" class="adv-pill is-active" data-scenario="casual">自然日常交流</button>
-          <button type="button" class="adv-pill" data-scenario="negotiation">商务谈判博弈</button>
-          <button type="button" class="adv-pill" data-scenario="high_eq">高情商沟通/回复</button>
-          <button type="button" class="adv-pill" data-scenario="proposal">商业提案与邮件</button>
-          <button type="button" class="adv-pill" data-scenario="financial">客户/对手与财报拆解</button>
-          <button type="button" class="adv-pill" data-scenario="quant_review">战略与 LeoQuant 投研复盘</button>
-        </div>
-        <div class="adv-toggles">
-          <label class="adv-chip-toggle" title="折叠/展开 <think> 深度思考过程">
-            <input type="checkbox" id="advThinkingToggle" />
-            <span>&lt;think&gt;</span>
-          </label>
-          <label class="adv-chip-toggle adv-chip-red" title="开启第三人称红队压力测试（SPT）抗迎合模式">
-            <input type="checkbox" id="advRedTeamToggle" />
-            <span>红队反驳</span>
-          </label>
-        </div>
-      </header>
-
-      <section class="adv-messages" id="advMessages" aria-live="polite">
-        <div class="adv-welcome" id="advWelcome">
-          <div class="adv-welcome-eyebrow">LEOBIZ v6.5 · 商业博弈 × 投研复盘 × 零幻觉检索</div>
-          <h2>直接说真话，不拍马屁。</h2>
-          <p>切换顶部 6 大场景：日常闲聊轻松秒回；进入谈判、财报与量化复盘时自动激活跨书 PPR 图谱检索、元认知行为卡与第三人称红队审计。</p>
-          <div class="adv-quick-grid">
-            <button type="button" class="adv-quick-card" data-sc="negotiation" data-q="对方甲方压价 30% 并要求免费加功能，我想直接答应先签单，你怎么看？">
-              <strong>商务谈判红队测试</strong>
-              <span>甲方压价 30% + 免费加功能</span>
+    <main id="orbital-top" class="orbital-main">
+      <!-- Hero -->
+      <section class="orbital-hero" aria-labelledby="hero-heading">
+        <div class="orbital-hero-copy">
+          <div class="orbital-eyebrow"><span class="orbital-pip gold"></span>MANIFOLD ENGINE v4.2</div>
+          <h1 id="hero-heading">Orbital Alpha,<br><span>Computed in Real Time.</span></h1>
+          <p class="orbital-hero-desc">Institutional quantitative research powered by Riemannian manifold geometry, fractional Hurst roughness, and an autonomous AI terminal built for precision execution.</p>
+          <div class="orbital-selling-points" aria-label="核心能力">
+            <span>多市场微观结构</span><i></i><span>神经符号验算</span><i></i><span>多引擎协同</span>
+          </div>
+          <div class="orbital-hero-ctas">
+            <button id="open-ai-drawer-hero" class="orbital-btn solid" type="button">
+              <span>唤出 LeoBiz 智能体</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <button type="button" class="adv-quick-card" data-sc="high_eq" data-q="客户尾款逾期 20 天了，帮我写一封既不得罪人又能落实打款日期的微信回复。">
-              <strong>高情商催款三档话术</strong>
-              <span>温和 / 专业坚定 / 强硬止损</span>
-            </button>
-            <button type="button" class="adv-quick-card" data-sc="quant_review" data-q="结合当前 LeoQuant 2 只读快照，复盘现在的仓位敞口与风控边界。">
-              <strong>LeoQuant 2 只读复盘</strong>
-              <span>零改源码 · 快照实况校验</span>
-            </button>
-            <button type="button" class="adv-quick-card" data-sc="casual" data-q="今天状态不错，刚开完会想放松聊两句。">
-              <strong>自然日常交流</strong>
-              <span>关掉思考 · 轻松聊两句</span>
-            </button>
+            <a class="orbital-btn glass" href="#quant-lab">进入高维实验室 ↓</a>
+          </div>
+        </div>
+
+        <article id="market-terminal" class="orbital-kline-card" aria-label="机构级微结构 K 线仪器">
+          <header class="orbital-kline-head">
+            <div class="orbital-kline-title">
+              <div class="orbital-symbol-tabs" id="symbolTabs" role="tablist" aria-label="行情标的">
+                <button type="button" role="tab" data-symbol="NVDA" aria-selected="true">NVDA</button>
+                <button type="button" role="tab" data-symbol="SPX" aria-selected="false">SPX</button>
+                <button type="button" role="tab" data-symbol="XAU/USD" aria-selected="false">XAU/USD</button>
+                <button type="button" role="tab" data-symbol="SOX" aria-selected="false">SOX</button>
+              </div>
+              <div class="orbital-kline-meta">
+                <span id="klineSymbolName">NVIDIA</span>
+                <span class="orbital-mono" id="klineVenue">NASDAQ · PERP</span>
+                <span id="klineSourceBadge" class="orbital-source-badge">加载中</span>
+              </div>
+              <div class="orbital-kline-price-row">
+                <strong id="klinePrice" class="orbital-mono">—</strong>
+                <span id="klineChange" class="orbital-mono">—</span>
+              </div>
+            </div>
+            <div class="orbital-timeframes" id="timeframeTabs" role="tablist" aria-label="时间周期">
+              <button type="button" role="tab" data-tf="1D" aria-selected="true">1D</button>
+              <button type="button" role="tab" data-tf="1W" aria-selected="false">1W</button>
+              <button type="button" role="tab" data-tf="1M" aria-selected="false">1M</button>
+              <button type="button" role="tab" data-tf="1Y" aria-selected="false">1Y</button>
+            </div>
+          </header>
+          <div class="orbital-kline-canvas-wrap">
+            <canvas id="klineCanvas" aria-label="K 线图与流动性深度"></canvas>
+            <div id="klineTooltip" class="orbital-chart-tooltip" hidden></div>
+          </div>
+          <div class="orbital-subcharts">
+            <div class="orbital-subchart">
+              <div class="orbital-subchart-head"><span>HURST ROUGHNESS <b>H(t)</b></span><span id="hurstValue" class="mono gold">—</span></div>
+              <canvas id="hurstCanvas" aria-label="Hurst 粗糙度曲线"></canvas>
+            </div>
+            <div class="orbital-subchart">
+              <div class="orbital-subchart-head"><span>HAWKES JUMP INTENSITY <b>λ(t)</b></span><span id="hawkesValue" class="mono cyan">—</span></div>
+              <canvas id="hawkesCanvas" aria-label="Hawkes 跳跃强度曲线"></canvas>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Quant Lab -->
+      <section id="quant-lab" class="orbital-lab" aria-labelledby="quant-lab-heading">
+        <div class="orbital-section-head">
+          <div>
+            <div class="orbital-eyebrow"><span class="orbital-pip cyan"></span>SECTION 02 · MANIFOLD TELEMETRY</div>
+            <h2 id="quant-lab-heading">High-Dimensional Quant Lab</h2>
+          </div>
+          <div class="orbital-lab-tabs" id="labTabs" role="tablist" aria-label="高维数理模型">
+            <button type="button" role="tab" data-model="signature" aria-selected="true">路径签名粗糙波动率 × 马利亚万核</button>
+            <button type="button" role="tab" data-model="ricci" aria-selected="false">随机里奇流 × 持续同调层论</button>
+            <button type="button" role="tab" data-model="mfg" aria-selected="false">麦基恩-弗拉索夫平均场博弈 × HJBI</button>
+            <button type="button" role="tab" data-model="schrodinger" aria-selected="false">薛定谔桥最优传输 × 费雪信息几何</button>
+          </div>
+        </div>
+
+        <div class="orbital-lab-grid">
+          <div class="orbital-manifold-card">
+            <div class="orbital-laser l1" aria-hidden="true"></div>
+            <div class="orbital-laser l2" aria-hidden="true"></div>
+            <div class="orbital-laser l3" aria-hidden="true"></div>
+            <div class="orbital-laser l4" aria-hidden="true"></div>
+            <div class="orbital-pulse-ring r1" aria-hidden="true"></div>
+            <div class="orbital-pulse-ring r2" aria-hidden="true"></div>
+            <canvas id="manifoldLabCanvas" aria-label="96×96 高维可形变数学曲面"></canvas>
+            <div class="orbital-hud top-left">
+              <span id="hudModelName" class="cyan">SIGNATURE_VOL_3D · M⁴</span>
+              <span id="hudMetricA">κ = 0.42 · H = 0.64</span>
+            </div>
+            <div class="orbital-hud top-right">
+              <span class="gold">α-CONVERGENCE</span>
+              <span id="hudMetricB">λ₁ = 2.841</span>
+            </div>
+            <div class="orbital-hud bottom-left"><span id="hudEntropy">MESH 96×96 | S_vN = 1.942 nats</span></div>
+            <button id="labAutoRotate" type="button" class="orbital-rotate-btn" aria-pressed="true" title="自动旋转">↻ 自动旋转</button>
+            <div class="orbital-hud bottom-right live">● LIVE · 60 FPS</div>
+          </div>
+
+          <div class="orbital-lab-panel">
+            <div class="orbital-lab-panel-head">
+              <h3 id="labPanelTitle">路径签名粗糙波动率</h3>
+              <span id="labBadge" class="orbital-chip gold">ASYMMETRIC SMILE</span>
+            </div>
+            <div class="orbital-equation" id="labEquation"></div>
+            <p id="labDescription" class="orbital-lab-desc"></p>
+            <div class="orbital-sliders">
+              <label class="orbital-slider-row">
+                <span><b id="slider1Label">Malliavin Coupling</b><em id="slider1Val" class="mono cyan">0.42</em></span>
+                <input id="sliderCoupling" type="range" min="10" max="100" value="42" step="1" aria-label="Malliavin Coupling">
+              </label>
+              <label class="orbital-slider-row">
+                <span><b id="slider2Label">Hurst Memory τ</b><em id="slider2Val" class="mono gold">0.64</em></span>
+                <input id="sliderMemory" type="range" min="10" max="100" value="64" step="1" aria-label="Hurst Memory">
+              </label>
+            </div>
+            <button id="labSendAgent" class="orbital-btn solid full" type="button">✦ 送入智能体深度推演</button>
           </div>
         </div>
       </section>
-
-      <footer class="adv-composer-wrap">
-        <form id="advChatForm" class="adv-composer">
-          <textarea id="advInput" class="adv-composer-input" rows="1" placeholder="输入商业问题、谈判原话或日常闲聊…（Enter 发送，Shift+Enter 换行）"></textarea>
-          <button type="submit" class="adv-btn adv-btn-primary" id="advSendBtn">发送</button>
-        </form>
-        <div class="adv-disclaimer">涉及商业条款排雷非正式法律意见；涉及投研分析不构成投资建议。所有书目与财务数字由确定性护栏校验。</div>
-      </footer>
     </main>
+
+    <footer class="orbital-footer">
+      <span>LEOBIZ · ORBITAL QUANT AI</span>
+      <span>研究分析不构成投资建议 · 数据与模型输出需独立核验</span>
+    </footer>
   </div>
 
-  <div class="adv-toast" id="advToast" hidden></div>
-  <script src="/advisor/advisor.js"></script>
+  <!-- 登录门禁（仅当后端启用 ADVISOR_REQUIRE_AUTH 时显示） -->
+  <div id="orbitalAuthGate" class="orbital-auth-gate" hidden>
+    <form id="orbitalAuthForm" class="orbital-auth-card" autocomplete="off">
+      <div class="orbital-gate-mark" aria-hidden="true">✦</div>
+      <h2>LeoBiz 私密参谋终端</h2>
+      <p>请输入访问口令解锁 Orbital Quant AI。</p>
+      <input id="orbitalPasscodeInput" type="password" placeholder="访问口令" autocomplete="current-password" required>
+      <button type="submit" class="orbital-btn solid full">进入终端</button>
+      <div id="orbitalAuthError" class="orbital-auth-error" hidden></div>
+    </form>
+  </div>
+
+  <!-- AI 对话端 / 唯一遮罩与 Toast；样式全部锁定在 #agentShell / #artifactModal -->
+  <div id="agentBackdrop" class="agent-backdrop" hidden></div>
+
+  <aside id="agentShell" class="agent-shell" role="dialog" aria-modal="true" aria-label="LeoBiz Pro AI Terminal" aria-hidden="true">
+    <div id="agentResizeHandle" class="agent-resize-handle" title="拖拽调整宽度"></div>
+    <header class="agent-topbar">
+      <button id="agentHistoryBtn" class="agent-icon-btn" type="button" aria-label="历史会话" title="历史会话">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button id="agentModelPill" class="agent-model-pill" type="button" aria-haspopup="menu" aria-expanded="false">
+        <span class="agent-model-dot" aria-hidden="true"></span>
+        <span id="agentModelLabel">LeoBiz Pro · 深度推演</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="agent-topbar-actions">
+        <button id="agentNewBtn" class="agent-icon-btn" type="button" aria-label="新对话" title="新对话">＋</button>
+        <button id="agentCloseBtn" class="agent-icon-btn" type="button" aria-label="关闭 AI 终端" title="关闭">×</button>
+      </div>
+    </header>
+
+    <div class="agent-body">
+      <aside id="agentHistoryDrawer" class="agent-history-drawer" aria-label="历史会话">
+        <div class="agent-history-head"><span>历史会话</span><button id="agentClearHistoryBtn" type="button" title="清空会话">清空</button></div>
+        <div id="agentHistoryList" class="agent-history-list"></div>
+      </aside>
+
+      <main id="agentMain" class="agent-main">
+        <div id="agentAttention" class="agent-attention" hidden></div>
+        <div id="agentScroll" class="agent-scroll">
+          <section id="agentWelcome" class="agent-welcome">
+            <div class="agent-welcome-logo" aria-hidden="true">✦</div>
+            <div class="agent-welcome-brand">LeoBiz</div>
+            <h2>准备好推演什么？</h2>
+            <p class="agent-welcome-sub">连接真实模型流式推演 · 海量全球商业数据与顶级学术论文协同</p>
+            <div class="agent-quick-grid">
+              <button type="button" class="agent-quick-card" data-scenario="financial" data-prompt="拆解 NVDA 当前估值与核心预期差，并列出需要核验的关键假设。">
+                <b>个股与财务深挖</b><span>拆解 NVDA 当前估值与核心预期差</span>
+              </button>
+              <button type="button" class="agent-quick-card" data-scenario="negotiation" data-prompt="对方压价 15%，帮我设计反锚定话术与谈判底线。">
+                <b>商务谈判与博弈</b><span>对方压价 15%，设计反锚定话术</span>
+              </button>
+              <button type="button" class="agent-quick-card" data-scenario="negotiation" data-prompt="结合海量全球商业数据与顶级学术论文，梳理商业合作红线与排除项。">
+                <b>书库方法论检索</b><span>结合全球数据与论文，梳理合作红线</span>
+              </button>
+              <button type="button" class="agent-quick-card" data-scenario="financial" data-prompt="为目标公司生成多空情景敏感性分析蓝图，并给出关键变量与验证路径。">
+                <b>深度研究蓝图</b><span>目标公司多空情景敏感性分析</span>
+              </button>
+            </div>
+          </section>
+          <section id="agentMessages" class="agent-messages" aria-live="polite"></section>
+        </div>
+
+        <!-- Turn Scrubber：聊天记录节点滑动导航条 -->
+        <nav id="turnScrubber" class="turn-scrubber" aria-label="聊天记录节点导航" hidden>
+          <div class="turn-scrubber-track" aria-hidden="true"></div>
+          <div id="turnScrubberThumb" class="turn-scrubber-thumb" aria-hidden="true"></div>
+          <div id="turnScrubberNodes" class="turn-scrubber-nodes"></div>
+          <div id="turnScrubberPreview" class="turn-scrubber-preview" role="tooltip" hidden></div>
+        </nav>
+
+        <form id="agentComposer" class="agent-composer" autocomplete="off">
+          <div id="agentAttachments" class="agent-attachments" hidden></div>
+          <textarea id="agentInput" rows="1" placeholder="问点什么，或粘贴财报、合同、聊天记录…" aria-label="输入消息"></textarea>
+          <div class="agent-composer-bar">
+            <div class="agent-composer-tools">
+              <input id="agentFileInput" type="file" multiple accept=".txt,.md,.csv,.json,application/pdf,image/*" hidden>
+              <button id="agentAttachBtn" class="agent-tool-round" type="button" aria-label="添加附件" title="添加附件">＋</button>
+              <button id="pillDeepThink" class="agent-pill active" type="button" aria-pressed="true"><span class="pill-dot"></span>深度思考</button>
+              <button id="pillLibrary" class="agent-pill active" type="button" aria-pressed="true"><span class="pill-dot"></span>书库 / 检索</button>
+            </div>
+            <button id="agentSendBtn" class="agent-send-btn" type="submit" aria-label="发送" disabled>
+              <svg class="send-arrow" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="send-stop" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+
+    <!-- 模型选择菜单 + 窗口模式 + 隐私锁 -->
+    <div id="agentModelMenu" class="agent-model-menu" role="menu" hidden>
+      <div class="agent-menu-label">推演引擎</div>
+      <button type="button" class="agent-model-option" data-model="pro" role="menuitem">
+        <b>LeoBiz Pro · 深度推演</b><span>自动识别任务，启用深度思考与检索</span>
+      </button>
+      <button type="button" class="agent-model-option" data-model="fast" role="menuitem">
+        <b>LeoBiz Fast · 极速响应</b><span>自然日常交流，低延迟响应</span>
+      </button>
+      <button type="button" class="agent-model-option" data-model="negotiation" role="menuitem">
+        <b>商战谈判 · 博弈策略</b><span>红队审计 · BATNA 与对价交换</span>
+      </button>
+      <button type="button" class="agent-model-option" data-model="quant" role="menuitem">
+        <b>量化估值 · 数理验算</b><span>LeoQuant 只读快照 · 风险与敞口复核</span>
+      </button>
+      <div class="agent-menu-divider"></div>
+      <div class="agent-menu-label">窗口形态</div>
+      <div class="agent-window-modes">
+        <button type="button" data-window="drawer">右侧抽屉</button>
+        <button type="button" data-window="center">居中弹窗</button>
+        <button type="button" data-window="fullscreen">全屏沉浸</button>
+      </div>
+      <div class="agent-menu-divider"></div>
+      <label class="agent-privacy-row"><input id="agentPrivacyLock" type="checkbox"><span>高敏私密锁（仅本机 / ZDR 端点）</span></label>
+      <div id="agentEngineMeta" class="agent-engine-meta">正在连接引擎状态…</div>
+    </div>
+
+    <!-- 非零留存确认 -->
+    <div id="agentPrivacyModal" class="agent-modal-backdrop" hidden>
+      <div class="agent-modal-card" role="alertdialog" aria-modal="true" aria-label="高敏私密锁提示">
+        <h3>高敏私密锁已拦截降级</h3>
+        <p id="agentPrivacyMsg">当前仅剩非零留存端点，是否确认继续？</p>
+        <div class="agent-modal-actions">
+          <button type="button" id="agentPrivacyCancel" class="agent-btn-ghost">取消</button>
+          <button type="button" id="agentPrivacyAllow" class="agent-btn-solid">确认继续</button>
+        </div>
+      </div>
+    </div>
+    <div id="agentToast" class="agent-toast" hidden></div>
+  </aside>
+
+  <!-- Artifact 全屏阅读器 -->
+  <div id="artifactModal" class="artifact-modal" hidden role="dialog" aria-modal="true" aria-label="Artifact 阅读器">
+    <div class="artifact-shell">
+      <header class="artifact-head">
+        <div><span class="artifact-eyebrow">LEOBIZ ARTIFACT</span><h3 id="artifactTitle">研究方案</h3></div>
+        <div class="artifact-actions">
+          <button id="artifactCopyBtn" type="button">复制全文</button>
+          <button id="artifactDownloadBtn" type="button">导出 .md</button>
+          <button id="artifactCloseBtn" type="button" aria-label="关闭阅读器">×</button>
+        </div>
+      </header>
+      <div id="artifactBody" class="artifact-body"></div>
+    </div>
+  </div>
+
+  <script src="/advisor/vendor/three.min.js"></script>
+  <script src="/advisor/vendor/katex/katex.min.js"></script>
+  <script src="/advisor/orbital.js"></script>
+  <script src="/advisor/agent.js"></script>
 </body>
 </html>
