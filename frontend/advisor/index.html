@@ -184,25 +184,61 @@
   <aside id="agentShell" class="agent-shell" role="dialog" aria-modal="true" aria-label="LeoBiz Pro AI Terminal" aria-hidden="true">
     <div id="agentResizeHandle" class="agent-resize-handle" title="拖拽调整宽度"></div>
     <header class="agent-topbar">
-      <button id="agentHistoryBtn" class="agent-icon-btn" type="button" aria-label="历史会话" title="历史会话">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      </button>
+      <div class="agent-topbar-left">
+        <button id="agentHistoryBtn" class="agent-icon-btn" type="button" aria-label="侧栏开关 / 钉选" title="侧栏开关 / 钉选（⌘B）">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <button id="agentSearchBtn" class="agent-icon-btn" type="button" aria-label="搜索历史" title="搜索历史">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
       <button id="agentModelPill" class="agent-model-pill" type="button" aria-haspopup="menu" aria-expanded="false">
         <span class="agent-model-dot" aria-hidden="true"></span>
         <span id="agentModelLabel">LeoBiz Pro · 深度推演</span>
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div class="agent-topbar-actions">
-        <button id="agentNewBtn" class="agent-icon-btn" type="button" aria-label="新对话" title="新对话">＋</button>
+        <div class="agent-export-wrap">
+          <button id="agentExportBtn" class="agent-icon-btn" type="button" aria-label="保存 / 导出对话" aria-haspopup="menu" aria-expanded="false" title="保存 / 导出对话">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div id="agentExportMenu" class="agent-export-menu" role="menu" hidden>
+            <button type="button" id="agentSnapshotBtn" role="menuitem"><b>保存快照</b><span>立即写入本地與會話記錄</span></button>
+            <button type="button" id="agentExportMdBtn" role="menuitem"><b>导出整段 Markdown</b><span>下載目前完整對話 .md</span></button>
+            <button type="button" id="agentExportJsonBtn" role="menuitem"><b>导出 .json 备份</b><span>含訊息、思考與 Artifact</span></button>
+            <button type="button" id="agentCopyAllBtn" role="menuitem"><b>复制全文</b><span>複製目前完整對話文字</span></button>
+          </div>
+        </div>
+        <button id="agentSplitBtn" class="agent-icon-btn agent-layout-btn" type="button" aria-label="主页分屏" title="主页分屏（⌘\）">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4.5v15" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <button id="agentFullscreenBtn" class="agent-icon-btn agent-layout-btn" type="button" aria-label="全屏三栏" title="全屏三栏旗舰工作台">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 4.5v15M15.8 4.5v15" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <button id="agentNewBtn" class="agent-icon-btn" type="button" aria-label="新对话" title="新对话（⌘N）">＋</button>
         <button id="agentCloseBtn" class="agent-icon-btn" type="button" aria-label="关闭 AI 终端" title="关闭">×</button>
       </div>
     </header>
 
     <div class="agent-body">
       <aside id="agentHistoryDrawer" class="agent-history-drawer" aria-label="历史会话">
-        <div class="agent-history-head"><span>历史会话</span><button id="agentClearHistoryBtn" type="button" title="清空会话">清空</button></div>
+        <div class="agent-history-head">
+          <span>历史会话</span>
+          <div class="agent-history-head-actions">
+            <button id="agentPinHistoryBtn" type="button" title="钉选常驻侧栏" aria-pressed="false" aria-label="钉选常驻侧栏">
+              <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M9 4h6l-1 6 3.5 3v1.5h-11V13L10 10 9 4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 14.5V21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+            <button id="agentClearHistoryBtn" type="button" title="清空会话">清空</button>
+          </div>
+        </div>
+        <div class="agent-history-search">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.8 15.8l3.8 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="agentHistorySearch" type="search" placeholder="搜索标题或聊天内容…" autocomplete="off" aria-label="搜索历史会话">
+        </div>
         <div id="agentHistoryList" class="agent-history-list"></div>
       </aside>
+
+      <div id="historyResizeHandle" class="agent-pane-resizer history-resizer" title="拖拽调整侧栏宽度" hidden></div>
 
       <main id="agentMain" class="agent-main">
         <div id="agentAttention" class="agent-attention" hidden></div>
@@ -255,6 +291,22 @@
           </div>
         </form>
       </main>
+
+      <div id="artifactResizeHandle" class="agent-pane-resizer artifact-resizer" title="拖拽调整产物窗宽度" hidden></div>
+      <aside id="artifactPane" class="agent-artifact-pane" aria-label="分屏产物窗" hidden>
+        <header class="agent-artifact-pane-head">
+          <div>
+            <span class="artifact-eyebrow">SPLIT ARTIFACT CANVAS</span>
+            <h3 id="artifactPaneTitle">研究方案</h3>
+          </div>
+          <div class="agent-artifact-pane-actions">
+            <button type="button" id="artifactPaneCopyBtn" title="复制全文">复制</button>
+            <button type="button" id="artifactPaneDownloadBtn" title="导出 Markdown">导出 .md</button>
+            <button type="button" id="artifactPaneCloseBtn" aria-label="关闭分屏产物窗" title="关闭分屏">×</button>
+          </div>
+        </header>
+        <div id="artifactPaneBody" class="agent-artifact-pane-body"></div>
+      </aside>
     </div>
 
     <!-- 模型选择菜单 + 窗口模式 + 隐私锁 -->
@@ -275,9 +327,9 @@
       <div class="agent-menu-divider"></div>
       <div class="agent-menu-label">窗口形态</div>
       <div class="agent-window-modes">
-        <button type="button" data-window="drawer">右侧抽屉</button>
-        <button type="button" data-window="center">居中弹窗</button>
-        <button type="button" data-window="fullscreen">全屏沉浸</button>
+        <button type="button" data-window="modal">居中悬浮</button>
+        <button type="button" data-window="split">主页分屏</button>
+        <button type="button" data-window="fullscreen">全屏三栏</button>
       </div>
       <div class="agent-menu-divider"></div>
       <label class="agent-privacy-row"><input id="agentPrivacyLock" type="checkbox"><span>高敏私密锁（仅本机 / ZDR 端点）</span></label>
