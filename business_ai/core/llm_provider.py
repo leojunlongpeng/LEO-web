@@ -271,6 +271,27 @@ def _stream_openai_compat(
         yield "\n</think>\n\n"
 
 
+def _detect_repetition_loop(buf: str, min_pat: int = 24, max_pat: int = 120, min_repeats: int = 4) -> bool:
+    """Detect degenerate repetition loops in the trailing window of streamed output."""
+    tail = buf[-600:]
+    n = len(tail)
+    if n < min_pat * min_repeats:
+        return False
+    max_p = min(max_pat, n // min_repeats)
+    for plen in range(min_pat, max_p + 1):
+        pat = tail[n - plen :]
+        if pat.strip() == "":
+            continue
+        repeats = 1
+        pos = n - plen
+        while pos >= plen and tail[pos - plen : pos] == pat:
+            repeats += 1
+            if repeats >= min_repeats:
+                return True
+            pos -= plen
+    return False
+
+
 def _stream_ollama(
     cfg: AdvisorSettings,
     model_name: str,
@@ -279,9 +300,23 @@ def _stream_ollama(
     enable_thinking: bool,
 ) -> Generator[str, None, None]:
     if scenario == "casual":
-        options = {"temperature": 0.65, "top_p": 0.9, "top_k": 20, "repeat_penalty": 1.06}
+        options: Dict[str, Any] = {
+            "temperature": 0.65,
+            "top_p": 0.9,
+            "top_k": 20,
+            "repeat_penalty": 1.06,
+            "num_predict": 4096,
+            "stop": ["<|im_end|>", "<|endoftext|>"],
+        }
     else:
-        options = {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "repeat_penalty": 1.05}
+        options = {
+            "temperature": 0.6,
+            "top_p": 0.95,
+            "top_k": 20,
+            "repeat_penalty": 1.05,
+            "num_predict": 4096,
+            "stop": ["<|im_end|>", "<|endoftext|>"],
+        }
 
     payload: Dict[str, Any] = {
         "model": model_name,
@@ -291,7 +326,9 @@ def _stream_ollama(
         "options": options,
     }
     in_thinking = False
-    with httpx.Client(timeout=180.0) as client:
+    tail_buf = ""
+    timeout = httpx.Timeout(connect=10.0, read=60.0, write=15.0, pool=10.0)
+    with httpx.Client(timeout=timeout) as client:
         with client.stream("POST", f"{get_effective_ollama_url(cfg)}/api/chat", json=payload) as resp:
             resp.raise_for_status()
             for line in resp.iter_lines():
@@ -306,12 +343,20 @@ def _stream_ollama(
                         if not in_thinking:
                             in_thinking = True
                             yield "<think>\n"
+                        tail_buf = (tail_buf + thinking_tok)[-800:]
                         yield thinking_tok
+                        if _detect_repetition_loop(tail_buf):
+                            yield "\n</think>\n\n[安全熔断：检测到重复循环，已中止生成]"
+                            return
                     if content_tok:
                         if in_thinking:
                             in_thinking = False
                             yield "\n</think>\n\n"
+                        tail_buf = (tail_buf + content_tok)[-800:]
                         yield content_tok
+                        if _detect_repetition_loop(tail_buf):
+                            yield "\n\n[安全熔断：检测到重复循环，已中止生成]"
+                            return
                 except Exception:
                     continue
     if in_thinking:

@@ -11,8 +11,10 @@ from typing import Any, Dict, Generator, List, Optional
 from business_ai.core.business_persona import (
     SCENARIOS,
     build_system_prompt,
+    is_pure_math_or_code_query,
     resolve_controls,
 )
+from business_ai.core.quant_verifier import format_verification_footer, verify_quant_response
 from business_ai.core.citation_guard import strip_thinking, verify_citations
 from business_ai.core.config import AdvisorSettings, get_settings
 from business_ai.core.gear_rag import build_gear_context
@@ -313,14 +315,24 @@ def stream_chat_sse(
     history_rows = get_session_messages(session_id, settings=cfg)
     _save_message(session_id, role="user", content=query, scenario=scenario, settings=cfg)
 
-    rag = get_rag(cfg)
-    rag_res = rag.retrieve(query, top_k=3) if needs_rag else {"chunks": [], "ppr_paths": [], "mode": "skipped_casual"}
-    chunks = rag_res["chunks"]
-    ppr_paths = rag_res["ppr_paths"]
-    skill_cards = retrieve_skills(query, scenario=scenario, top_k=3, settings=cfg) if needs_rag else []
-    lq_snap = get_leoquant_readonly_snapshot(cfg) if scenario == "quant_review" else {"available": False}
-    lq_ctx = format_leoquant_context(lq_snap) if lq_snap.get("available") else ""
-    gear_ctx = build_gear_context(query, scenario, chunks, skill_cards) if needs_rag else {"cards": [], "shots": [], "prompt_block": ""}
+    pure_math_mode = (scenario == "quant_review") and is_pure_math_or_code_query(query)
+    if pure_math_mode:
+        rag_res = {"chunks": [], "ppr_paths": [], "mode": "isolated_pure_math", "book_rag_mode": "disabled"}
+        chunks = []
+        ppr_paths = []
+        skill_cards = []
+        lq_snap = {"available": False}
+        lq_ctx = ""
+        gear_ctx = {"cards": [], "shots": [], "prompt_block": ""}
+    else:
+        rag = get_rag(cfg)
+        rag_res = rag.retrieve(query, top_k=3) if needs_rag else {"chunks": [], "ppr_paths": [], "mode": "skipped_casual"}
+        chunks = rag_res["chunks"]
+        ppr_paths = rag_res["ppr_paths"]
+        skill_cards = retrieve_skills(query, scenario=scenario, top_k=3, settings=cfg) if needs_rag else []
+        lq_snap = get_leoquant_readonly_snapshot(cfg) if scenario == "quant_review" else {"available": False}
+        lq_ctx = format_leoquant_context(lq_snap) if lq_snap.get("available") else ""
+        gear_ctx = build_gear_context(query, scenario, chunks, skill_cards) if needs_rag else {"cards": [], "shots": [], "prompt_block": ""}
 
     system_prompt = build_system_prompt(
         scenario=scenario,
@@ -332,6 +344,7 @@ def stream_chat_sse(
         leoquant_context=lq_ctx,
         settings=cfg,
         gear_context=gear_ctx.get("prompt_block", ""),
+        pure_math_mode=pure_math_mode,
     )
 
     messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
@@ -448,13 +461,60 @@ def stream_chat_sse(
         yield _format_sse("content_delta", {"delta": fallback_visible})
 
     visible_final = strip_thinking(content_buf or raw_acc)
+
+    # Quant-Lab self-check loop: axiom guard + isolated sandbox execution (+ 1 auto-correction turn)
+    if pure_math_mode and visible_final.strip():
+        qv = verify_quant_response(query, visible_final)
+        if not qv["ok"]:
+            err_summary = "\n".join(f"- {v}" for v in qv["violations"][:5])
+            fix_header = "\n\n---\n**【检测到公理/沙箱异常，正在自动回溯修正】**\n"
+            yield _format_sse("content_delta", {"delta": fix_header})
+            visible_final += fix_header
+            fix_messages = list(messages) + [
+                {"role": "assistant", "content": content_buf or visible_final},
+                {
+                    "role": "user",
+                    "content": (
+                        "系统自动自检发现你的上一版回答存在以下数学公理违背或沙箱执行错误：\n"
+                        f"{err_summary}\n\n"
+                        "请立刻定位错误位置，严格重新推导并修正，给出最终核验通过的答案（若无法闭合请如实说明卡在哪一步）。"
+                    ),
+                },
+            ]
+            fix_acc = ""
+            for fev in stream_llm_response(
+                messages=fix_messages,
+                query=query,
+                scenario=scenario,
+                enable_thinking=False,
+                red_team_mode=False,
+                high_privacy_lock=high_privacy_lock,
+                confirm_non_zdr_fallback=confirm_non_zdr,
+                retrieved_chunks=[],
+                ppr_paths=[],
+                skill_cards=[],
+                leoquant_snapshot={"available": False},
+                settings=cfg,
+            ):
+                if fev.get("type") == "chunk":
+                    ftok = fev.get("text", "").replace("<think>", "").replace("</think>", "")
+                    if ftok:
+                        fix_acc += ftok
+                        yield _format_sse("content_delta", {"delta": ftok})
+            if fix_acc.strip():
+                visible_final += fix_acc
+                qv = verify_quant_response(query, fix_acc)
+        footer = format_verification_footer(qv)
+        visible_final += footer
+        yield _format_sse("content_delta", {"delta": footer})
+
     guard = verify_citations(
         response_text=visible_final,
         retrieved_chunks=chunks,
         ppr_paths=ppr_paths,
         leoquant_snapshot=lq_snap if lq_snap.get("available") else None,
         skill_cards=skill_cards,
-        extra_known_books=rag.study_book_titles if scenario == "casual" else None,
+        extra_known_books=(rag.study_book_titles if (scenario == "casual" and not pure_math_mode) else None),
     )
 
     has_citations = bool(chunks or ppr_paths or skill_cards or lq_snap.get("available"))

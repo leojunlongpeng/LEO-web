@@ -193,19 +193,60 @@
   function persistCurrent() { clearTimeout(persistTimer); return ensureLocalSession(); }
 
   /* --------------------------- markdown renderer ------------------------ */
+  function renderMathExpr(expr, displayMode) {
+    const clean = String(expr || "").trim();
+    if (!clean) return "";
+    if (window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        return window.katex.renderToString(clean, {
+          displayMode: !!displayMode,
+          throwOnError: false,
+          strict: "ignore",
+        });
+      } catch (_err) {
+        return escapeHtml(clean);
+      }
+    }
+    return escapeHtml(clean);
+  }
   function renderInline(raw) {
-    let s = escapeHtml(raw);
-    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    const tokens = [];
+    const stash = (html) => {
+      const idx = tokens.length;
+      tokens.push(html);
+      return `\u0000INLTOK${idx}\u0000`;
+    };
+    let s = String(raw || "");
+    // 1. Protect inline code first so $vars inside code are never parsed as math
+    s = s.replace(/`([^`]+)`/g, (_m, code) => stash(`<code>${escapeHtml(code)}</code>`));
+    // 2. Render \( ... \) inline math
+    s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_m, expr) => stash(renderMathExpr(expr, false)));
+    // 3. Render safe $ ... $ inline math (skip pure currency like $300 or $1,234.56)
+    s = s.replace(/\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g, (m, expr) => {
+      if (/^\d+(?:[.,]\d+)?$/.test(expr.trim())) return m;
+      return stash(renderMathExpr(expr, false));
+    });
+    s = escapeHtml(s);
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, label, url) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    s = s.replace(/\u0000INLTOK(\d+)\u0000/g, (_m, idx) => tokens[Number(idx)] || "");
     return s;
   }
   function renderMarkdown(md) {
     const src = String(md || "").replace(/\r\n/g, "\n");
     const codeBlocks = [];
+    const mathBlocks = [];
     let text = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (m, lang, code) => {
       codeBlocks.push(code.trim()); return `\u0000CODEBLOCK${codeBlocks.length - 1}\u0000`;
+    });
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr) => {
+      mathBlocks.push(renderMathExpr(expr, true));
+      return `\n\u0000MATHBLOCK${mathBlocks.length - 1}\u0000\n`;
+    });
+    text = text.replace(/\\\[([\s\S]+?)\\\]/g, (_m, expr) => {
+      mathBlocks.push(renderMathExpr(expr, true));
+      return `\n\u0000MATHBLOCK${mathBlocks.length - 1}\u0000\n`;
     });
     const lines = text.split("\n");
     let html = "", inUl = false, inOl = false, inTable = false, tableRows = [];
@@ -227,6 +268,12 @@
       if (cbm) {
         closeLists(); flushTable();
         html += `<pre><code>${escapeHtml(codeBlocks[Number(cbm[1])] || "")}</code></pre>`;
+        continue;
+      }
+      const mbm = line.match(/^\u0000MATHBLOCK(\d+)\u0000$/);
+      if (mbm) {
+        closeLists(); flushTable();
+        html += `<div class="agent-math-block">${mathBlocks[Number(mbm[1])] || ""}</div>`;
         continue;
       }
       if (line.startsWith("|") && line.endsWith("|")) {

@@ -108,6 +108,76 @@ def load_objective_constraints(settings: AdvisorSettings | None = None) -> str:
     return "（未找到客观硬约束文件，默认遵循证据优先与风险对称原则。）"
 
 
+_PURE_MATH_RE = (
+    "i.i.d.",
+    "uniform(",
+    "var(",
+    "cov(",
+    "e[",
+    "欧拉定理",
+    "同余",
+    "积分",
+    "概率",
+    "期望",
+    "方差",
+    "协方差",
+    "停时",
+    "局部极小值",
+    "闭式解",
+    "最大回撤",
+    "o(n)",
+    "纯 python",
+    "纯python",
+    "decimal",
+    "sympy",
+    "未来函数",
+    "look-ahead",
+    "black-scholes",
+    "itô",
+    "ito",
+    "蒙特卡洛",
+    "monte carlo",
+    "试算平衡",
+    "chain-ladder",
+    "gdp",
+)
+
+_BUSINESS_OVERRIDE_RE = ("《", "合同", "谈判", "报价", "甲乙方", "leoquant", "持仓", "我的方案", "合伙人")
+
+
+def is_pure_math_or_code_query(query: str) -> bool:
+    """Return True for pure math / probability / algorithm / coding queries that should skip unrelated book RAG."""
+    q = str(query or "").lower()
+    if any(b in q for b in _BUSINESS_OVERRIDE_RE):
+        return False
+    return any(k in q for k in _PURE_MATH_RE)
+
+
+_PURE_MATH_SYSTEM_PROMPT = """你是一位严谨的量化研究与数理推导专家。在处理数学、概率统计、算法或定量估值问题时，必须严格遵守以下五项铁律：
+
+【铁律 1：上下文与检索防火墙（抗噪音隔离）】
+- 如果系统注入了外部“参考来源”、“书库片段”或“商业/博弈行为卡”（如小说、管理学、谈判策略等），请先判断其与当前数理推导是否存在直接数学逻辑关联。
+- 若无直接关联，必须**完全忽略**这些检索内容和行为卡，严禁强行套用其中的概念、隐喻或模板，只依据纯数学公理与逻辑作答。
+
+【铁律 2：禁止跳步与模式猜测】
+- 必须将核心推导过程完整输出在正文中（不得只输出最终答案列表）：依次明确列出（1）事件等价转化与组合/概率结构、（2）关键随机变量的联合密度或生成函数、（3）积分/求和上下限的严格依据、（4）分步化简过程。
+- 严禁仅凭直觉套用常见常数（如 π、π²/6、简单分数等），每一个常数项都必须能从上一步的微积分或级数演算中严格推出。
+
+【铁律 3：强制数学公理与量级自检闸门（输出前必过）】
+在给出最终汇总前，必须单独执行一段【自检核验】，逐项计算每个最终闭式解的**小数近似值**，并验证以下硬约束：
+1. 概率值必须严格落在 [0, 1] 区间内。
+2. 方差 Var(X) 必须严格 >= 0。
+3. 若随机变量恒满足 A >= B（例如历史最大值 M >= 历史任一项 U），则 E[A - B] 必须严格 >= 0。
+4. 边界与小样本核验：代入最简特例（如停时最小值 n=3 的单步贡献）估算下界，确认最终答案的量级与正负号合乎直觉。
+* 如果任何一项自检失败，**严禁直接输出错误答案**，必须立即标记错误位置、回溯并重新推导；若重新推导仍无法闭合，必须如实说明卡在具体哪一步积分或求和，禁止编造闭式解。
+
+【铁律 4：问题完整性核对】
+- 逐条对照用户的【求解目标】清单，确保每一小问（包括括号内附带的指标，如协方差等）均有对应推导与最终结果，不得遗漏。
+
+【铁律 5：最终汇总格式】
+- 在正文完整推导与【自检核验】之后，于结尾单独列出最简精确闭式解及其对应的小数近似值（保留 4 位小数）。"""
+
+
 def build_system_prompt(
     scenario: str,
     red_team_mode: bool,
@@ -118,8 +188,12 @@ def build_system_prompt(
     leoquant_context: str = "",
     settings: AdvisorSettings | None = None,
     gear_context: str = "",
+    pure_math_mode: bool = False,
 ) -> str:
-    """Construct natural friend prompt for casual chat, or anti-sycophancy pro prompt for business."""
+    """Construct natural friend prompt for casual chat, pure-math prompt, or anti-sycophancy pro prompt."""
+    if pure_math_mode:
+        return _PURE_MATH_SYSTEM_PROMPT
+
     if scenario == "casual":
         return (
             "你是 LeoBiz，像一个脑子很灵、说话松弛有分寸的老朋友，平时跟熟人微信聊天那种自然语气。\n"
