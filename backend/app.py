@@ -239,6 +239,38 @@ def neon_bay_assets(subpath: str):
     return send_from_directory(str(nb_dir), "index.html")
 
 
+# IRON SLIP 3D · 第一人称写实拳击（纯鼠标操作，与主站 CSS 100% 隔离）
+@app.route("/iron-slip")
+@app.route("/leo/iron-slip")
+def iron_slip_redirect():
+    return redirect("/iron-slip/")
+
+
+@app.route("/iron-slip/")
+def iron_slip_index():
+    return send_from_directory(str(FRONTEND_DIR / "games" / "iron-slip"), "index.html")
+
+
+@app.route("/iron-slip/<path:subpath>")
+def iron_slip_assets(subpath: str):
+    is_dir = FRONTEND_DIR / "games" / "iron-slip"
+    target = is_dir / subpath
+    if target.is_file():
+        low = subpath.lower()
+        if low.endswith(".js") or low.endswith(".mjs"):
+            return send_from_directory(str(is_dir), subpath, mimetype="application/javascript")
+        if low.endswith(".css"):
+            return send_from_directory(str(is_dir), subpath, mimetype="text/css")
+        if low.endswith(".hdr"):
+            return send_from_directory(str(is_dir), subpath, mimetype="application/octet-stream")
+        if low.endswith(".glb"):
+            return send_from_directory(str(is_dir), subpath, mimetype="model/gltf-binary")
+        if low.endswith(".json"):
+            return send_from_directory(str(is_dir), subpath, mimetype="application/json")
+        return send_from_directory(str(is_dir), subpath)
+    return ("Not Found", 404)
+
+
 # 巴菲特全集·十卷本 私人書房閱讀器（獨立 CSS 100% 隔離）
 @app.route("/buffett")
 @app.route("/library")
