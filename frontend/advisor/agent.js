@@ -200,14 +200,14 @@
       try {
         return window.katex.renderToString(clean, {
           displayMode: !!displayMode,
-          throwOnError: false,
+          throwOnError: true,
           strict: "ignore",
         });
       } catch (_err) {
-        return escapeHtml(clean);
+        return `<code class="agent-math-fallback">${escapeHtml(clean)}</code>`;
       }
     }
-    return escapeHtml(clean);
+    return `<code class="agent-math-fallback">${escapeHtml(clean)}</code>`;
   }
   function renderInline(raw) {
     const tokens = [];
@@ -240,7 +240,16 @@
     let text = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (m, lang, code) => {
       codeBlocks.push(code.trim()); return `\u0000CODEBLOCK${codeBlocks.length - 1}\u0000`;
     });
+    // Protect against odd/unclosed $$ swallowing subsequent Chinese prose into a centered math block
+    const ddCount = (text.match(/\$\$/g) || []).length;
+    if (ddCount % 2 === 1) {
+      const lastDd = text.lastIndexOf("$$");
+      if (lastDd !== -1) text = text.slice(0, lastDd) + "&#36;&#36;" + text.slice(lastDd + 2);
+    }
     text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr) => {
+      if (expr.includes("\\begin{aligned}") && !expr.includes("\\end{aligned}")) {
+        return `<code class="agent-math-fallback">${escapeHtml(expr.trim())}</code>`;
+      }
       mathBlocks.push(renderMathExpr(expr, true));
       return `\n\u0000MATHBLOCK${mathBlocks.length - 1}\u0000\n`;
     });

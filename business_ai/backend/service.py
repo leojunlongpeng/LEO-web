@@ -452,18 +452,17 @@ def stream_chat_sse(
                     content_buf += clean_tok
                     yield _format_sse("content_delta", {"delta": clean_tok})
 
-    # Guard against models that finish inside <think> without closing </think>
+    # Guard against models that finish inside <think> without closing </think> (be honest, never fake convergence)
     if not content_buf.strip() and think_buf.strip():
-        fallback_visible = (
-            "（推理已收敛，以下为整理后的结论要点）\n\n" + think_buf.strip()[-900:]
-        )
-        content_buf = fallback_visible
-        yield _format_sse("content_delta", {"delta": fallback_visible})
+        aborted_msg = "⚠️ 思考过程未正常收敛，已中止（未完成推导，请勿采信）"
+        content_buf = aborted_msg
+        yield _format_sse("content_delta", {"delta": aborted_msg})
 
     visible_final = strip_thinking(content_buf or raw_acc)
 
     # Quant-Lab self-check loop: axiom guard + isolated sandbox execution (+ 1 auto-correction turn)
-    if pure_math_mode and visible_final.strip():
+    loop_aborted = ("生成出现重复循环，已中止" in visible_final) or ("思考过程未正常收敛，已中止" in visible_final)
+    if pure_math_mode and visible_final.strip() and not loop_aborted:
         qv = verify_quant_response(query, visible_final)
         if not qv["ok"]:
             err_summary = "\n".join(f"- {v}" for v in qv["violations"][:5])

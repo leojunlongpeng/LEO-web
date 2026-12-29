@@ -346,7 +346,12 @@ def _stream_ollama(
                         tail_buf = (tail_buf + thinking_tok)[-800:]
                         yield thinking_tok
                         if _detect_repetition_loop(tail_buf):
-                            yield "\n</think>\n\n[安全熔断：检测到重复循环，已中止生成]"
+                            close_hint = ""
+                            if tail_buf.count(r"\begin{aligned}") > tail_buf.count(r"\end{aligned}"):
+                                close_hint += "\n\\end{aligned}"
+                            if tail_buf.count("$$") % 2 == 1:
+                                close_hint += "\n$$"
+                            yield f"{close_hint}\n\n</think>\n\n⚠️ 生成出现重复循环，已中止（未完成推导，请勿采信）"
                             return
                     if content_tok:
                         if in_thinking:
@@ -355,7 +360,12 @@ def _stream_ollama(
                         tail_buf = (tail_buf + content_tok)[-800:]
                         yield content_tok
                         if _detect_repetition_loop(tail_buf):
-                            yield "\n\n[安全熔断：检测到重复循环，已中止生成]"
+                            close_hint = ""
+                            if tail_buf.count(r"\begin{aligned}") > tail_buf.count(r"\end{aligned}"):
+                                close_hint += "\n\\end{aligned}"
+                            if tail_buf.count("$$") % 2 == 1:
+                                close_hint += "\n$$"
+                            yield f"{close_hint}\n\n⚠️ 生成出现重复循环，已中止（未完成推导，请勿采信）"
                             return
                 except Exception:
                     continue

@@ -121,26 +121,33 @@ def verify_quant_response(query: str, content: str) -> Dict[str, Any]:
     """Run axiom violation checks and optional isolated Python/SymPy/Monte Carlo sandbox execution."""
     text = str(content or "")
     violations: List[str] = []
+    checked_claims = 0
 
     # 1. Negative variance check
     for m in re.finditer(r"(?:Var\([^)]+\)|方差)\s*[=≈]\s*`?(-?\d+(?:\.\d+)?(?:/\d+)?)`?", text, flags=re.IGNORECASE):
         val = _parse_signed_number(m.group(1))
-        if val is not None and val < -1e-12:
-            violations.append(f"axiom_violation: 方差为负 ({m.group(0)})，违反 Var(X) >= 0")
+        if val is not None:
+            checked_claims += 1
+            if val < -1e-12:
+                violations.append(f"axiom_violation: 方差为负 ({m.group(0)})，违反 Var(X) >= 0")
 
     # 2. Probability outside [0, 1]
     for m in re.finditer(r"\bP\([^)]+\)\s*[=≈]\s*`?(-?\d+(?:\.\d+)?(?:/\d+)?)`?", text):
         val = _parse_signed_number(m.group(1))
-        if val is not None and (val < -1e-12 or val > 1.0 + 1e-12):
-            violations.append(f"axiom_violation: 概率越界 ({m.group(0)})，违反 0 <= P <= 1")
+        if val is not None:
+            checked_claims += 1
+            if val < -1e-12 or val > 1.0 + 1e-12:
+                violations.append(f"axiom_violation: 概率越界 ({m.group(0)})，违反 0 <= P <= 1")
 
     # 3. Non-negative difference expectation E[M - U...] < 0
     for m in re.finditer(r"E\[\s*(?:M|max)[^]]*-\s*U[^]]*\]\s*[=≈]\s*`?(-?\d+(?:\.\d+)?(?:/\d+)?)`?", text, flags=re.IGNORECASE):
         val = _parse_signed_number(m.group(1))
-        if val is not None and val < -1e-12:
-            violations.append(
-                f"axiom_violation: 非负量期望为负 ({m.group(0)})，因 M >= U 恒成立，E[M - U] 必须 >= 0"
-            )
+        if val is not None:
+            checked_claims += 1
+            if val < -1e-12:
+                violations.append(
+                    f"axiom_violation: 非负量期望为负 ({m.group(0)})，因 M >= U 恒成立，E[M - U] 必须 >= 0"
+                )
 
     # 4. Hardened isolated sandbox execution for fenced Python blocks
     sandbox_runs: List[Dict[str, Any]] = []
@@ -159,20 +166,25 @@ def verify_quant_response(query: str, content: str) -> Dict[str, Any]:
 
     return {
         "ok": len(violations) == 0,
+        "checked_claims": checked_claims,
         "violations": violations,
         "sandbox_runs": sandbox_runs,
     }
 
 
 def format_verification_footer(v: Dict[str, Any]) -> str:
-    """Format a compact Markdown verification block for /advisor#quant-lab."""
+    """Format a compact Markdown verification block for /advisor#quant-lab (zero fake green checks)."""
     lines = ["\n\n---\n**【Quant-Lab 沙箱与公理自检】**"]
-    if v.get("ok"):
-        lines.append("- 公理检查：✅ 未发现负方差、越界概率或非负期望违背。")
-    else:
+    checked = int(v.get("checked_claims", 0))
+    runs = v.get("sandbox_runs", [])
+    if not v.get("ok"):
         for msg in v.get("violations", [])[:5]:
             lines.append(f"- ⚠️ {msg}")
-    for run in v.get("sandbox_runs", []):
+    elif checked == 0 and len(runs) == 0:
+        lines.append("- ⚠️ 本次未检测到可验证结论或代码，未经验算")
+    else:
+        lines.append(f"- 公理检查：✅ 已核验 {checked} 项数值断言，未发现负方差、越界概率或非负期望违背。")
+    for run in runs:
         if run["returncode"] == 0:
             lines.append(f"- 隔离沙箱代码块 #{run['idx']}：✅ 通过 (`stdout`: `{run['stdout'] or '无输出'}`)")
         elif run.get("blocked"):
