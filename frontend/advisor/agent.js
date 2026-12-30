@@ -1217,10 +1217,12 @@
     const cfg = MODELS[currentModel] || MODELS.pro;
     const deep = $("pillDeepThink") && $("pillDeepThink").classList.contains("active");
     const lib = $("pillLibrary") && $("pillLibrary").classList.contains("active");
+    const olympiad = $("pillOlympiad") && $("pillOlympiad").classList.contains("active");
     const payload = {
       message: outgoingText,
       scenario: scenario || cfg.scenario,
       enable_thinking: currentModel === "fast" ? false : Boolean(deep),
+      olympiad_mode: Boolean(olympiad),
       high_privacy_lock: Boolean(privacyLockEnabled),
       confirm_non_zdr_fallback: false,
     };
@@ -1876,6 +1878,11 @@
     $("pillLibrary")?.addEventListener("click", () => {
       const b = $("pillLibrary"); const on = b.classList.toggle("active"); b.setAttribute("aria-pressed", String(on));
       store.prefs.library = on; persistStore();
+    });
+    $("pillOlympiad")?.addEventListener("click", () => {
+      const b = $("pillOlympiad"); const on = b.classList.toggle("active"); b.setAttribute("aria-pressed", String(on));
+      store.prefs.olympiad = on; persistStore();
+      toast(on ? "已开启奥数攻坚（K=8 并行 TIR + SymPy 聚类）" : "已关闭奥数攻坚");
     });
     document.querySelectorAll(".agent-quick-card").forEach((b) => b.addEventListener("click", () => {
       openAndSend(b.dataset.prompt || b.textContent.trim(), b.dataset.scenario || null);

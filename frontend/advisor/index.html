@@ -194,7 +194,7 @@
       </div>
       <button id="agentModelPill" class="agent-model-pill" type="button" aria-haspopup="menu" aria-expanded="false">
         <span class="agent-model-dot" aria-hidden="true"></span>
-        <span id="agentModelLabel">LeoBiz Pro · 深度推演</span>
+        <span id="agentModelLabel">LeoBiz v8b-fixed · 深度推演</span>
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div class="agent-topbar-actions">
@@ -283,6 +283,7 @@
               <button id="agentAttachBtn" class="agent-tool-round" type="button" aria-label="添加附件" title="添加附件">＋</button>
               <button id="pillDeepThink" class="agent-pill active" type="button" aria-pressed="true"><span class="pill-dot"></span>深度思考</button>
               <button id="pillLibrary" class="agent-pill active" type="button" aria-pressed="true"><span class="pill-dot"></span>书库 / 检索</button>
+              <button id="pillOlympiad" class="agent-pill" type="button" aria-pressed="false" title="K=8 并行 TIR + SymPy 符号聚类 + GenSelect 挑错"><span class="pill-dot"></span>奥数攻坚 (K=8)</button>
             </div>
             <button id="agentSendBtn" class="agent-send-btn" type="submit" aria-label="发送" disabled>
               <svg class="send-arrow" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -313,7 +314,7 @@
     <div id="agentModelMenu" class="agent-model-menu" role="menu" hidden>
       <div class="agent-menu-label">推演引擎</div>
       <button type="button" class="agent-model-option" data-model="pro" role="menuitem">
-        <b>LeoBiz Pro · 深度推演</b><span>自动识别任务，启用深度思考与检索</span>
+        <b>LeoBiz v8b-fixed · 深度推演</b><span>自动识别任务，启用深度思考、SymPy 验算与奥数攻坚 (K=8)</span>
       </button>
       <button type="button" class="agent-model-option" data-model="fast" role="menuitem">
         <b>LeoBiz Fast · 极速响应</b><span>自然日常交流，低延迟响应</span>

@@ -303,6 +303,22 @@ def stream_chat_sse(
     requested_scenario = str(payload.get("scenario") or "auto")
     high_privacy_lock = bool(payload.get("high_privacy_lock", False))
     confirm_non_zdr = bool(payload.get("confirm_non_zdr_fallback", False))
+    olympiad_mode = bool(payload.get("olympiad_mode", False))
+
+    if olympiad_mode:
+        from business_ai.core.olympiad_tts import run_olympiad_attack
+        yield _format_sse("meta", {"session_id": session_id, "scenario": "quant_review", "scenario_label": "奥数攻坚 (K=8 TIR)", "olympiad_mode": True})
+        yield _format_sse("content_delta", {"delta": "⚡ **已开启奥数攻坚**：正在并行推演 8 路 TIR + SymPy 符号聚类择优…\n\n"})
+        res = run_olympiad_attack(query=query, model=cfg.ollama_model, k=8)
+        ans = res.get("winner_answer") or "未提取到有效 \\boxed{} 答案"
+        votes = res.get("votes", 0)
+        summary = (
+            f"**胜出答案**：`\\boxed{{{ans}}}`（`{votes}/8` 票，聚类分布：`{res.get('cluster_sizes', {})}`）\n"
+            f"- 触发 GenSelect 复核：`{'是' if res.get('needs_genselect') else '否'}`\n"
+        )
+        yield _format_sse("content_delta", {"delta": summary})
+        yield _format_sse("done", {"session_id": session_id, "olympiad_mode": True, "winner": ans})
+        return
 
     scenario, enable_thinking, red_team_mode, needs_rag = resolve_controls(
         query=query,
