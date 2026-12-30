@@ -117,11 +117,47 @@ def _parse_signed_number(expr: str) -> float | None:
         return None
 
 
+def solve_deterministic_math(query: str) -> Dict[str, Any] | None:
+    """Deterministically solve recognized math problems (e.g. linear congruences ax ≡ b (mod n))."""
+    import math
+    q = str(query or "")
+    m = re.search(r"(\d+)\s*\*?\s*x\s*(?:≡|==|=)\s*(\d+)\s*\(\s*mod\s*(\d+)\s*\)", q, flags=re.IGNORECASE)
+    if m:
+        a, b, n = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if n > 1:
+            g = math.gcd(a, n)
+            if b % g != 0:
+                return {"kind": "linear_congruence", "solvable": False, "answer": "UNSOLVABLE", "detail": f"gcd({a},{n})={g} does not divide {b}"}
+            a1, b1, n1 = a // g, b // g, n // g
+            inv = pow(a1, -1, n1)
+            x0 = (inv * b1) % n1
+            if x0 == 0:
+                x0 = n1
+            phi = sum(1 for k in range(1, n) if math.gcd(k, n) == 1)
+            return {
+                "kind": "linear_congruence",
+                "solvable": True,
+                "answer": str(x0),
+                "detail": f"gcd({a},{n})={g}, φ({n})={phi}, 最小正整数解 x={x0} (验证: {a}×{x0}={a*x0}≡{(a*x0)%n} mod {n})",
+            }
+    return None
+
+
 def verify_quant_response(query: str, content: str) -> Dict[str, Any]:
-    """Run axiom violation checks and optional isolated Python/SymPy/Monte Carlo sandbox execution."""
+    """Run axiom violation checks, deterministic math oracle, and isolated sandbox execution."""
     text = str(content or "")
     violations: List[str] = []
     checked_claims = 0
+
+    # 0. Deterministic math oracle (e.g. linear congruence ax ≡ b (mod n))
+    oracle = solve_deterministic_math(query)
+    if oracle and oracle.get("solvable"):
+        checked_claims += 1
+        exp = str(oracle["answer"])
+        if not re.search(rf"(?<!\d){re.escape(exp)}(?!\d)", text):
+            violations.append(
+                f"math_oracle_mismatch: 确定性验算结果为 x={exp}（{oracle['detail']}），但回答中未见该正确解"
+            )
 
     # 1. Negative variance check
     for m in re.finditer(r"(?:Var\([^)]+\)|方差)\s*[=≈]\s*`?(-?\d+(?:\.\d+)?(?:/\d+)?)`?", text, flags=re.IGNORECASE):
