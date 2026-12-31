@@ -346,7 +346,7 @@ class DualModeRAGEngine:
                 scores = self._bm25.get_scores(q_tok)
                 order = sorted(range(len(scores)), key=lambda i: float(scores[i]), reverse=True)
                 for idx in order[:top_k]:
-                    if float(scores[idx]) > 0.0:
+                    if float(scores[idx]) >= 1.5:
                         ch = dict(self.chunks[idx])
                         ch["bm25_score"] = round(float(scores[idx]), 4)
                         ch["retriever"] = "bm25"

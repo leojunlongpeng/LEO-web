@@ -11,13 +11,14 @@ from typing import Any, Dict, Generator, List, Optional
 from business_ai.core.business_persona import (
     SCENARIOS,
     build_system_prompt,
+    has_decision_or_deal_intent,
     is_pure_math_or_code_query,
     resolve_controls,
 )
 from business_ai.core.quant_verifier import format_verification_footer, verify_quant_response
 from business_ai.core.citation_guard import strip_thinking, verify_citations
 from business_ai.core.config import AdvisorSettings, get_settings
-from business_ai.core.gear_rag import build_gear_context
+from business_ai.core.gear_rag import build_gear_context, clean_book_title
 from business_ai.core.leoquant_readonly import (
     format_leoquant_context,
     get_leoquant_readonly_snapshot,
@@ -337,7 +338,21 @@ def stream_chat_sse(
         from business_ai.core.quant_verifier import solve_deterministic_math
         if solve_deterministic_math(query) is not None or is_pure_math_or_code_query(query):
             pure_math_mode = True
-    if pure_math_mode:
+
+    deal_intent = has_decision_or_deal_intent(query)
+    general_knowledge_mode = (not pure_math_mode) and (not deal_intent) and (scenario != "casual")
+    if general_knowledge_mode:
+        # Avoid dragging general knowledge (e.g. psychology) through slow red-team / quant pipelines
+        red_team_mode = False
+        enable_thinking = False
+        rag_res = {"chunks": [], "ppr_paths": [], "mode": "general_knowledge_clean", "book_rag_mode": "disabled"}
+        chunks = []
+        ppr_paths = []
+        skill_cards = []
+        lq_snap = {"available": False}
+        lq_ctx = ""
+        gear_ctx = {"cards": [], "shots": [], "prompt_block": ""}
+    elif pure_math_mode:
         rag_res = {"chunks": [], "ppr_paths": [], "mode": "isolated_pure_math", "book_rag_mode": "disabled"}
         chunks = []
         ppr_paths = []
@@ -351,7 +366,7 @@ def stream_chat_sse(
         chunks = rag_res["chunks"]
         ppr_paths = rag_res["ppr_paths"]
         skill_cards = retrieve_skills(query, scenario=scenario, top_k=3, settings=cfg) if needs_rag else []
-        lq_snap = get_leoquant_readonly_snapshot(cfg) if scenario == "quant_review" else {"available": False}
+        lq_snap = get_leoquant_readonly_snapshot(cfg) if (scenario == "quant_review" and deal_intent) else {"available": False}
         lq_ctx = format_leoquant_context(lq_snap) if lq_snap.get("available") else ""
         gear_ctx = build_gear_context(query, scenario, chunks, skill_cards) if needs_rag else {"cards": [], "shots": [], "prompt_block": ""}
 
@@ -366,6 +381,7 @@ def stream_chat_sse(
         settings=cfg,
         gear_context=gear_ctx.get("prompt_block", ""),
         pure_math_mode=pure_math_mode,
+        general_knowledge_mode=general_knowledge_mode,
     )
 
     messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
@@ -548,31 +564,31 @@ def stream_chat_sse(
         ppr_paths=ppr_paths,
         leoquant_snapshot=lq_snap if lq_snap.get("available") else None,
         skill_cards=skill_cards,
-        extra_known_books=(rag.study_book_titles if (scenario == "casual" and not pure_math_mode) else None),
+        extra_known_books=None,
     )
 
-    has_citations = bool(chunks or ppr_paths or skill_cards or lq_snap.get("available"))
-    citations_payload = {
-        "has_citations": has_citations,
-        "books": [
+    clean_books = []
+    seen_bt = set()
+    for c in chunks:
+        bt = clean_book_title(c.get("book_title", ""))
+        if not bt or bt in seen_bt:
+            continue
+        seen_bt.add(bt)
+        clean_books.append(
             {
                 "chunk_id": c.get("chunk_id"),
-                "book_title": c.get("book_title"),
-                "chapter": c.get("chapter"),
-                "snippet": str(c.get("text") or "")[:140],
+                "book_title": bt,
+                "chapter": "",
                 "retriever": c.get("retriever", "bm25"),
             }
-            for c in chunks
-        ],
-        "ppr_paths": ppr_paths,
-        "skills": [
-            {
-                "behavior_id": s["behavior_id"],
-                "title": s["title"],
-                "source": s["source"],
-            }
-            for s in skill_cards
-        ],
+        )
+
+    has_citations = bool(clean_books)
+    citations_payload = {
+        "has_citations": has_citations,
+        "books": clean_books[:3],
+        "ppr_paths": [],
+        "skills": [],
         "leoquant_source": (
             {
                 "available": True,
@@ -584,7 +600,6 @@ def stream_chat_sse(
         ),
         "guard": {
             "status": guard["status"],
-            "badge_label": guard["badge_label"],
             "verified_books": guard["verified_books"],
             "unverified_books": guard["unverified_books"],
             "verified_numbers": guard["verified_numbers"],
@@ -592,15 +607,7 @@ def stream_chat_sse(
         },
     }
 
-    final_stored = (
-        guard["annotated_text"]
-        if (has_citations and guard["status"] != "verified")
-        else visible_final
-    )
-    if has_citations and guard["status"] != "verified" and final_stored != visible_final:
-        extra_note = final_stored[len(visible_final) :]
-        if extra_note:
-            yield _format_sse("content_delta", {"delta": extra_note})
+    final_stored = visible_final
 
     _save_message(
         session_id,

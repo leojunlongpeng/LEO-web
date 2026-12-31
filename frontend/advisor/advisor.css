@@ -779,3 +779,20 @@
     justify-content: center;
   }
 }
+
+/* Gemini minimalist inline reference hint inside thinking panel */
+.advisor-page .agent-think-refs {
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(226, 232, 240, 0.58);
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  letter-spacing: 0.01em;
+}
+.advisor-page .agent-think-body {
+  white-space: pre-wrap;
+}
+.advisor-page .agent-sources {
+  display: none !important;
+}

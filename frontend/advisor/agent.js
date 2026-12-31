@@ -303,7 +303,9 @@
         html += `<li>${renderInline(line.replace(/^[-*+]\s+/, ""))}</li>`;
       } else if (/^\d+[.)]\s+/.test(line)) {
         if (inUl) { html += "</ul>"; inUl = false; }
-        if (!inOl) { html += "<ol>"; inOl = true; }
+        const olMatch = line.match(/^(\d+)[.)]\s+/);
+        const startNum = olMatch ? Number(olMatch[1]) : 1;
+        if (!inOl) { html += startNum > 1 ? `<ol start="${startNum}">` : "<ol>"; inOl = true; }
         html += `<li>${renderInline(line.replace(/^\d+[.)]\s+/, ""))}</li>`;
       } else if (/^---+$/.test(line)) {
         closeLists(); html += "<hr>";
@@ -882,7 +884,20 @@
   }
   function setThinkingText(turn, text) {
     const ui = turn.assistantUi; if (!ui || !ui.cdThink) return;
-    ui.cdThink.textContent = text || "";
+    const rawBooks = (turn.citations && Array.isArray(turn.citations.books)) ? turn.citations.books : [];
+    const seen = new Set();
+    const titles = [];
+    for (const b of rawBooks) {
+      const t = String((b && b.book_title) || "").replace(/\.(?:pdf|epub|rar|zip|txt)$/i, "").replace(/[\(（](?:NEW|宏观卡片|珍藏版)[\)）]/gi, "").trim();
+      if (t && !seen.has(t)) { seen.add(t); titles.push(t); }
+      if (titles.length >= 3) break;
+    }
+    const cleanText = String(text || "");
+    if (titles.length) {
+      ui.cdThink.innerHTML = `<div class="agent-think-refs">已检索参考：${escapeHtml(titles.join(" · "))}</div>${cleanText ? `<div class="agent-think-body">${escapeHtml(cleanText)}</div>` : ""}`;
+    } else {
+      ui.cdThink.textContent = cleanText;
+    }
   }
   function renderStreamingContent(turn) {
     const ui = turn.assistantUi; if (!ui || !ui.md) return;
@@ -923,25 +938,20 @@
     const cd = ui.countdown;
     cd.hidden = false; cd.classList.remove("is-waiting", "is-open"); cd.classList.add("is-done");
     ui.cdStage.textContent = "";
-    ui.cdDoneText.textContent = `推演完成${estimate ? `（预估 ${Math.round(estimate)}s · 实际 ${Number(actual || 0).toFixed(1)}s）` : ""}`;
-    ui.cdDoneToggle.style.display = hasThinking ? "" : "none";
+    const actNum = Number(actual || 0);
+    ui.cdDoneText.textContent = actNum > 0 ? `推演完成（${actNum.toFixed(1)}s）` : "推演完成";
+    const hasRefs = Boolean(turn.citations && Array.isArray(turn.citations.books) && turn.citations.books.length);
+    ui.cdDoneToggle.style.display = (hasThinking || hasRefs) ? "" : "none";
     ui.cdDoneToggle.textContent = "查看思考过程 ⌄";
   }
   function renderSources(turn) {
     const ui = turn.assistantUi; if (!ui) return;
-    const cit = turn.citations;
-    if (!cit) { ui.sources.hidden = true; return; }
-    const has = cit.has_citations !== undefined ? cit.has_citations : (countCitations(cit) > 0);
-    if (!has) { ui.sources.hidden = true; return; }
-    ui.sources.hidden = false;
-    const books = cit.books || [], skills = cit.skills || [], paths = cit.ppr_paths || [];
-    let body = "";
-    if (books.length) body += `<div><strong>参考来源：</strong>${books.map((b) => `《${escapeHtml(b.book_title || "")}》${b.chapter ? "（" + escapeHtml(b.chapter) + "）" : ""}`).join("、")}</div>`;
-    if (skills.length) body += `<div><strong>行为卡：</strong>${skills.map((s) => `<code>${escapeHtml(s.title || s.behavior_id || "")}</code>`).join("；")}</div>`;
-    if (paths.length) body += `<div><strong>跨书路径：</strong>${paths.map((p) => `<code>${escapeHtml(p.path_text || "")}</code>`).join(" ")}</div>`;
-    const guard = cit.guard || {};
-    if (guard.badge_label) body += `<div style="margin-top:4px;">${escapeHtml(guard.badge_label)}</div>`;
-    ui.sources.innerHTML = `<summary>参考来源（书库 / Skills）· ${countCitations(cit)} 处</summary><div class="agent-sources-body">${body || "无具体来源条目"}</div>`;
+    // Gemini minimalist UI: never show a bulky bottom sources/debug box; fold clean refs into thinking panel only.
+    if (ui.sources) {
+      ui.sources.hidden = true;
+      ui.sources.innerHTML = "";
+    }
+    setThinkingText(turn, turn.thinking);
   }
   function renderActions(turn) {
     const ui = turn.assistantUi; if (!ui) return;

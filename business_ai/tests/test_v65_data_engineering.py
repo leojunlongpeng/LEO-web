@@ -214,10 +214,10 @@ def test_cold_hot_rag_and_gear_context(tmp_path: Path):
     assert hot_hits and all(h.get("quality_tier") != "C" for h in hot_hits)
 
     gear = build_gear_context("某公司应收账款增速远高于营收，现金流变差，如何判断财报风险？", "financial", hits)
-    assert len(gear["cards"]) == 2 and len(gear["shots"]) == 2
-    assert "GEAR 元认知规则卡" in gear["prompt_block"]
-    assert "GEAR+2-shot" in gear["prompt_block"]
+    assert len(gear["cards"]) == 2
+    assert "分析框架参考" in gear["prompt_block"]
     assert build_gear_context("随便聊聊", "casual", hits)["prompt_block"] == ""
+    assert build_gear_context("跟我讲一下心理学的知识", "quant_review", [])["prompt_block"] == ""
 
 
 def test_gear_prompt_injection_and_casual_unchanged():

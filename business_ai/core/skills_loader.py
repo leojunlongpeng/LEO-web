@@ -137,21 +137,21 @@ def retrieve_skills(
     q_tokens = set(_tokenize_simple(query))
     scored: List[tuple[float, Dict[str, Any]]] = []
     for c in cards:
-        score = 0.0
-        if scenario in c["scenarios"]:
-            score += 3.0
         c_tokens = set(_tokenize_simple(f"{c['title']} {c['trigger']} {c['steps']} {c['pitfall']}"))
         overlap = len(q_tokens & c_tokens)
-        score += float(overlap)
+        if overlap < 1:
+            continue
+        score = float(overlap)
+        if scenario in c["scenarios"]:
+            score += 2.0
         # Prioritize bespoke red-team card when red-team / negotiation / quant review triggers
         if c["behavior_id"] == "local-devils-advocate-redteam" and scenario in {"negotiation", "quant_review", "financial"}:
-            score += 2.2
+            score += 1.5
         if c["behavior_id"] == "local-high-eq-reply-rewriter" and scenario == "high_eq":
-            score += 3.5
+            score += 2.5
         if c["behavior_id"] == "local-batna-game-theory" and scenario == "negotiation":
-            score += 2.0
-        if score > 0:
-            scored.append((score, c))
+            score += 1.5
+        scored.append((score, c))
     scored.sort(key=lambda x: x[0], reverse=True)
     return [c for _, c in scored[:top_k]]
 

@@ -168,6 +168,20 @@ _PURE_MATH_SYSTEM_PROMPT = """你是一位严谨高效的量化研究与数理�
 3. **公式洁净铁律**：每段核心公式后紧跟 1 句人话解释；优先简洁单行写法，多行公式确保 `$$` 与 `\\begin{aligned}...\\end{aligned}` 严格成对闭合。"""
 
 
+_DECISION_DEAL_KEYWORDS = (
+    "谈判", "压价", "砍价", "合同", "报价", "甲乙方", "甲方", "排他", "条款", "违约金",
+    "账期", "定金", "预付", "batna", "leoquant", "持仓", "仓位", "加仓", "减仓", "止损",
+    "财报", "估值", "毛利", "现金流", "应收", "资产负债", "投资决策", "买入", "卖出",
+    "红队", "反驳", "压力测试", "排雷", "我的方案", "合伙人", "pitch", "提案", "催款",
+)
+
+
+def has_decision_or_deal_intent(query: str) -> bool:
+    """Return True only when user asks about deals, contracts, finance/portfolio decisions, or red-teaming."""
+    q = str(query or "").lower()
+    return any(k in q for k in _DECISION_DEAL_KEYWORDS)
+
+
 def build_system_prompt(
     scenario: str,
     red_team_mode: bool,
@@ -179,52 +193,50 @@ def build_system_prompt(
     settings: AdvisorSettings | None = None,
     gear_context: str = "",
     pure_math_mode: bool = False,
+    general_knowledge_mode: bool = False,
 ) -> str:
-    """Construct natural friend prompt for casual chat, pure-math prompt, or anti-sycophancy pro prompt."""
+    """Construct natural friend prompt for casual chat, clean general-knowledge prompt, pure-math prompt, or pro prompt."""
     if pure_math_mode:
         return _PURE_MATH_SYSTEM_PROMPT
 
-    if scenario == "casual":
+    if scenario == "casual" or general_knowledge_mode:
         return (
-            "你是 LeoBiz，像一个脑子很灵、说话松弛有分寸的老朋友，平时跟熟人微信聊天那种自然语气。\n"
-            "说话原则：\n"
-            "1. 每次都紧扣对方刚说的具体内容自然接话，真诚、放松、正常口语，不要胡言乱语或强行玩梗，也不要复读前面说过的话；\n"
-            "2. 长度随对方自然匹配：对方只是打招呼就简短轻松回一句；对方说累、聊吃的或吐槽就先共情再给接地气的具体想法；\n"
-            "3. 被问“你是谁”时，用轻松口吻说自己是 LeoBiz，平时能陪聊、遇到正事也能帮忙拆解；\n"
-            "4. 严禁自称“作为 AI 助手”，严禁动不动列 1. 2. 3. 条目，严禁结尾问“请问有什么我可以帮您的？”，严禁使用“值得注意的是 / 总而言之 / 赋能 / 抓手 / 双刃剑”；\n"
-            "5. 闲聊时不要扯工作、商业理论或书名，也不要输出 <think> 标签。"
+            "你是 LeoBiz，思维敏锐、表达自然通透，像一位博学又靠谱的朋友。\n"
+            "回答原则：\n"
+            "1. 用流畅自然、有洞察力的中文直接讲清楚，像顶尖学者聊天一样好懂，不要打官腔、不要用 AI 八股（禁用“值得注意的是 / 总而言之 / 赋能 / 抓手 / 双刃剑”）；\n"
+            "2. 结构清晰即可，列表编号自然连续递增（1. 2. 3. 4.），不要每条都写成僵硬的“原理：/ 反证：/ 结论：”模板；\n"
+            "3. 除非用户明确要求，不要在科普或日常话题里强行扯商战、投资或书名，也不要像念书单一样报出处；\n"
+            "4. 轻松自然，不输出多余的免责声明或警告套话。"
         )
 
     constraints = load_objective_constraints(settings)
     parts = [
-        "你是 LeoBiz v6.5（个人专属商业博弈与投研参谋）。",
+        "你是 LeoBiz（个人专属商业博弈与投研参谋）。",
         "核心纪律：",
         "1. 干脆利落说人话，结论先于铺垫，不打官腔，严禁 AI 八股腔（禁用“值得注意的是”“赋能抓手”“总而言之”“双刃剑”）。",
-        "2. 忠实引用与拒答校准（OpenAI 2025.09）：所有《书名》引用与财务数值必须严格来自下方检索切片或只读快照；证据不足时直接声明“现有证据不足，需核实以下信息”，严禁编造。",
+        "2. 自然融会贯通所参考的知识，绝不要像念书单一样刻意报出处或强行加“[参考：《xxx》]”（除非用户主动问“这句话出自哪本书”）。所有财务数值与引用必须忠实于证据；证据不足时直接说缺哪些信息，严禁编造。",
         "3. 涉及合同/法律风险时简短附注“非正式法律意见”；涉及投研分析时简短附注“不构成投资建议”。",
         f"\n【当前场景】：{SCENARIOS.get(scenario, {}).get('label', scenario)}",
     ]
 
     if red_team_mode:
         parts.append(
-            "\n【第三人称红队质疑权（SPT — Third-Person Red-Team Mandate）】："
-            "在 <think> 中必须先将“我的方案/我的判断”改写为第三人称客观对象（“该决策者的方案”），"
-            "独立审计其现金流、下行回撤、BATNA 底牌、激励结构与逻辑漏洞。"
-            "一旦发现与客观事实或硬约束冲突，必须直接指出并给出反证，禁止无条件顺从或拍马屁！"
+            "\n【批判性审计视角】：在涉及方案评估、签约或投资决策时，先客观看待风险、下行边界与替代方案（BATNA），发现逻辑漏洞或与硬约束冲突时直接指出，不无条件附和。"
         )
 
     if enable_thinking:
-        parts.append("\n请在回复最前先用 <think>...</think> 完成精炼推理审计（严格控制在 150 字以内，迅速收敛），随后立刻闭合 </think> 并输出面向用户的干货正文。")
+        parts.append("\n请在回复最前先用 <think>...</think> 完成精炼推理，随后闭合 </think> 输出清晰自然的干货正文。")
 
-    parts.append("\n【客观硬约束档案（不含主观偏好）】：\n" + constraints[:1600])
+    if retrieved_chunks or skill_cards or leoquant_context:
+        parts.append("\n【客观硬约束档案（不含主观偏好）】：\n" + constraints[:1600])
 
     if skill_cards:
         sk_lines = []
         for sk in skill_cards[:3]:
             sk_lines.append(
-                f"- [{sk['behavior_id']}] {sk['title']} | 触发：{sk['trigger'][:120]} | 动作：{sk['steps'][:220]}"
+                f"- {sk['title']} | 动作：{sk['steps'][:220]}"
             )
-        parts.append("\n【已匹配元认知行为卡】：\n" + "\n".join(sk_lines))
+        parts.append("\n【可参考分析动作（自然融入，不要念出卡片名称）】：\n" + "\n".join(sk_lines))
 
     if gear_context:
         parts.append("\n" + gear_context[:2000])
@@ -232,15 +244,13 @@ def build_system_prompt(
     if retrieved_chunks:
         ck_lines = []
         for i, ch in enumerate(retrieved_chunks[:4], start=1):
-            ck_lines.append(
-                f"[{i}] 《{ch.get('book_title')}》- {ch.get('chapter', '')}\n"
-                f"{ch.get('context_header', '')}\n{ch.get('text', '')}"
-            )
-        parts.append("\n【检索证据切片（Contextual Retrieval）】：\n" + "\n\n".join(ck_lines))
+            hdr = ch.get("book_title", "")
+            ck_lines.append(f"[{i}] {hdr}\n{ch.get('text', '')}")
+        parts.append("\n【内部检索参考（消化后自然表述，勿刻意报书单）】：\n" + "\n\n".join(ck_lines))
 
     if ppr_paths:
         pp_lines = [f"- ({p['hops']}跳) {p['path_text']}" for p in ppr_paths[:3]]
-        parts.append("\n【跨书知识图谱路径（HippoRAG 2 + CatRAG PPR）】：\n" + "\n".join(pp_lines))
+        parts.append("\n【跨书关联脉络】：\n" + "\n".join(pp_lines))
 
     if scenario == "quant_review" and leoquant_context:
         parts.append("\n【LeoQuant 2 只读快照】：\n" + leoquant_context)

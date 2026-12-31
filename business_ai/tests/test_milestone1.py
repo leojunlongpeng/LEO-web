@@ -218,7 +218,8 @@ def test_fastapi_auth_rate_limit_and_sse_flows(monkeypatch):
     cit_payload = next(d for n, d in neg_evs if n == "citations")
     assert cit_payload["has_citations"] is True
     assert cit_payload["guard"]["status"] == "verified"
-    assert len(cit_payload["ppr_paths"]) >= 1
+    assert cit_payload["ppr_paths"] == []
+    assert cit_payload["skills"] == []
 
     # Clean up test sessions
     client.delete(f"/api/advisor/sessions/{cas_sid}", headers=headers)

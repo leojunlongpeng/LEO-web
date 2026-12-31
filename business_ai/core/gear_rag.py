@@ -105,6 +105,25 @@ def _tokens(text: str) -> List[str]:
     return out
 
 
+_DIRTY_TITLE_RE = re.compile(
+    r"(?:\.(?:pdf|epub|rar|zip|txt|mobi|azw3))$"
+    r"|[\(（]\s*(?:new|宏观卡片|珍藏版|典藏版|修订版|最新版|华章经典[^\)）]*|电子书|扫描版|高清版)\s*[\)）]"
+    r"|【[^】]{0,24}】",
+    flags=re.IGNORECASE,
+)
+
+
+def clean_book_title(title: str) -> str:
+    """Strip dirty file extensions and internal pack tags from book titles."""
+    s = str(title or "").strip()
+    if not s:
+        return ""
+    s = _DIRTY_TITLE_RE.sub("", s)
+    s = re.sub(r"\.(?:pdf|epub|rar|zip|txt|mobi|azw3)\b", "", s, flags=re.IGNORECASE)
+    s = re.sub(r"\s+", " ", s).strip(" -_·—，,。.()（）")
+    return s
+
+
 def select_gear_cards(
     query: str,
     scenario: str,
@@ -114,28 +133,19 @@ def select_gear_cards(
     q = (query or "").lower()
     scored: List[Tuple[float, Dict[str, Any]]] = []
     for card in GEAR_RULE_CARDS:
-        score = 0.0
+        kw_hits = sum(1 for kw in card.get("keywords", []) if kw.lower() in q)
+        if kw_hits < 1:
+            continue
+        score = kw_hits * 1.5
         if scenario in card.get("scenarios", []):
-            score += 2.0
-        for kw in card.get("keywords", []):
-            if kw.lower() in q:
-                score += 1.5
-        # If an existing matched skill card shares vocabulary, boost.
+            score += 1.0
         for sk in skill_cards or []:
             st = f"{sk.get('title', '')} {sk.get('trigger', '')}".lower()
             if any(kw.lower() in st for kw in card.get("keywords", []) if len(kw) >= 2):
-                score += 0.8
+                score += 0.5
         scored.append((score, card))
     scored.sort(key=lambda x: x[0], reverse=True)
-    chosen = [c for _, c in scored[:k]]
-    # Guarantee 2 cards even for generic queries.
-    if len(chosen) < k:
-        for card in GEAR_RULE_CARDS:
-            if card not in chosen:
-                chosen.append(card)
-            if len(chosen) >= k:
-                break
-    return chosen
+    return [c for _, c in scored[:k]]
 
 
 def select_compact_shots(chunks: List[Dict[str, Any]], k: int = 2) -> List[Dict[str, str]]:
@@ -151,21 +161,12 @@ def select_compact_shots(chunks: List[Dict[str, Any]], k: int = 2) -> List[Dict[
     ranked.sort(key=lambda x: x[0], reverse=True)
     out: List[Dict[str, str]] = []
     for _, ch in ranked[:k]:
-        title = str(ch.get("book_title") or "检索片段")
-        chapter = str(ch.get("chapter") or "").strip()
+        title = clean_book_title(str(ch.get("book_title") or ""))
         body = re.sub(r"\s+", " ", str(ch.get("text") or "")).strip()
-        # Remove a leading metadata header if present, then clamp.
         body = re.sub(r"^【[^】]{4,180}】\s*", "", body)
         snippet = body[:230].strip()
-        if snippet:
-            out.append(
-                {
-                    "title": f"《{title}》" + (f" · {chapter}" if chapter else ""),
-                    "text": f"范例引用：{snippet} → 应用：先核对事实与数字边界，再形成结论或反证。",
-                }
-            )
-    if len(out) < k:
-        out.extend(_GEAR_FALLBACK_SHOTS[: k - len(out)])
+        if snippet and title:
+            out.append({"title": title, "text": snippet})
     return out[:k]
 
 
@@ -178,13 +179,12 @@ def build_gear_context(
     if scenario == "casual":
         return {"cards": [], "shots": [], "prompt_block": ""}
     cards = select_gear_cards(query, scenario, skill_cards=skill_cards, k=2)
+    if not cards:
+        return {"cards": [], "shots": [], "prompt_block": ""}
     shots = select_compact_shots(retrieved_chunks or [], k=2)
-    lines = ["【GEAR 元认知规则卡（AACL 2026，2 张）】"]
+    lines = ["【分析框架参考（仅在贴合当前问题时自然融入，禁止生硬套用）】"]
     for i, c in enumerate(cards, 1):
         lines.append(f"{i}. {c['title']}：{c['rule']}")
-    lines.append("【GEAR+2-shot 高分范例（2 条）】")
-    for i, s in enumerate(shots, 1):
-        lines.append(f"{i}. {s['title']}：{s['text']}")
     block = "\n".join(lines)
     return {"cards": cards, "shots": shots, "prompt_block": block}
 
@@ -237,23 +237,33 @@ class ColdBookPack:
         if not self._index:
             return []
         qt = _tokens(query)
+        q_set = Counter(t for t in qt if t)
+        if not q_set:
+            return []
         scored = []
         for b, dt in self._index:
+            d_set = Counter(t for t in dt if t)
+            overlap = sum(min(q_set[t], d_set[t]) for t in q_set)
+            if overlap < 2:
+                continue
             sc = _term_overlap_score(qt, dt)
-            if sc > 0:
+            if sc >= 0.14:
                 scored.append((sc, b))
         scored.sort(key=lambda x: x[0], reverse=True)
         out = []
         for sc, b in scored[:top_k]:
             principles = b.get("principles") or []
             txt = "；".join(str(x) for x in principles[:2]) or str(b.get("macro_card") or "")
+            cleaned_title = clean_book_title(b.get("book_title", ""))
+            if not cleaned_title:
+                continue
             out.append(
                 {
-                    "chunk_id": f"cold:{b.get('book_id', b.get('book_title'))}",
-                    "book_title": b.get("book_title", ""),
-                    "chapter": "宏观卡片",
+                    "chunk_id": f"cold:{b.get('book_id', cleaned_title)}",
+                    "book_title": cleaned_title,
+                    "chapter": "",
                     "quality_tier": b.get("tier", ""),
-                    "context_header": f"【{b.get('book_title', '')} | {b.get('author_or_category', '')} | 宏观卡片】",
+                    "context_header": "",
                     "text": txt,
                     "score": round(sc, 4),
                     "retriever": "cold_book_pack",
@@ -307,18 +317,21 @@ class HotBookRAG:
         scored: List[Tuple[float, int]] = []
         for i, d in enumerate(self._tokens):
             common = set(q) & set(d)
-            if not common:
+            if len(common) < 2:
                 continue
             sc = 0.0
             dl = sum(d.values()) or 1
             for t in common:
                 idf = math.log((n + 1) / (self._df.get(t, 0) + 1)) + 1.0
                 sc += min(q[t], d[t]) * idf / math.sqrt(dl)
-            scored.append((sc, i))
+            min_sc = 0.25 if n < 20 else 1.8
+            if sc >= min_sc:
+                scored.append((sc, i))
         scored.sort(reverse=True)
         out = []
         for sc, i in scored[:top_k]:
             row = dict(self.chunks[i])
+            row["book_title"] = clean_book_title(row.get("book_title", ""))
             row["score"] = round(sc, 4)
             row["retriever"] = "hot_book_bm25"
             out.append(row)
