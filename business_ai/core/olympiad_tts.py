@@ -78,7 +78,7 @@ def _ollama_sample(model: str, prompt: str, temp: float = 0.7, ollama_url: str =
             {"role": "user", "content": prompt},
         ],
         "stream": False,
-        "options": {"temperature": temp, "top_p": 0.95, "top_k": 20, "num_ctx": 16384, "num_predict": 1024},
+        "options": {"temperature": temp, "top_p": 0.95, "top_k": 20, "num_ctx": 16384, "num_predict": 4096},
     }
     req = urllib.request.Request(
         f"{ollama_url.rstrip('/')}/api/chat",

@@ -332,6 +332,11 @@ def stream_chat_sse(
     _save_message(session_id, role="user", content=query, scenario=scenario, settings=cfg)
 
     pure_math_mode = (scenario == "quant_review") and is_pure_math_or_code_query(query)
+    if not pure_math_mode:
+        # Also trigger deterministic SymPy verification mode for direct calculus/function/congruence queries
+        from business_ai.core.quant_verifier import solve_deterministic_math
+        if solve_deterministic_math(query) is not None or is_pure_math_or_code_query(query):
+            pure_math_mode = True
     if pure_math_mode:
         rag_res = {"chunks": [], "ppr_paths": [], "mode": "isolated_pure_math", "book_rag_mode": "disabled"}
         chunks = []
@@ -368,6 +373,18 @@ def stream_chat_sse(
     for hm in history_rows[-24:]:
         if hm["role"] in {"user", "assistant"}:
             messages.append({"role": hm["role"], "content": hm["content"]})
+    # Pre-solve deterministic math with SymPy before generation so the model never contradicts the exact oracle
+    if pure_math_mode:
+        from business_ai.core.quant_verifier import solve_deterministic_math
+        _pre_oracle = solve_deterministic_math(query)
+        if _pre_oracle and _pre_oracle.get("solvable"):
+            messages.append({
+                "role": "system",
+                "content": (
+                    f"【SymPy 沙盒预验算真值】答案={_pre_oracle['answer']}（{_pre_oracle['detail']}）。"
+                    "请据此给出清晰严谨的完整推导，最终结论数值必须与上述真值完全一致，严禁编造冲突结果。"
+                ),
+            })
     messages.append({"role": "user", "content": query})
 
     yield _format_sse(
@@ -482,17 +499,19 @@ def stream_chat_sse(
         qv = verify_quant_response(query, visible_final)
         if not qv["ok"]:
             err_summary = "\n".join(f"- {v}" for v in qv["violations"][:5])
-            fix_header = "\n\n---\n**【检测到公理/沙箱异常，正在自动回溯修正】**\n"
+            oracle_truth = str(qv.get("oracle_detail") or "").strip()
+            fix_header = "\n\n---\n**【检测到公理/沙箱偏差，已按 SymPy 沙盒真值自动修正】**\n"
             yield _format_sse("content_delta", {"delta": fix_header})
             visible_final += fix_header
+            truth_block = f"\n确定性 SymPy 真值（必须严格以此为准）：{oracle_truth}\n" if oracle_truth else ""
             fix_messages = list(messages) + [
                 {"role": "assistant", "content": content_buf or visible_final},
                 {
                     "role": "user",
                     "content": (
-                        "系统自动自检发现你的上一版回答存在以下数学公理违背或沙箱执行错误：\n"
-                        f"{err_summary}\n\n"
-                        "请立刻定位错误位置，严格重新推导并修正，给出最终核验通过的答案（若无法闭合请如实说明卡在哪一步）。"
+                        "系统自动 Stop-and-Execute 沙盒验算发现你的上一版回答存在以下偏差：\n"
+                        f"{err_summary}\n{truth_block}\n"
+                        "请严格以上述 SymPy/沙盒实算真值为准，简明给出修正后的最终结论与关键步骤，禁止重复错误数值或伪造代码输出。"
                     ),
                 },
             ]

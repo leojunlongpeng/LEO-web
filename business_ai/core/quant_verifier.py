@@ -117,10 +117,26 @@ def _parse_signed_number(expr: str) -> float | None:
         return None
 
 
+def _normalize_sympy_expr(raw: str) -> str:
+    s = str(raw or "").strip()
+    s = s.replace("−", "-").replace("–", "-").replace("×", "*").replace("·", "*")
+    s = s.replace("^", "**").replace("e**x", "exp(x)").replace("e^x", "exp(x)")
+    s = re.sub(r"\be\*\*\(([^)]+)\)", r"exp(\1)", s)
+    s = re.sub(r"\be\*\*([A-Za-z0-9_]+)", r"exp(\1)", s)
+    # Implicit multiplication: 3x -> 3*x, 9x -> 9*x, x exp -> x*exp, )( -> )*(
+    s = re.sub(r"(\d)\s*([A-Za-z(])", r"\1*\2", s)
+    s = re.sub(r"([xX])\s*(exp|sin|cos|tan|log|ln|sqrt)\(", r"\1*\2(", s)
+    s = re.sub(r"([xX])\s*\(", r"\1*(", s)
+    s = re.sub(r"\)\s*\(", r")*(", s)
+    return s.strip()
+
+
 def solve_deterministic_math(query: str) -> Dict[str, Any] | None:
-    """Deterministically solve recognized math problems (e.g. linear congruences ax ≡ b (mod n))."""
+    """Deterministically solve recognized math problems: linear congruences, closed-interval extrema, definite integrals."""
     import math
     q = str(query or "")
+
+    # 1. Linear congruence: ax ≡ b (mod n)
     m = re.search(r"(\d+)\s*\*?\s*x\s*(?:≡|==|=)\s*(\d+)\s*\(\s*mod\s*(\d+)\s*\)", q, flags=re.IGNORECASE)
     if m:
         a, b, n = int(m.group(1)), int(m.group(2)), int(m.group(3))
@@ -138,25 +154,107 @@ def solve_deterministic_math(query: str) -> Dict[str, Any] | None:
                 "kind": "linear_congruence",
                 "solvable": True,
                 "answer": str(x0),
+                "expected_tokens": [str(x0)],
                 "detail": f"gcd({a},{n})={g}, φ({n})={phi}, 最小正整数解 x={x0} (验证: {a}×{x0}={a*x0}≡{(a*x0)%n} mod {n})",
             }
+
+    # 2. Closed-interval extrema: f(x) = <expr> on [a, b]
+    mf = re.search(
+        r"f\s*\(\s*x\s*\)\s*=\s*([^\n，,。;；]+?)\s*(?:在|on)(?:闭?区间)?\s*\[\s*(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)\s*\]",
+        q,
+        flags=re.IGNORECASE,
+    )
+    if mf:
+        try:
+            import sympy as sp
+            x = sp.Symbol("x", real=True)
+            expr_str = _normalize_sympy_expr(mf.group(1))
+            a_val = sp.nsimplify(mf.group(2))
+            b_val = sp.nsimplify(mf.group(3))
+            if float(a_val) < float(b_val):
+                f = sp.sympify(expr_str, locals={"x": x, "exp": sp.exp, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "log": sp.log, "ln": sp.log, "sqrt": sp.sqrt, "e": sp.E, "pi": sp.pi})
+                fp = sp.diff(f, x)
+                crits = [sp.simplify(p) for p in sp.solve(sp.Eq(fp, 0), x) if p.is_real]
+                pts = [a_val, b_val] + [p for p in crits if float(a_val) <= float(p) <= float(b_val)]
+                # deduplicate by numeric value
+                uniq_pts = []
+                for p in pts:
+                    if not any(abs(float(p) - float(u)) < 1e-12 for u in uniq_pts):
+                        uniq_pts.append(p)
+                vals = [(p, sp.simplify(f.subs(x, p))) for p in uniq_pts]
+                max_pt, max_v = max(vals, key=lambda kv: float(kv[1]))
+                min_pt, min_v = min(vals, key=lambda kv: float(kv[1]))
+                max_s = str(max_v)
+                min_s = str(min_v)
+                return {
+                    "kind": "func_extrema",
+                    "solvable": True,
+                    "answer": f"max={max_s}, min={min_s}",
+                    "expected_tokens": [max_s, min_s],
+                    "detail": f"f'(x)={fp}; 最大值 f({max_pt})={max_s}, 最小值 f({min_pt})={min_s}",
+                }
+        except Exception:
+            pass
+
+    # 3. Definite integral: ∫_a^b <expr> dx or \int_a^b <expr> dx
+    mi = re.search(
+        r"(?:∫|\\int)\s*_\{?\s*(-?\d+(?:\.\d+)?)\s*\}?\s*\^\{?\s*(-?\d+(?:\.\d+)?)\s*\}?\s*(.+?)\s*(?:d\s*x|\\,?\s*dx)",
+        q,
+        flags=re.IGNORECASE,
+    )
+    if mi:
+        try:
+            import sympy as sp
+            x = sp.Symbol("x", real=True)
+            a_val = sp.nsimplify(mi.group(1))
+            b_val = sp.nsimplify(mi.group(2))
+            body_raw = mi.group(3).strip().replace("eˣ", "exp(x)").replace("x^", "x**")
+            body = _normalize_sympy_expr(body_raw)
+            f = sp.sympify(body, locals={"x": x, "exp": sp.exp, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "log": sp.log, "ln": sp.log, "sqrt": sp.sqrt, "e": sp.E, "pi": sp.pi})
+            res = sp.simplify(sp.integrate(f, (x, a_val, b_val)))
+            res_s = str(res)
+            res_f = f"{float(res.evalf()):.6g}"
+            return {
+                "kind": "definite_integral",
+                "solvable": True,
+                "answer": res_s,
+                "expected_tokens": [res_s],
+                "detail": f"∫_{a_val}^{b_val} ({f}) dx = {res_s} (≈ {res_f})",
+            }
+        except Exception:
+            pass
+
     return None
 
 
+def _extract_numeric_tokens(s: str) -> List[float]:
+    nums: List[float] = []
+    for m in re.findall(r"(?<![A-Za-z0-9_])(-?\d+(?:\.\d+)?)(?![A-Za-z0-9_])", str(s or "")):
+        try:
+            nums.append(float(m))
+        except Exception:
+            pass
+    return nums
+
+
 def verify_quant_response(query: str, content: str) -> Dict[str, Any]:
-    """Run axiom violation checks, deterministic math oracle, and isolated sandbox execution."""
+    """Run axiom violation checks, deterministic SymPy math oracle, and isolated sandbox execution."""
     text = str(content or "")
     violations: List[str] = []
     checked_claims = 0
+    oracle_detail = ""
 
-    # 0. Deterministic math oracle (e.g. linear congruence ax ≡ b (mod n))
+    # 0. Deterministic SymPy math oracle (linear congruence / closed-interval extrema / definite integral)
+    prose_without_code = re.sub(r"```(?:python|py)\s*\n[\s\S]*?```", " ", text, flags=re.IGNORECASE)
     oracle = solve_deterministic_math(query)
     if oracle and oracle.get("solvable"):
         checked_claims += 1
-        exp = str(oracle["answer"])
-        if not re.search(rf"(?<!\d){re.escape(exp)}(?!\d)", text):
+        oracle_detail = f"{oracle.get('answer')}（{oracle.get('detail')}）"
+        exp_tokens = oracle.get("expected_tokens") or [str(oracle["answer"])]
+        missing = [t for t in exp_tokens if not re.search(rf"(?<![0-9A-Za-z]){re.escape(str(t))}(?![0-9A-Za-z])", prose_without_code)]
+        if missing:
             violations.append(
-                f"math_oracle_mismatch: 确定性验算结果为 x={exp}（{oracle['detail']}），但回答中未见该正确解"
+                f"math_oracle_mismatch: SymPy 确定性实算结果为 {oracle['answer']}（{oracle['detail']}），但回答中缺少正确值 {missing}"
             )
 
     # 1. Negative variance check
@@ -185,8 +283,9 @@ def verify_quant_response(query: str, content: str) -> Dict[str, Any]:
                     f"axiom_violation: 非负量期望为负 ({m.group(0)})，因 M >= U 恒成立，E[M - U] 必须 >= 0"
                 )
 
-    # 4. Hardened isolated sandbox execution for fenced Python blocks
+    # 4. Hardened isolated sandbox execution for fenced Python/SymPy blocks + stdout consistency check
     sandbox_runs: List[Dict[str, Any]] = []
+    prose_nums = _extract_numeric_tokens(prose_without_code)
     blocks = re.findall(r"```(?:python|py)\s*\n([\s\S]*?)```", text, flags=re.IGNORECASE)
     for idx, code in enumerate(blocks[:2]):
         if not code.strip():
@@ -199,12 +298,22 @@ def verify_quant_response(query: str, content: str) -> Dict[str, Any]:
         if rc != 0:
             tag = "sandbox_blocked" if res.get("blocked") else "sandbox_error"
             violations.append(f"{tag}: 代码块 #{idx+1} (rc={rc}): {err[:140]}")
+        elif out:
+            checked_claims += 1
+            out_nums = _extract_numeric_tokens(out)
+            if out_nums and prose_nums:
+                missing_out = [v for v in out_nums[:4] if not any(abs(v - p) <= max(1e-4, 1e-3 * abs(v)) for p in prose_nums)]
+                if missing_out:
+                    violations.append(
+                        f"sandbox_stdout_mismatch: 代码块 #{idx+1} 沙盒实算 stdout=`{out}`，但正文未出现或与之矛盾（缺失值: {missing_out}）"
+                    )
 
     return {
         "ok": len(violations) == 0,
         "checked_claims": checked_claims,
         "violations": violations,
         "sandbox_runs": sandbox_runs,
+        "oracle_detail": oracle_detail,
     }
 
 
@@ -213,16 +322,19 @@ def format_verification_footer(v: Dict[str, Any]) -> str:
     lines = ["\n\n---\n**【Quant-Lab 沙箱与公理自检】**"]
     checked = int(v.get("checked_claims", 0))
     runs = v.get("sandbox_runs", [])
+    oracle_detail = str(v.get("oracle_detail") or "").strip()
+    if oracle_detail:
+        lines.append(f"- ✓ SymPy 实算核验：`{oracle_detail}`")
     if not v.get("ok"):
         for msg in v.get("violations", [])[:5]:
             lines.append(f"- ⚠️ {msg}")
     elif checked == 0 and len(runs) == 0:
         lines.append("- ⚠️ 本次未检测到可验证结论或代码，未经验算")
     else:
-        lines.append(f"- 公理检查：✅ 已核验 {checked} 项数值断言，未发现负方差、越界概率或非负期望违背。")
+        lines.append(f"- 公理检查：✅ 已核验 {checked} 项数值/符号断言，未发现负方差、越界概率或伪造输出。")
     for run in runs:
         if run["returncode"] == 0:
-            lines.append(f"- 隔离沙箱代码块 #{run['idx']}：✅ 通过 (`stdout`: `{run['stdout'] or '无输出'}`)")
+            lines.append(f"- ✓ SymPy 实算核验（沙箱代码块 #{run['idx']}）：✅ 通过 (`stdout`: `{run['stdout'] or '无输出'}`)")
         elif run.get("blocked"):
             lines.append(f"- 隔离沙箱代码块 #{run['idx']}：🛑 安全拦截 (`{run['stderr'][:120]}`)")
         else:
